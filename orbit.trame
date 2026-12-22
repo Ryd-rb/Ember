@@ -101,6 +101,8 @@ Quarries 86
 Grain 87
 Waves 88
 Lost 89
+Trades 90
+Elders 91
 Order 96
 Day 8640
 Year 69120
@@ -112,6 +114,7 @@ Towns 16
 Deep 65536
 Fauna 73728
 Roster 24
+Adult 360
 Land 384
 Birds 576
 Marine 704

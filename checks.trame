@@ -19,6 +19,10 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 7 ::
+      let study or select gt s.Lessons 0 64 0 select gt s.Recruits 0 128 0
+      let daily or select gt s.Gatherings 0 256 0 select gt s.Elders 0 512 0
+      return or s.Trades or study daily
     if eq mode 6 ::
       for i 0 Towns ::
         for j 0 Lots ::
@@ -55,7 +59,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 6 ::
+    if and ge mode 4 le mode 7 ::
       let delta sub observatory s mode s.Sample
       put s Sample add s.Sample delta; return delta
     return s.Active

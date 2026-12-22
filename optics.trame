@@ -340,7 +340,7 @@ decls :
     if or eq get state a 0 gt fixed 6 f4 ::
       return v4 f-2 f-2 zero one
     return quad index position item mul f15 max one mul .5 fixed 6
-  fn person f3 u:f2 gait:f32 tick:f32 job tint:f32 ::
+  fn person f3 u:f2 gait:f32 tick:f32 job tint:f32 role age ::
     let hair mix v3 .214 .117 .093 v3 .514 .302 .118 tint
     let skin mix v3 .934 .721 .484 v3 .673 .39 .231 tint
     let coat mix v3 .153 .681 .744 v3 .981 .353 .175 step .5 tint
@@ -348,6 +348,33 @@ decls :
     let swing round mul f2 gait; let arm round sin mul tick f6
     let stride select eq job 0 swing zero
     let a round sub u.x mul .08 stride; let b floor u.y
+    let ribbon select eq role 0 v3 .945 .504 .203 select eq role 1 v3 .159 .724 .821 select eq role 2 v3 .507 .698 .254 select eq role 3 v3 .954 .273 .144 select eq role 4 v3 .953 .771 .238 v3 .66 .424 .75
+    if ge age 7200 ::
+      set hair v3 .777 .721 .652
+    if and eq job 11 le abs a f2 ::
+      if and eq b zero ne a f-2 ::
+        return boot
+      if and ge b one le b f2 ::
+        return select lt a one coat ribbon
+      if and ge b f3 le b f5 ::
+        if le abs a one ::
+          return select eq b f4 skin hair
+      return vec3 zero
+    if and or eq job 9 eq job 10 and eq a f2 ge b f3 ::
+      if eq b add select eq job 9 f6 f5 arm ::
+        return skin
+    if and eq job 12 and eq a f3 le abs sub b f2 f2 ::
+      return select eq b zero boot v3 .866 .733 .448
+    if and eq role 4 eq b f7 ::
+      if le abs a f3 ::
+        return v3 .912 .711 .334
+    if and eq role 2 eq a f-1 ::
+      if and ge b f8 le b f9 ::
+        return ribbon
+    if and eq b f7 le abs a one ::
+      return ribbon
+    if and eq b f5 le abs a one ::
+      return mix ribbon coat .18
     if eq job 7 ::
       if and eq b zero le abs a f3 ::
         return boot
@@ -378,8 +405,6 @@ decls :
         return hair
     if and eq b f6 le abs a one ::
       return select lt a zero hair skin
-    if and eq b f5 le abs a one ::
-      return v3 .997 .841 .428
     if and ge b f2 le b f4 ::
       if le abs a one ::
         return select eq b f2 mul coat .67 coat
@@ -509,13 +534,13 @@ decls :
     let a ++ 73728 << item 4; let k get state a; let pos position item
     let time div val 2 f120; let tint div float and get state ++ a 10 255 f255
     let tick add time mul tint f24
-    let young lt get state ++ a 4 220; let face float get state ++ a 3
+    let young lt get state ++ a 4 select eq k 1 360 220; let face float get state ++ a 3
     let scale mul select young .72 one max one mul fixed 6 .5
     let u div relative sv pos scale; let gait sin add mul float get state ++ a 11 .785398 mul tick 2.4
     let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y one
     let shade vec3 zero
     if eq k 1 ::
-      set shade person add v v2 zero mul bob .48 gait tick get state ++ a 7 tint
+      set shade person add v v2 zero mul bob .48 gait tick get state ++ a 7 tint get state ++ 98304 << item 4 get state ++ a 4
     if and gt k 1 le k 4 ::
       set shade mammal sub v v2 zero max zero gait k gait
     if and ge k 5 le k 7 ::
@@ -531,17 +556,39 @@ decls :
     let alpha mul step .01 length shade sub one smooth 2.3 f4 fixed 6
     return vec4 mul shade add .67 mul .4 lit alpha
   fn roofPos f2 item ::
+    if eq and item 15 12 ::
+      return unpack get state ++ 1550 << >>> item 4 4
     return unpack get state ++ 94208 << item 4
   fn home f4 index item ::
     let pos roofPos item
-    if or ge and item 15 12 gt length pos f4400 ::
+    if or gt and item 15 12 gt length pos f4400 ::
       return v4 f-2 f-2 zero one
     return quad index pos f24
   fn dyed f3 n ::
     let lapis v3 .174 .562 .629; let cinnabar v3 .861 .281 .143
     return select eq n 0 lapis select eq n 1 cinnabar select eq n 2 v3 .878 .641 .23 v3 .429 .343 .65
+  fn pit f4 p:f2 pos:f2 ::
+    let x round p.x; let y round p.y; let u abs x; let time mul val 2 .087
+    let lit eq kind at add pos f4096 5
+    if and le u f4 eq y f-2 ::
+      return vec4 select lt u f2 v3 .208 .139 .092 v3 .449 .423 .409 one
+    if and ge u f3 and le u f4 le abs add y one one ::
+      return vec4 select eq y zero v3 .613 .582 .547 v3 .382 .343 .35 one
+    if and le u f3 eq y f-1 ::
+      return v4 .421 .198 .084 one
+    if lit ::
+      let fire add y abs mul f2 sub x round sin add mul .74 y time
+      if and ge y zero lt fire add f4 sin mul time 1.3 ::
+        return vec4 select le fire f2 v3 one .884 .413 v3 one .372 .064 one
+      let bit fract add mul val 2 .015 mul x .133
+      if and le u f2 eq y round add f4 mul bit f6 ::
+        return v4 one .622 .172 .918
+      return v4 one .41 .138 mul add .46 mul .056 sin time exp2 mul -.017 dot p p
+    return vec4 zero
   fn shelter f4 sv:f2 item ::
     let a ++ 94208 << item 4; let seed get state ++ a 2; let pos roofPos item
+    if eq and item 15 12 ::
+      return pit relative sv pos pos
     let mirror select eq and seed 64 0 one f-1
     let p round relative sv pos; let x mul mirror p.x; let u abs x; let y p.y
     let lit smooth -.32 .37 dot div pos max one length pos solar

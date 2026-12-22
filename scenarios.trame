@@ -605,6 +605,113 @@ decls :
     if or ne s.Families 11 ne :3 available s house Houses ::
       return 500
     return 0
+  fn school i s:m g:m q:m ::
+    let town village 0
+    for j 0 Roster ::
+      put s :3 citizen town j 0
+    for j 0 16 ::
+      put s add town j 0
+    put s add town 9 10; put s add town 2 24; put s add town 3 12
+    put s Solar 0; put s Season 0
+    for a neg 24 33 ::
+      put s add Heights and a 32767 3350
+      for h 3349 3362 ::
+        write g polar a h select le h 3350 Soil Air
+    let student animal 6; spawn s student People 2 3352 town 8 6
+    let book :2 dossier student
+    let answer :6 apprentice s student town 2 1
+    if or gt abs answer 32 ne s.book Students ::
+      return 511
+    if ne :4 craft s town Hunters Hunters ::
+      return 512
+    for j 0 Students ::
+      let id animal j
+      spawn s id People 40 3352 town 498 j
+      let role :2 dossier id
+      if ne s.role j ::
+        return 513
+      let job select eq j 0 Build select eq j 1 Fish select eq j 2 Hunt select eq j 3 Kindle select eq j 4 Sow GatherWood
+      occupy s id job 0; practice s id
+      if ne get s add role 1 9 ::
+        return 514
+    if or ne s.Trades 63 ne :4 craft s town Farmers Farmers ::
+      return 515
+    set answer :6 apprentice s student town 2 1
+    if ne answer 40 ::
+      return 516
+    let mentor animal 1; put s add mentor 1 8; put s add mentor 7 Walk
+    let learned s.Lessons
+    set answer :6 apprentice s student town 2 1
+    if or ne s.Lessons add learned 1 ne get s add student 7 Learn ::
+      return 517
+    if or ne get s add mentor 7 Teach ne get s add book 8 Anglers ::
+      return 518
+    set answer :6 apprentice s student town 2 1
+    let turns s.Recruits
+    put s add student 4 sub Adult 1
+    behave s g q 0 student 5
+    if or ne s.Recruits add turns 1 ne s.book Anglers ::
+      return 519
+    let worker animal 4; put s add worker 1 0; put s add worker 8 0
+    set answer :8 decide s g q 0 worker 30 5
+    if ne answer 0 ::
+      return 520
+    set answer :8 decide s g q 0 worker 0 1
+    if ne get s add worker 7 Sow ::
+      return 521
+    let cutter animal 5; set answer :8 decide s g q 0 cutter 123 1
+    if ne answer 0 ::
+      return 522
+    let coals polar 14 3352; write g coals Air
+    put s Solar 9100
+    let keeper animal 3; put s add keeper 1 21
+    set answer :8 decide s g q 0 keeper 21 5
+    if ne get s add keeper 7 Kindle ::
+      return 523
+    let lit get s add town 14
+    if ne material g lit Fire ::
+      return 524
+    let people s.Gatherings
+    let first animal 0; put s add first 1 8
+    set answer :8 decide s g q 0 first 8 1
+    if or ne s.Gatherings add people 1 ne get s add first 7 Sit ::
+      return 525
+    set answer :8 decide s g q 0 first 8 0
+    if ne get s add first 7 Talk ::
+      return 526
+    let child animal 7; spawn s child People 32 3352 town 0 14
+    set answer :8 decide s g q 0 child 50 1
+    if ne answer 32 ::
+      return 527
+    set answer :8 decide s g q 0 child 32 1
+    if ne get s add child 7 Learn ::
+      return 528
+    for i 1 7 ::
+      put s add animal i 1 100
+    put s add child 7 Walk
+    set answer :8 decide s g q 0 child 32 1
+    if ne get s add child 7 Sit ::
+      return 534
+    set answer :8 decide s g q 0 first 8 0
+    if ne get s add first 7 Sit ::
+      return 535
+    write g lit Water; set answer :8 decide s g q 0 keeper 24 4
+    set answer :8 decide s g q 0 first 8 1
+    if ne get s add first 7 Talk ::
+      return 529
+    write g lit Ash; let bed polar 19 3352; write g bed Rock
+    if :7 hearth s g q 0 town 31 ::
+      return 531
+    write g bed Air
+    if inv :7 hearth s g q 0 town 31 ::
+      return 532
+    if ne material g bed Ash ::
+      return 533
+    let old s.Elders; put s add first 4 14900
+    behave s g q 0 first 0
+    if or ne s.first 0 ne s.Elders add old 1 ::
+      return 530
+    put s Solar 0; return 0
   fn cycleTests i s:m g:m q:m ::
     let z zone 0; put s z 0; put s add z 5 3; put s Solar 0; put s Calendar 0
     put s Heights sub Sea 20
@@ -761,6 +868,9 @@ decls :
     if ne code 0 ::
       return code
     set code hamlet s g q
+    if ne code 0 ::
+      return code
+    set code school s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

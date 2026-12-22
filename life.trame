@@ -11,6 +11,10 @@ Kindle 5
 GatherWood 6
 Rest 7
 Harvest 8
+Teach 9
+Learn 10
+Sit 11
+Sow 12
 )
 decls :
   fn animal i i ::
@@ -25,7 +29,7 @@ decls :
     put s ++ id 10 r; put s ++ id 11 0; put s ++ id 12 polar a h
     put s ++ id 13 a; put s ++ id 14 polar a h; put s ++ id 15 0
     if eq species People ::
-      resident s id r ge age 220
+      resident s id r ge age Adult
     ret
   fn fishery i s:r a ::
     for j 1 81 ::
@@ -100,7 +104,7 @@ decls :
       if eq s.other 0 ::
         set child other
       let awake and eq s.other People eq get s ++ dossier other 6 0
-      if and ne id other and awake ge get s ++ other 4 220 ::
+      if and ne id other and awake ge get s ++ other 4 Adult ::
         if le abs arc a get s ++ other 1 13 ::
           let alone eq get s ++ dossier other 3 0
           let origin get s ++ bio 5
@@ -129,6 +133,10 @@ decls :
     if eq p 0 ::
       return -
     let pos polar a ++ radial p 2
+    if eq material g pos Ash ::
+      let bed polar ++ a 5 ++ radial p 2
+      if eq material g bed Air ::
+        exchange g q bank pos bed
     if ne material g pos Air ::
       return -
     place g q bank pos :3 heat Wood r; put s ++ house 5 240; put s ++ house 14 pos
@@ -183,40 +191,126 @@ decls :
       put s ++ id 3 select lt arc b a 0 neg 1 1
       occupy s id select marine Fish Hunt select marine 38 14
       put s ++ id 9 target
-      if eq and r 3 0 ::
+      let skill get s ++ dossier id 1
+      if eq and r select ge skill 16 1 3 0 ::
         put s target 0; let slot ++ house 2
         put s slot min 64 ++ s.slot select marine 3 5
         let counter select marine Catch Hunts; put s counter ++ s.counter 1
       return a
     return select marine fishAt b
+  fn craft i s:r house inherited ::
+    let counts 0
+    for j 0 Roster ::
+      let artisan citizen house j
+      if eq s.artisan People ::
+        let bio dossier artisan; let art s.bio
+        if and lt art Students eq get s ++ bio 6 0 ::
+          set counts or counts bits art
+    for i 0 Students ::
+      let n rem ++ i inherited Students
+      if eq and counts :2 bits n 0 ::
+        return n
+    return inherited
+  fn apprentice i s:m id house a r ::
+    let bio dossier id; let teacher 0; let gap 390
+    let guardian get s ++ bio 2
+    for j 0 Roster ::
+      let other citizen house j
+      if eq s.other People ::
+        let tutor dossier other
+        if and lt s.tutor Students eq get s ++ tutor 6 0 ::
+          let quality select eq guardian get s ++ tutor 2 0 7
+          let d ++ quality abs arc a get s ++ other 1
+          if lt d gap ::
+            set gap d; set teacher other
+    if eq teacher 0 ::
+      return ++ s.house -- and >>> r 9 63 32
+    let master dossier teacher; let b get s ++ teacher 1
+    if le abs arc b a 11 ::
+      let level ++ bio 1; put s level min 48 ++ s.level 1
+      put s ++ bio 7 teacher; put s ++ bio 8 s.master
+      put s ++ id 3 select lt arc b a 0 neg 1 1
+      put s Lessons ++ s.Lessons 1; occupy s id Learn 22
+      if eq get s ++ teacher 7 Walk ::
+        occupy s teacher Teach 16
+      return a
+    return b
+  fn graduate v s:m id house r ::
+    let bio dossier id; let skill get s ++ bio 1
+    let trade select gt skill 0 get s ++ bio 8 rem and r 255 Students
+    let role craft s house trade
+    put s bio role; put s ++ bio 7 0
+    put s ++ bio 1 min 20 ++ skill select eq role trade 3 0
+    put s Recruits ++ s.Recruits 1; ret
+  fn sunset b s:r a ::
+    let hour and -- s.Solar a 32767
+    return and ge hour 6656 le hour 14200
+  fn fireside i s:m g:m q:m bank id house a r ::
+    let center and ++ s.house 14 32767; let role get s dossier id
+    let distance abs arc center a; let pit get s ++ house 14
+    let burning eq material g pit Fire
+    if and inv burning le distance 20 ::
+      if or eq role Keepers and ne role Students eq and r 3 0 ::
+        if hearth s g q bank house r ::
+          occupy s id Kindle 12; return a
+    let side select eq and >>> id 4 1 0 neg 1 1
+    let seat ++ center ** side ++ 6 ** 4 rem >>> -- id Fauna 5 5
+    if le abs arc seat a 2 ::
+      put s ++ id 3 neg side
+      if burning ::
+        put s Gatherings ++ s.Gatherings 1
+        if eq role Students ::
+          let focus apprentice s id house a r
+          if eq get s ++ id 7 Learn ::
+            return a
+        if and ne role Students eq and r 3 0 ::
+          if meet s id house ::
+            return a
+        occupy s id Sit ++ 16 and r 15; return a
+      occupy s id Talk 10; return a
+    return seat
   fn decide i s:m g:m q:m bank id a r ::
     let house get s ++ id 6; let home s.house; let distance abs arc home a
-    let role and >>> id 4 3; let age get s ++ id 4; let stores ++ house 2
-    if lt age 220 ::
-      return ++ home -- and >>> r 9 63 32
+    let bio dossier id; let role s.bio; let age get s ++ id 4; let stores ++ house 2
+    if sunset s home ::
+      return fireside s g q bank id house a r
+    if lt :3 daylight s home neg 16000 ::
+      let l get s ++ bio 2
+      let place select and ne l 0 ne s.l 0 get s ++ l 1 home
+      if le abs arc place a 10 ::
+        occupy s id Rest 28
+      return place
+    if eq role Students ::
+      return apprentice s id house a r
     if and lt distance 21 eq and r 15 0 ::
       if meet s id house ::
         return a
-    if and eq role 0 lt distance 19 ::
+    if and eq role Builders lt distance 19 ::
       if and lt get s ++ house 4 Lots ge get s ++ house 3 3 ::
         if :7 cottage s g q bank house r ::
-          occupy s id Build 32; return a
-    if and eq role 3 lt distance 25 ::
+          occupy s id Build -- 32 >>> get s ++ bio 1 2; return a
+    if and eq role Keepers lt distance 25 ::
       if eq get s ++ house 5 0 ::
         if hearth s g q bank house r ::
           occupy s id Kindle 12; return a
-    if lt :3 daylight s a neg 16000 ::
-      if lt distance 12 ::
-        occupy s id Rest 28
-      return home
-    if and ge get s ++ house 15 4 and lt s.stores 54 or eq role 0 eq role 3 ::
+    let able or eq role Farmers or eq role Builders eq role Keepers
+    if and ge get s ++ house 15 4 and lt s.stores 54 able ::
       let fieldAt get s ++ house 13
       if le abs arc a fieldAt 9 ::
         reap s g q bank id house; return a
       return fieldAt
     if and le distance 250 lt s.stores 18 ::
-      if or eq role 2 and eq role 1 ge get s ++ house 8 0 ::
-        return pursue s id house a eq role 1 r
+      if or eq role Hunters and eq role Anglers ge get s ++ house 8 0 ::
+        return pursue s id house a eq role Anglers r
+    if and eq role Farmers lt s.stores 54 ::
+      let fieldAt get s ++ house 13
+      if le abs arc a fieldAt 9 ::
+        field s g q bank house; occupy s id Sow -- 18 >>> get s ++ bio 1 3; return a
+      return fieldAt
+    if and eq role Woodcutters lt get s ++ house 3 28 ::
+      forage s g q bank id house a r
+      let turn select eq and get s ++ id 10 256 0 neg 1 1
+      return select gt distance 122 home ++ home ** turn 132
     if gt distance 88 ::
       return home
     if eq and r 7 0 ::
@@ -303,6 +397,29 @@ decls :
       perish s id; ret
     put s face direction; put s ++ id 1 b; put s height next; put s ++ id 12 pos
     let gait ++ id 11; put s gait and ++ s.gait 1 31; ret
+  fn lifetime b s:m id a r ::
+    let age get s ++ id 4; let house get s ++ id 6
+    let bio dossier id; let pantry ++ house 2; let fed ++ id 5
+    if and eq s.bio Students ge age Adult ::
+      graduate s id house r
+    let span ++ 10800 and get s ++ id 10 4095
+    if and ge age span gt get s ++ house 9 2 ::
+      put s Elders ++ s.Elders 1; perish s id; return +
+    if eq and age 255 0 ::
+      otherwise gt s.pantry 0 ::
+        put s pantry -- s.pantry 1; put s fed 5
+      ::
+        put s fed -- s.fed 1
+        if le s.fed 0 ::
+          perish s id; return +
+    return -
+  fn practice v s:m id ::
+    let bio dossier id; let role s.bio; let task get s ++ id 7
+    let trade select eq task Build Builders select eq task Fish Anglers select eq task Hunt Hunters select eq task Kindle Keepers select or eq task Sow eq task Harvest Farmers select eq task GatherWood Woodcutters Students
+    if and ne trade Students eq role trade ::
+      put s Trades or s.Trades bits trade
+      let level ++ bio 1; put s level min 48 ++ s.level 1
+    ret
   fn behave v s:m g:m q:m bank id r ::
     let k s.id
     if eq k 0 ::
@@ -312,21 +429,16 @@ decls :
     put s age ++ s.age 1
     if footing s g id k a ::
       ret
+    if eq k People ::
+      if lifetime s id a r ::
+        ret
     if gt s.wait 0 ::
       put s wait -- s.wait 1; ret
     put s task Walk
     let goal ++ id 13
     otherwise eq k People ::
-      let house get s ++ id 6; let pantry ++ house 2; let fed ++ id 5
-      if eq and s.age 255 0 ::
-        otherwise gt s.pantry 0 ::
-          put s pantry -- s.pantry 1; put s fed 5
-        ::
-          put s fed -- s.fed 1
-          if le s.fed 0 ::
-            perish s id; ret
       if or eq and s.age 7 0 le abs arc s.goal a 2 ::
-        put s goal decide s g q bank id a r
+        put s goal decide s g q bank id a r; practice s id
     ::
       let chance select eq s.Season 0 255 select eq s.Season 3 2047 511
       if and ge s.age 240 eq and r chance 0 ::
