@@ -1,6 +1,7 @@
 !a1 (name Ember title 'Ember  •  Trame'
- kernels [planet orbit hands interface checks]
+ kernels [planet orbit hands interface checks laws]
  graphics optics
+ state [state touches cells queue]
  memory [
    [events input] [words state 128] [words touches 96]
    [words cells 1048576] [words queue 32768] [words view 32]
@@ -92,5 +93,13 @@
    [present]
  ]
  check [call verify state touches view cells queue trial shapes type]
+ proofs [
+   [addressLaw 1024 1024]
+   [downLaw 1021 1021 2]
+   [orbitLaw 4194304]
+   [stickLaw 65536 2]
+   [materialsLaw 9 9 32]
+   [paletteLaw 10 10]
+ ]
  bench [call workload state view cells queue input]
 )
