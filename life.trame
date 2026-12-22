@@ -15,6 +15,7 @@ Teach 9
 Learn 10
 Sit 11
 Sow 12
+Swim 19
 )
 decls :
   fn animal i i ::
@@ -30,6 +31,8 @@ decls :
     put s ++ id 13 a; put s ++ id 14 polar a h; put s ++ id 15 0
     if eq species People ::
       resident s id r ge age Adult
+    if eq species Goblin ::
+      put s ++ dossier id 14 0; put s ++ dossier id 15 0
     ret
   fn fishery i s:r a ::
     for j 1 81 ::
@@ -349,11 +352,61 @@ decls :
     if eq s.id People ::
       leave s id
       let count ++ get s ++ id 6 9; put s count max 0 -- s.count 1
+    if eq s.id Goblin ::
+      let pop ++ get s ++ id 6 Tenants; put s pop max 0 -- s.pop 1
     put s id 0; put s Deaths ++ s.Deaths 1; ret
+  fn paddle b s:m g:r id b h ::
+    let here get s ++ id 1; let face ++ id 3
+    for rise 0 4 ::
+      let top ++ h rise; let pos polar b top; let k material g pos
+      if or eq k Water eq k Air ::
+        let below material g polar b -- top 1
+        let valid or eq below Water or eq below Ice or :2 soil below eq below Wood
+        if or eq k Water valid ::
+          put s ++ id 1 b; put s ++ id 2 top; put s ++ id 12 pos
+          put s face select lt arc b here 0 neg 1 1
+          return +
+      if or eq k Ice ne and Hot :2 bits k 0 ::
+        return -
+    return -
+  fn swim b s:m g:r id ::
+    let bio dossier id; let lungs ++ bio 14; let fatigue ++ bio 15
+    let a get s ++ id 1; let h get s ++ id 2; let here material g get s ++ id 12
+    if ne here Water ::
+      if eq s.fatigue 0 ::
+        return -
+      if or ne here Air ne material g polar a -- h 1 Water ::
+        put s fatigue 0; put s lungs 0; return -
+    let young lt get s ++ id 4 Adult
+    let head material g polar a ++ h select young 3 5
+    let tired gt s.fatigue select young 380 720
+    let ceiling material g polar a ++ h 1
+    let trapped or tired or eq head Water or eq head Ice or eq ceiling Ice :2 soil ceiling
+    put s lungs select trapped ++ s.lungs 1 max 0 -- s.lungs 4
+    if ge s.lungs select young 64 96 ::
+      put s Drowned ++ s.Drowned 1; perish s id; return +
+    if eq s.fatigue 0 ::
+      put s Swimmers ++ s.Swimmers 1
+    put s fatigue ++ s.fatigue 1
+    put s ++ id 7 Swim; put s ++ id 8 0
+    let gait ++ id 11; put s gait and ++ s.gait 1 31
+    let up polar a ++ h 1
+    if and inv tired eq ceiling Water ::
+      put s ++ id 12 up; put s ++ id 2 ++ h 1; return +
+    let home get s ++ id 6
+    let refuge select eq s.id People s.home get s ++ home 1
+    let direction select lt arc refuge a 0 neg 1 1
+    let next and ++ a << direction 1 32767
+    if inv paddle s g id next h ::
+      let turn paddle s g id and -- a << direction 1 32767 h
+    return +
   fn footing b s:m g:r id k a ::
     let pos ++ id 12; let high ++ id 2; let here material g s.pos
     if or le s.high 4 or eq here Fire eq here Lava ::
       perish s id; return +
+    if eq k People ::
+      if swim s g id ::
+        return +
     if and ge k Gull le k Heron ::
       return -
     if ge k Minnow ::
@@ -386,12 +439,15 @@ decls :
       if ne material g polar b next Water ::
         put s face neg direction; ret
     if and inv marine inv bird ::
-      let p surface s g b
-      if or eq p 0 lt h Sea ::
-        put s face neg direction; ret
-      set next ++ radial p 2
-      if gt abs -- next s.height 6 ::
-        put s face neg direction; ret
+      otherwise and eq k People eq material g polar b s.height Water ::
+        set next s.height
+      ::
+        let p surface s g b
+        if or eq p 0 lt h Sea ::
+          put s face neg direction; ret
+        set next ++ radial p 2
+        if gt abs -- next s.height 6 ::
+          put s face neg direction; ret
     let pos polar b next; let k2 material g pos
     if or eq k2 Lava eq k2 Fire ::
       perish s id; ret

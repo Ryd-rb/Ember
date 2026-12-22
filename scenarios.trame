@@ -895,6 +895,70 @@ decls :
     if or ne get s add z 6 2 ne get s add sap 4 6 ::
       return 584
     return 0
+  fn swimming i s:m g:m q:m ::
+    let home village 0; let sailor animal 0; let a 0; let h 3308
+    put s home 18; put s add home 9 5
+    let pos polar a h; let side polar 2 h; let left polar 32766 h
+    let level get s add Heights 2; put s add Heights 2 sub Sea 8
+    paint g q 0 :2 col pos :2 row pos 12 Air 0
+    write g side Water
+    spawn s sailor People a h home 550 17
+    migrate s g sailor People a 10 1
+    if ne get s add sailor 12 side ::
+      return 591
+    put s add Heights 2 level
+    let bio :2 dossier sailor; let count s.Swimmers
+    let up polar 2 add h 1
+    write g up Water
+    behave s g q 0 sailor 0
+    if or ne get s add sailor 12 up ne get s add sailor 7 Swim ::
+      return 592
+    if ne s.Swimmers add count 1 ::
+      return 593
+    let bankSide polar 4 h; write g bankSide Soil
+    let dock polar 4 add h 1
+    if inv :4 swim s g sailor ::
+      return 594
+    if ne get s add sailor 12 dock ::
+      return 595
+    write g bankSide Water; write g polar 6 add h 1 Ice
+    write g up Ice
+    if inv :4 swim s g sailor ::
+      return 602
+    write g bankSide Soil
+    if :4 swim s g sailor ::
+      return 596
+    if ne get s add bio 15 0 ::
+      return 597
+    let empty polar 400 h
+    paint g q 0 :2 col empty :2 row empty 6 Air 0
+    if :6 paddle s g sailor 400 h ::
+      return 598
+    let before s.Drowned
+    let den s.Order; let deep :3 goblin den 0; let n add den Tenants
+    let population s.n
+    for i 0 2 ::
+      let id select eq i 0 sailor deep
+      let kind select eq i 0 People Goblin; let clan select eq i 0 home den
+      spawn s id kind a h clan select eq i 0 100 530 i
+      write g pos Water; write g side Ice; write g left Ice
+      write g polar a add h 1 Ice
+      let limit select eq i 0 64 96
+      otherwise eq i 0 ::
+        let active :4 swim s g id
+      ::
+        let tick s.Tick; put s Tick 8; realms s g q 0; put s Tick tick
+      for j 0 sub limit 2 ::
+        let active :4 swim s g id
+      if or ne s.id kind ne get s add :2 dossier id 14 sub limit 1 ::
+        return 599
+      let active :4 swim s g id
+      if ne s.id 0 ::
+        return 600
+    if or ne s.Drowned add before 2 ne s.n sub population 1 ::
+      return 601
+    paint g q 0 :2 col pos :2 row pos 12 Air 0
+    put s home 0; return 0
   fn cycleTests i s:m g:m q:m ::
     let z zone 0; put s z 0; put s add z 5 3; put s Solar 0; put s Calendar 0
     put s Heights sub Sea 20
@@ -1063,6 +1127,9 @@ decls :
     if ne code 0 ::
       return code
     set code estuary s g q
+    if ne code 0 ::
+      return code
+    set code swimming s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

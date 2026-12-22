@@ -606,6 +606,20 @@ decls :
     if and eq y f7 eq x f-1 ::
       return tunic
     return vec3 zero
+  fn swimmer f3 p:f2 k time:f32 tint:f32 ::
+    let x round p.x; let y round sub p.y mul .51 sin mul time f5
+    let skin select eq k 15 v3 .619 .787 .267 mix v3 .944 .728 .511 v3 .678 .408 .239 tint
+    let hair select eq k 15 v3 .238 .472 .237 v3 .243 .154 .121
+    let splash v3 .735 .915 .985; let reach round mul f2 sin mul time f9
+    if and eq y zero le abs x f4 ::
+      return select gt abs x one splash hair
+    if and le abs x one and ge y one le y f3 ::
+      return select eq y f3 hair skin
+    if and eq y one eq x add f3 reach ::
+      return skin
+    if and eq x f-3 eq y abs reach ::
+      return splash
+    return vec3 zero
   fn actor f4 sv:f2 item ::
     let a ++ 73728 << item 4; let k get state a; let pos position item
     let time div val 2 f120; let tint div float and get state ++ a 10 255 f255
@@ -615,6 +629,9 @@ decls :
     let u div relative sv pos scale; let gait sin add mul float get state ++ a 11 .785398 mul tick 2.4
     let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y one
     let shade vec3 zero
+    if and or eq k 1 eq k 15 eq get state ++ a 7 19 ::
+      set shade swimmer v k tick tint
+      return vec4 shade step .01 length shade
     if eq k 1 ::
       set shade person add v v2 zero mul bob .48 gait tick get state ++ a 7 tint get state ++ 98304 << item 4 get state ++ a 4
     if and gt k 1 le k 4 ::

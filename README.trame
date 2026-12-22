@@ -45,6 +45,7 @@ notes :
   'The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
   'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and soot washed into the soil feeds plants. Tides move water between connected coasts.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
+  'Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner.'
   'Kelp grows on a separate layer so water can flow through it. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
@@ -74,7 +75,7 @@ sources :18 main planet orbit crust matter weather flora villageLife life depths
 
 verify :
   :4 6221105 0 720 1100104; :4 6221105 1 720 2794341; :4 6221105 2 720 161090
-  :4 20261222 0 720 1331933; :4 20261222 1 720 2683753; :4 20261222 2 720 187627
+  :4 20261222 0 720 1331957; :4 20261222 1 720 2683762; :4 20261222 2 720 187636
   :4 neg 123456789 0 720 1183621; :4 neg 123456789 1 720 2792260; :4 neg 123456789 2 720 128979
   :4 6221105 3 720 334109; :4 6221105 4 960 2047
 )
