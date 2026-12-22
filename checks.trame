@@ -1,496 +1,563 @@
-!k1 (name checks entry verify const () decls [
-  [fn pourAt [s view g buf q buf x i32 y i32 r i32 k i32] void [
-    [stroke g q [bank s] x y x y r k [xor [get s Seed] [get s Tick]]] [ret]
-  ]]
-  [fn flood [s view g buf q buf] void [
-    [for i 0 10 [
-      [let a [muldiv i Full 10]]
-      [let x [add C [times [sine a] 466]]]
-      [let y [sub C [times [sine [add Quarter a]] 466]]]
-      [let k [select [flag 580 [bits i]] Lava [select [flag 146 [bits i]] Sand Water]]]
-      [pourAt s g q x y 28 k]
-    ]]
-    [ret]
-  ]]
-  [fn workload [s buf v buf g buf q buf input view] i32 [
-    [let i [get input 14]]
-    [let mode [get input 15]]
-    [if [eq mode 0] [
-      [let k [palette [rem [div i 20] 9]]]
-      [let x [add 178 [rem [mul i 9] 668]]]
-      [let y [add 64 [mul [rem [div i 20] 7] 19]]]
-      [let seed [xor [get s Seed] [get s Tick]]]
-      [if [or [ne k Tree] [eq [rem i 6] 0]] [
-        [stroke g q [bank s] x y [add x 9] [add y 3] [select [eq k Tree] 6 10] k seed]
-      ]]
-      [if [eq [rem i 45] 0] [[stroke g q [bank s] 320 184 340 420 5 Air seed]]]
-    ]]
-    [if [and [eq mode 1] [lt [rem i 480] 240]] [[flood s g q]]]
-    [step s g q]
-    [put v 2 [get s Animate]]
-    [ret [get s Active]]
-  ]]
-  [fn at [g view x i32 y i32] i32 [[ret [kind [get g [index x y]]]]]]
-  [fn blank [s buf g buf q buf seed i32] void [
-    [put s Seed seed] [put s Tick 0] [put s Animate 0] [put s Active 0]
-    [for i 0 N [[put g i 0]]]
-    [for j 0 32768 [[put q j 0]]]
-    [ret]
-  ]]
-  [fn terrainChecks [s view g view] i32 [
-    [if [or [lt [get s Trees] 1] [gt [get s Trees] 64]] [[ret 101]]]
-    [let types 0]
-    [for i 0 N [
-      [let k [kind [get g i]]]
-      [if [gt k Smoke] [[ret 102]]]
-      [if [and [ne k Air] [inv [inside [and i 1023] [lsr i 10]]]] [[ret 103]]]
-      [set types [or types [bits k]]]
-    ]]
-    [let expected [bits Air Sand Water Rock Lava Wood Leaves]]
-    [if [ne [and types expected] expected] [[ret 104]]]
-    [ret 0]
-  ]]
-  [fn poles [s buf g buf q buf] i32 [
-    [blank s g q 42]
-    [for dx [neg 1] 2 [
-      [for dy [neg 1] 2 [
-        [pourAt s g q [add C [mul dx 120]] [add C [mul dy 120]] 0 Sand]
-      ]]
-    ]]
-    [for i 1 13 [
-      [step s g q]
-      [for dx [neg 1] 2 [
-        [for dy [neg 1] 2 [
-          [let r [sub 120 i]]
-          [if [ne [at g [add C [mul dx r]] [add C [mul dy r]]] Sand] [[ret 110]]]
-        ]]
-      ]]
-    ]]
-    [let count 0]
-    [for j 0 N [[if [eq [kind [get g j]] Sand] [[set count [add count 1]]]]]]
-    [if [ne count 9] [[ret 111]]]
-    [blank s g q 5]
-    [stroke g q 0 504 320 521 320 0 Rock 5]
-    [pourAt s g q C 319 0 Sand]
-    [for i 0 3 [[step s g q]]]
-    [if [or [yes s Active] [ne [at g C 319] Sand]] [[ret 112]]]
-    [pourAt s g q C 320 0 Air]
-    [step s g q]
-    [if [ne [at g C 320] Sand] [[ret 113]]]
-    [blank s g q 0]
-    [stroke g q 0 508 320 516 320 0 Rock 0]
-    [pourAt s g q 511 319 0 Rock] [pourAt s g q 513 319 0 Rock]
-    [pourAt s g q C 319 0 Water] [pourAt s g q C 318 0 Sand]
-    [step s g q]
-    [if [or [ne [at g C 319] Sand] [ne [at g C 318] Water]] [[ret 114]]]
-    [ret 0]
-  ]]
-  [fn reactions [s buf g buf q buf] i32 [
-    [blank s g q 81]
-    [for i 0 32 [
-      [for hot Lava 6 [
-        [for side 0 2 [
-          [put s Tick i]
-          [let x [add 511 side]] [let y [sub C side]]
-          [pourAt s g q x 200 0 Air] [pourAt s g q y 200 0 Air]
-          [pourAt s g q x 200 0 hot] [pourAt s g q y 200 0 Water]
-          [step s g q]
-          [if [ne [at g x 200] [select [eq hot Lava] Rock Smoke]] [[ret 120]]]
-          [if [ne [at g y 200] [select [eq hot Lava] Smoke Water]] [[ret 121]]]
-        ]]
-      ]]
-    ]]
-    [blank s g q 29]
-    [pourAt s g q C 220 0 Lava] [pourAt s g q 513 220 0 Wood]
-    [pourAt s g q 514 220 0 Leaves] [step s g q]
-    [if [ne [at g 513 220] Fire] [[ret 122]]]
-    [for j 0 28 [[step s g q]]]
-    [if [eq [at g 514 220] Leaves] [[ret 123]]]
-    [blank s g q 7]
-    [pourAt s g q C 304 0 Fire] [pourAt s g q 513 304 0 Water]
-    [stroke g q 0 510 305 515 305 0 Rock 7]
-    [pourAt s g q 514 304 0 Rock]
-    [step s g q]
-    [if [ne [at g C 304] Smoke] [[ret 124]]]
-    [for j 0 16 [[step s g q]]]
-    [let risen -]
-    [for i [index 0 282] [index 0 304] [
-      [if [eq [kind [get g i]] Smoke] [[set risen +]]]
-    ]]
-    [if [inv risen] [[ret 125]]]
-    [for j 0 120 [[step s g q]]]
-    [for i 0 N [[if [eq [kind [get g i]] Smoke] [[ret 126]]]]]
-    [ret 0]
-  ]]
-  [fn grove [s buf g buf q buf] i32 [
-    [blank s g q 44]
-    [for i 0 4 [
-      [let dx [vx [mul i 2]]] [let dy [vx [sub [mul i 2] 2]]]
-      [let x [add C [mul dx 330]]] [let y [add C [mul dy 330]]]
-      [pourAt s g q x y 6 Tree]
-      [if [ne [at g x y] Wood] [[ret 131]]]
-      [let branches 0] [let leaves 0] [let reach 0]
-      [for u [neg 64] 65 [
-        [for v [neg 64] 65 [
-          [let k [at g [add x u] [add y v]]]
-          [if [eq k Wood] [[set branches [add branches 1]]]]
-          [if [eq k Leaves] [
-            [set leaves [add leaves 1]]
-            [set reach [max reach [add [mul dx u] [mul dy v]]]]
-          ]]
-        ]]
-      ]]
-      [if [or [le branches 55] [le leaves 95]] [[ret 132]]]
-      [if [lt reach 40] [[ret 133]]]
-    ]]
-    [blank s g q 42]
-    [stroke g q 0 C 181 C 207 0 Sand 42]
-    [pourAt s g q C 192 0 Rock] [pourAt s g q C 162 0 Tree]
-    [if [or [ne [at g C 181] Wood] [ne [at g C 192] Rock]] [[ret 134]]]
-    [pourAt s g q C 834 0 Water] [pourAt s g q C 834 6 Tree]
-    [if [ne [at g C 834] Water] [[ret 135]]]
-    [ret 0]
-  ]]
-  [fn margins [s buf g buf q buf] i32 [
-    [blank s g q 72]
-    [pourAt s g q C C 2 Tree]
-    [if [ne [at g C C] Wood] [[ret 240]]]
-    [stroke g q 0 0 0 1 1 6 Tree 72]
-    [if [ne [at g 0 0] Air] [[ret 241]]]
-    [pourAt s g q 1021 2 0 Sand]
-    [pourAt s g q 1021 2 6 Tree]
-    [if [ne [at g 1021 2] Wood] [[ret 242]]]
-    [if [or [ne [at g 1022 2] Air] [ne [at g 1021 1] Air]] [[ret 243]]]
-    [stroke g q 0 C 116 C 172 0 Sand 72]
-    [if [ne [planting_site g C 121] [index C 116]] [[ret 244]]]
-    [if [ne [planting_site g C 163] 0] [[ret 245]]]
-    [pourAt s g q C 115 0 Water]
-    [if [ne [planting_site g C 121] 0] [[ret 246]]]
-    [if [ne [planting_site g C 100] [index C 100]] [[ret 247]]]
-    [blank s g q 72]
-    [pourAt s g q 2 2 0 Fire]
-    [stroke g q 0 381 154 646 154 0 Rock 72]
-    [for i 0 64 [
-      [let x [add 385 [mul 4 i]]]
-      [pourAt s g q x 155 0 Leaves] [pourAt s g q x 155 0 Fire]
-      [pourAt s g q [add x 1] 155 0 Wood]
-    ]]
-    [for i 0 4 [[step s g q]]]
-    [let lit 0]
-    [for i 0 64 [
-      [let x [add 385 [mul 4 i]]]
-      [if [ne [at g x 154] Rock] [[ret 248]]]
-      [if [ne [at g x 155] Fire] [[ret 249]]]
-      [if [eq [at g [add x 1] 155] Fire] [[set lit [add lit 1]]]]
-    ]]
-    [if [or [eq lit 0] [eq lit 64]] [[ret 250]]]
-    [if [ne [at g 1 1] Air] [[ret 251]]]
-    [ret 0]
-  ]]
-  [fn cameraChecks [s buf v buf] i32 [
-    [home s] [project s v 1920 1080]
-    [if [ne [point v 960 484] [index C C]] [[ret 140]]]
-    [for i 0 10 [[if [ne [hit s v [toolX s i] 1002] [add i 10]] [[ret 141]]]]]
-    [for a 0 32 [
-      [put s Angle [mul a 131072]]
-      [put s Zoom [whole 4]] [project s v 1920 1080]
-      [let u [get v 4]] [let t [get v 5]]
-      [if [gt [abs [sub [add [times u u] [times t t]] One]] 4] [[ret 142]]]
-      [for j 0 7 [
-        [let x [add 550 [mul j 100]]] [let y [add 360 [mul j 60]]]
-        [let p [point v x y]]
-        [if [gt [abs [sub [centerX v p] x]] 4] [[ret 143]]]
-        [if [gt [abs [sub [centerY v p] y]] 4] [[ret 144]]]
-      ]]
-    ]]
-    [home s] [drift s 50000 7600 0 0 8500]
-    [if [or [ne [get s Zoom] One] [yes s Angle]] [[ret 145]]]
-    [drift s 50000 32767 0 0 32767]
-    [if [or [le [get s Zoom] One] [inv [yes s Angle]]] [[ret 146]]]
-    [home s] [project s v 1920 1080]
-    [ret 0]
-  ]]
-  [fn controls [s buf t buf v buf g buf q buf e buf d buf m view] i32 [
-    [blank s g q 42]
-    [put e 0 1920] [put e 1 1080] [put e 11 1]
-    [for i 0 9 [
-      [put e 4 Cycle] [interact s t v g q e] [interact s t v g q e]
-      [if [ne [get s Selected] [rem [add i 1] 9]] [[ret 151]]]
-      [put e 4 0] [interact s t v g q e]
-    ]]
-    [put e 12 3]
-    [put e 16 1] [put e 17 10] [put e 18 880] [put e 19 300]
-    [put e 22 2] [put e 23 10] [put e 24 1040] [put e 25 300]
-    [put e 28 1] [put e 29 11] [put e 30 970] [put e 31 200]
-    [interact s t v g q e]
-    [for x 432 593 [[if [ne [at g x 328] Sand] [[ret 152]]]]]
-    [if [ne [at g 522 228] Sand] [[ret 153]]]
-    [if [ne [at g C 280] Air] [[ret 154]]]
-    [put e 12 0] [put e 4 Cycle] [interact s t v g q e]
-    [drag s t v g q 10 1040 410]
-    [if [ne [at g 592 438] Water] [[ret 155]]]
-    [if [ne [at g 592 380] Air] [[ret 156]]]
-    [release s t 10] [release s t 11]
-    [put e 4 0] [put e 2 50000]
-    [simulate s t v g q e]
-    [if [ne [get s Tick] 5] [[ret 157]]]
-    [put s Accum 0] [put e 4 TimeKey] [interact s t v g q e]
-    [for i 0 4 [[simulate s t v g q e]]]
-    [if [ne [get s Tick] 11] [[ret 158]]]
-    [put e 4 Menu] [interact s t v g q e] [simulate s t v g q e]
-    [if [or [ne [get s Tick] 11] [inv [yes s Paused]]] [[ret 159]]]
-    [compose s t v d m]
-    [if [or [lt [get s Drawn] 4] [gt [get s Drawn] 1024]] [[ret 160]]]
-    [accept s t g q 3]
-    [if [or [yes s Exit] [inv [yes s Confirm]]] [[ret 161]]]
-    [accept s t g q 0]
-    [if [yes s Paused] [[ret 162]]]
-    [put e 4 RB] [interact s t v g q e]
-    [if [ne [get s Radius] 7] [[ret 163]]]
-    [for i 0 10 [[interact s t v g q e]]]
-    [if [le [get s Radius] 7] [[ret 164]]]
-    [put e 4 Back] [put e 10 255] [interact s t v g q e]
-    [if [or [ne [active s] Air] [lt [findTouch t Trigger] 0]] [[ret 165]]]
-    [compose s t v d m]
-    [if [or [lt [get s Drawn] 10] [gt [get s Drawn] 1024]] [[ret 166]]]
-    [put e 12 1] [put e 16 Focus] [put e 17 0]
-    [interact s t v g q e]
-    [if [or [inv [yes s Sleep]] [ge [findTouch t Trigger] 0]] [[ret 167]]]
-    [ret 0]
-  ]]
-  [fn conservation [s buf g buf q buf] i32 [
-    [blank s g q 73]
-    [for i 0 128 [
-      [for j 0 8 [
-        [let x [add 2 [mul 8 i]]] [let y [add 2 [mul 137 j]]]
-        [pourAt s g q x y 0 [select [eq [and i 1] 0] Sand Water]]
-      ]]
-    ]]
-    [for i 0 63 [[step s g q]]]
-    [let grains 0] [let drops 0]
-    [for n 0 N [
-      [let k [kind [get g n]]]
-      [if [ne k Air] [
-        [if [inv [inside [rem n S] [div n S]]] [[ret 171]]]
-        [if [eq k Sand] [[set grains [add grains 1]]] [
-          [if [ne k Water] [[ret 172]]]
-          [set drops [add drops 1]]
-        ]]
-      ]]
-    ]]
-    [if [or [ne grains 512] [ne drops 512]] [[ret 173]]]
-    [for i 0 2 [
-      [blank s g q 42]
-      [put s Tick [select [eq i 0] 65534 2147450879]]
-      [put s Animate 491519]
-      [pourAt s g q 2 2 0 Sand]
-      [pourAt s g q 1021 1021 0 Sand]
-      [step s g q]
-      [if [or [ne [at g 3 3] Sand] [ne [at g 1020 1020] Sand]] [[ret 174]]]
-      [if [or [yes s Animate] [ne [get s Tick] [select [eq i 0] 65535 131070]]] [[ret 175]]]
-      [put g [index 3 3] [or [stampFor 0] Sand]]
-      [step s g q]
-      [if [or [ne [at g 4 4] Sand] [ne [at g 1019 1019] Sand]] [[ret 176]]]
-      [if [ne [lsr [get g [index 4 4]] 16] 1] [[ret 177]]]
-    ]]
-    [ret 0]
-  ]]
-  [fn touchChecks [s buf t buf v buf g buf q buf e buf d buf m view] i32 [
-    [blank s g q 42] [home s] [resetContacts s t]
-    [put e 0 1920] [put e 1 1080] [put e 11 1]
-    [put e 12 20]
-    [for i 0 10 [
-      [let a [add 16 [mul i 6]]]
-      [let b [add a 60]]
-      [let x [add 540 [mul 80 i]]]
-      [put e a 1] [put e [add a 1] [add i 1]] [put e [add a 2] x] [put e [add a 3] 340]
-      [put e b 2] [put e [add b 1] [add i 1]] [put e [add b 2] x] [put e [add b 3] 480]
-    ]]
-    [interact s t v g q e]
-    [for i 0 10 [
-      [if [lt [findTouch t [add i 1]] 0] [[ret 180]]]
-      [let x [add 92 [mul i 80]]]
-      [for y 368 509 [
-        [if [ne [at g x y] Sand] [[ret 181]]]
-        [if [ne [at g [add x 40] y] Air] [[ret 182]]]
-      ]]
-    ]]
-    [put e 12 1] [put e 16 1] [put e 17 Mouse] [put e 18 975] [put e 19 760]
-    [put e 10 255] [interact s t v g q e]
-    [if [ge [findTouch t 0] 0] [[ret 183]]]
-    [press s t v g q 13 928 600 0]
-    [if [ge [findTouch t 13] 0] [[ret 252]]]
-    [compose s t v d m]
-    [if [or [lt [get s Drawn] 24] [gt [get s Drawn] 1024]] [[ret 184]]]
-    [put e 16 Cancel] [put e 10 0] [interact s t v g q e]
-    [for i 0 Touches [[if [yes t [mul i Stride]] [[ret 185]]]]]
-    [put e 16 1] [put e 17 42] [put e 19 1002]
-    [for i 0 10 [
-      [put e 18 [toolX s i]] [interact s t v g q e]
-      [if [ne [active s] [palette i]] [[ret 186]]]
-      [if [ge [findTouch t 42] 0] [[ret 187]]]
-    ]]
-    [put e 18 1848] [interact s t v g q e]
-    [if [or [ne [get s Radius] 7] [ne [get s ResizeID] 42]] [[ret 188]]]
-    [put e 16 2] [interact s t v g q e]
-    [if [ne [get s ResizeID] 42] [[ret 253]]]
-    [put e 19 600] [interact s t v g q e]
-    [if [yes s ResizeID] [[ret 189]]]
-    [put e 16 1] [put e 18 1692] [put e 19 1002] [interact s t v g q e]
-    [if [ne [get s Radius] 6] [[ret 190]]]
-    [put e 16 3] [interact s t v g q e]
-    [put e 16 1] [put e 18 1844] [put e 19 74] [interact s t v g q e]
-    [if [inv [yes s Paused]] [[ret 191]]]
-    [put e 18 42] [put e 19 100] [interact s t v g q e]
-    [if [inv [yes s Paused]] [[ret 254]]]
-    [put e 18 960] [put e 19 [optionY s 1]] [interact s t v g q e]
-    [if [yes s Paused] [[ret 192]]]
-    [put s Selected 0] [put s Erase 0]
-    [for i 0 136 [[put e i 0]]]
-    [resetContacts s t]
-    [ret 0]
-  ]]
-  [fn single [e buf action i32 id i32 x i32 y i32] void [
-    [put e 12 1] [put e 16 action] [put e 17 id] [put e 18 x] [put e 19 y]
-    [put e 20 0] [put e 21 0] [ret]
-  ]]
-  [fn padChecks [s buf t buf v buf g buf q buf e buf d buf m view] i32 [
-    [put e 4 0] [put e 10 0]
-    [single e Focus 1 0 0] [interact s t v g q e]
-    [if [or [yes s Sleep] [inv [yes s Paused]]] [[ret 201]]]
-    [put e 12 0] [put e 4 Up] [interact s t v g q e]
-    [if [ne [get s Choice] 3] [[ret 202]]]
-    [put e 4 Down] [interact s t v g q e]
-    [put e 4 Accept] [interact s t v g q e]
-    [if [yes s Paused] [[ret 203]]]
-    [put e 4 Left] [interact s t v g q e]
-    [if [ne [active s] Sand] [[ret 204]]]
-    [put e 4 Right] [interact s t v g q e]
-    [if [ne [active s] Water] [[ret 205]]]
-    [put e 4 ViewKey] [put e 5 32767] [put e 6 32767] [put e 7 32767] [put e 8 32767]
-    [for i 0 44 [[interact s t v g q e]]]
-    [if [or [inv [yes s Hidden]] [eq [get s Angle] 0]] [[ret 206]]]
-    [if [or [ne [get s Zoom] 1048576] [ne [get s Altitude] [whole 495]]] [[ret 207]]]
-    [compose s t v d m]
-    [if [or [eq [get s Drawn] 0] [gt [get s Drawn] 10]] [[ret 208]]]
-    [if [ne [hit s v [div [get v 0] 2] 1002] 0] [[ret 255]]]
-    [put e 4 0]
-    [for j 5 9 [[put e j [neg 32768]]]]
-    [for i 0 44 [[interact s t v g q e]]]
-    [if [ne [get s Zoom] 51118] [[ret 209]]]
-    [for j 5 9 [[put e j 0]]]
-    [put e 4 [or Clicks ViewKey]] [interact s t v g q e]
-    [if [or [yes s Hidden] [or [ne [get s Zoom] One] [yes s Angle]]] [[ret 210]]]
-    [put e 4 0] [put e 10 200]
-    [interact s t v g q e] [interact s t v g q e] [simulate s t v g q e]
-    [if [lt [findTouch t Trigger] 0] [[ret 211]]]
-    [put e 10 0] [put e 0 0] [put e 1 0] [interact s t v g q e]
-    [if [or [inv [yes s Sleep]] [ge [findTouch t Trigger] 0]] [[ret 212]]]
-    [put e 0 1280] [put e 1 720] [interact s t v g q e]
-    [if [or [yes s Sleep] [ne [get v 0] 1280]] [[ret 213]]]
-    [put e 0 1920] [put e 1 1080] [interact s t v g q e]
-    [ret 0]
-  ]]
-  [fn pointerChecks [s buf t buf v buf g buf q buf e buf d buf m view] i32 [
-    [put s Hint 0]
-    [single e 2 Mouse 900 300] [interact s t v g q e]
-    [if [or [inv [yes s Hover]] [ne [get s PointerX] 900]] [[ret 214]]]
-    [compose s t v d m]
-    [let cursorCount [get s Drawn]]
-    [single e 2 Mouse 172 74] [interact s t v g q e]
-    [compose s t v d m]
-    [if [ge [get s Drawn] cursorCount] [[ret 256]]]
-    [single e Leave Mouse 0 0] [interact s t v g q e]
-    [if [yes s Hover] [[ret 215]]]
-    [single e 4 120 0 0] [interact s t v g q e]
-    [if [le [get s Zoom] One] [[ret 216]]]
-    [single e 5 82 0 0] [interact s t v g q e]
-    [if [ne [get s Zoom] One] [[ret 217]]]
-    [single e 1 1 1740 74] [interact s t v g q e]
-    [if [yes s Slow] [[ret 218]]]
-    [single e 1 1 172 1002] [interact s t v g q e]
-    [if [ne [active s] Rock] [[ret 219]]]
-    [single e 1 1 172 74] [interact s t v g q e]
-    [if [ge [findTouch t 1] 0] [[ret 220]]]
-    [single e 1 1 1770 1002] [interact s t v g q e]
-    [if [ge [findTouch t 1] 0] [[ret 221]]]
-    [single e 5 54 0 0] [interact s t v g q e]
-    [if [ne [active s] Tree] [[ret 222]]]
-    [put s Radius 6]
-    [single e 1 7 780 320] [interact s t v g q e]
-    [single e 2 7 784 322] [interact s t v g q e]
-    [single e 2 7 932 320] [interact s t v g q e]
-    [if [or [ne [at g 332 348] Wood] [ne [at g 484 348] Wood]] [[ret 223]]]
-    [single e 3 7 0 0] [interact s t v g q e]
-    [single e 1 Mouse 780 320] [put e 20 1] [interact s t v g q e]
-    [if [ne [at g 332 348] Air] [[ret 224]]]
-    [single e 3 Mouse 0 0] [interact s t v g q e]
-    [ret 0]
-  ]]
-  [fn keyChecks [s buf t buf v buf g buf q buf e buf d buf m view] i32 [
-    [single e 5 88 0 0] [interact s t v g q e]
-    [if [ne [active s] Wood] [[ret 225]]]
-    [single e 5 69 0 0] [interact s t v g q e]
-    [if [ne [active s] Air] [[ret 226]]]
-    [single e 5 89 0 0] [interact s t v g q e]
-    [single e 5 72 0 0] [interact s t v g q e]
-    [if [inv [and [yes s Slow] [yes s Hidden]]] [[ret 227]]]
-    [single e 5 187 0 0] [interact s t v g q e]
-    [if [ne [get s Radius] 7] [[ret 228]]]
-    [single e 5 189 0 0] [interact s t v g q e]
-    [if [ne [get s Radius] 6] [[ret 229]]]
-    [single e 5 39 0 0] [interact s t v g q e]
-    [single e 5 38 0 0] [interact s t v g q e]
-    [if [or [eq [get s Angle] 0] [le [get s Zoom] One]] [[ret 230]]]
-    [single e 5 87 0 0] [interact s t v g q e]
-    [if [le [get s Altitude] [whole 333]] [[ret 231]]]
-    [single e 6 87 0 0] [interact s t v g q e]
-    [let before [get s Altitude]]
-    [single e 5 83 0 0] [interact s t v g q e]
-    [if [ge [get s Altitude] before] [[ret 232]]]
-    [single e 5 27 0 0] [interact s t v g q e]
-    [single e 5 38 0 0] [interact s t v g q e]
-    [single e 5 13 0 0] [interact s t v g q e]
-    [if [or [yes s Exit] [inv [yes s Confirm]]] [[ret 233]]]
-    [compose s t v d m]
-    [single e 5 40 0 0] [interact s t v g q e]
-    [if [or [yes s Confirm] [yes s Choice]] [[ret 234]]]
-    [single e 5 40 0 0] [interact s t v g q e] [interact s t v g q e]
-    [single e 5 13 0 0] [interact s t v g q e]
-    [if [or [inv [yes s Confirm]] [ne [get s Choice] 2]] [[ret 235]]]
-    [let seed [get s Seed]]
-    [interact s t v g q e]
-    [if [or [yes s Paused] [ne [get s Seed] [mix [addw seed 1]]]] [[ret 236]]]
-    [if [or [yes s Tick] [ne [get s Zoom] One]] [[ret 237]]]
-    [single e 5 32 0 0] [interact s t v g q e]
-    [single e 5 38 0 0] [interact s t v g q e]
-    [single e 5 13 0 0] [interact s t v g q e] [interact s t v g q e]
-    [if [inv [yes s Exit]] [[ret 238]]]
-    [put s Exit 0] [single e Close 0 0 0] [interact s t v g q e]
-    [if [inv [yes s Exit]] [[ret 239]]]
-    [ret 0]
-  ]]
-  [fn verify [s buf t buf v buf g buf q buf e buf d buf m view] i32 [
-    [let code [terrainChecks s g]]
-    [if [ne code 0] [[ret code]]]
-    [set code [poles s g q]] [if [ne code 0] [[ret code]]]
-    [set code [reactions s g q]] [if [ne code 0] [[ret code]]]
-    [set code [grove s g q]] [if [ne code 0] [[ret code]]]
-    [set code [margins s g q]] [if [ne code 0] [[ret code]]]
-    [set code [conservation s g q]] [if [ne code 0] [[ret code]]]
-    [set code [cameraChecks s v]] [if [ne code 0] [[ret code]]]
-    [set code [touchChecks s t v g q e d m]] [if [ne code 0] [[ret code]]]
-    [set code [controls s t v g q e d m]] [if [ne code 0] [[ret code]]]
-    [set code [padChecks s t v g q e d m]] [if [ne code 0] [[ret code]]]
-    [set code [pointerChecks s t v g q e d m]] [if [ne code 0] [[ret code]]]
-    [set code [keyChecks s t v g q e d m]] [if [ne code 0] [[ret code]]]
-    [for i 0 128 [[put s i 0]]]
-    [for i 0 32 [[put v i 0]]]
-    [for i 0 136 [[put e i 0]]]
-    [put e 3 1337] [boot s v g q e] [interact s t v g q e]
-    [if [or [inv [yes s Sleep]] [yes v 6]] [[ret 257]]]
-    [put e 0 1920] [put e 1 1080] [put e 11 1] [interact s t v g q e]
-    [if [or [yes s Sleep] [ne [get v 6] One]] [[ret 258]]]
-    [ret [terrainChecks s g]]
-  ]]
-])
+!k2 uses active:1 bank:1 findTouch:2 index:2 kind:1 planting_site:3 times:2 whole:1 yes:2
+(
+const (
+)
+decls :
+  fn pourAt v s:r g:m q:m x y r k ::
+    stroke g q bank s x y x y r k xor s.Seed s.Tick; ret
+  fn flood v s:r g:m q:m ::
+    for i 0 10 ::
+      let a */ i Full 10; let x add C times :2 sine a 466
+      let y sub C times :2 sine add Quarter a 466
+      let k select :3 flag 580 :2 bits i Lava select :3 flag 146 :2 bits i Sand Water
+      pourAt s g q x y 28 k
+    ret
+  fn workload i s:m v:m g:m q:m input:r ::
+    let i input.14; let mode input.15
+    if eq mode 0 ::
+      let k :2 palette rem div i 20 9; let x add 178 rem mul i 9 668
+      let y add 64 mul rem div i 20 7 19; let seed xor s.Seed s.Tick
+      if or ne k Tree eq rem i 6 0 ::
+        stroke g q bank s x y add x 9 add y 3 select eq k Tree 6 10 k seed
+      if eq rem i 45 0 ::
+        stroke g q bank s 320 184 340 420 5 Air seed
+    if and eq mode 1 lt rem i 480 240 ::
+      flood s g q
+    step s g q; put v 2 s.Animate; return s.Active
+  fn at i g:r x y ::
+    return kind get g index x y
+  fn blank v s:m g:m q:m seed ::
+    put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
+    for i 0 N ::
+      put g i 0
+    for j 0 32768 ::
+      put q j 0
+    ret
+  fn terrainChecks i s:r g:r ::
+    if or lt s.Trees 1 gt s.Trees 64 ::
+      return 101
+    let types 0
+    for i 0 N ::
+      let k kind g.i
+      if gt k Smoke ::
+        return 102
+      if and ne k Air inv :3 inside and i 1023 >>> i 10 ::
+        return 103
+      set types or types bits k
+    let expected bits Air Sand Water Rock Lava Wood Leaves
+    if ne and types expected expected ::
+      return 104
+    return 0
+  fn poles i s:m g:m q:m ::
+    blank s g q 42
+    for dx neg 1 2 ::
+      for dy neg 1 2 ::
+        pourAt s g q add C mul dx 120 add C mul dy 120 0 Sand
+    for i 1 13 ::
+      step s g q
+      for dx neg 1 2 ::
+        for dy neg 1 2 ::
+          let r sub 120 i
+          if ne at g add C mul dx r add C mul dy r Sand ::
+            return 110
+    let count 0
+    for j 0 N ::
+      if eq kind g.j Sand ::
+        set count add count 1
+    if ne count 9 ::
+      return 111
+    blank s g q 5; stroke g q 0 504 320 521 320 0 Rock 5; pourAt s g q C 319 0 Sand
+    for i 0 3 ::
+      step s g q
+    if or yes s Active ne at g C 319 Sand ::
+      return 112
+    pourAt s g q C 320 0 Air; step s g q
+    if ne at g C 320 Sand ::
+      return 113
+    blank s g q 0; stroke g q 0 508 320 516 320 0 Rock 0; pourAt s g q 511 319 0 Rock
+    pourAt s g q 513 319 0 Rock; pourAt s g q C 319 0 Water; pourAt s g q C 318 0 Sand; step s g q
+    if or ne at g C 319 Sand ne at g C 318 Water ::
+      return 114
+    return 0
+  fn reactions i s:m g:m q:m ::
+    blank s g q 81
+    for i 0 32 ::
+      for hot Lava 6 ::
+        for side 0 2 ::
+          put s Tick i; let x add 511 side; let y sub C side; pourAt s g q x 200 0 Air
+          pourAt s g q y 200 0 Air; pourAt s g q x 200 0 hot; pourAt s g q y 200 0 Water; step s g q
+          if ne at g x 200 select eq hot Lava Rock Smoke ::
+            return 120
+          if ne at g y 200 select eq hot Lava Smoke Water ::
+            return 121
+    blank s g q 29; pourAt s g q C 220 0 Lava; pourAt s g q 513 220 0 Wood
+    pourAt s g q 514 220 0 Leaves; step s g q
+    if ne at g 513 220 Fire ::
+      return 122
+    for j 0 28 ::
+      step s g q
+    if eq at g 514 220 Leaves ::
+      return 123
+    blank s g q 7; pourAt s g q C 304 0 Fire; pourAt s g q 513 304 0 Water
+    stroke g q 0 510 305 515 305 0 Rock 7; pourAt s g q 514 304 0 Rock; step s g q
+    if ne at g C 304 Smoke ::
+      return 124
+    for j 0 16 ::
+      step s g q
+    let risen -
+    for i index 0 282 index 0 304 ::
+      if eq kind g.i Smoke ::
+        set risen +
+    if inv risen ::
+      return 125
+    for j 0 120 ::
+      step s g q
+    for i 0 N ::
+      if eq kind g.i Smoke ::
+        return 126
+    return 0
+  fn grove i s:m g:m q:m ::
+    blank s g q 44
+    for i 0 4 ::
+      let dx :2 vx mul i 2; let dy :2 vx sub mul i 2 2; let x add C mul dx 330
+      let y add C mul dy 330; pourAt s g q x y 6 Tree
+      if ne at g x y Wood ::
+        return 131
+      let branches 0; let leaves 0; let reach 0
+      for u neg 64 65 ::
+        for v neg 64 65 ::
+          let k at g add x u add y v
+          if eq k Wood ::
+            set branches add branches 1
+          if eq k Leaves ::
+            set leaves add leaves 1; set reach max reach add mul dx u mul dy v
+      if or le branches 55 le leaves 95 ::
+        return 132
+      if lt reach 40 ::
+        return 133
+    blank s g q 42; stroke g q 0 C 181 C 207 0 Sand 42; pourAt s g q C 192 0 Rock
+    pourAt s g q C 162 0 Tree
+    if or ne at g C 181 Wood ne at g C 192 Rock ::
+      return 134
+    pourAt s g q C 834 0 Water; pourAt s g q C 834 6 Tree
+    if ne at g C 834 Water ::
+      return 135
+    return 0
+  fn margins i s:m g:m q:m ::
+    blank s g q 72; pourAt s g q C C 2 Tree
+    if ne at g C C Wood ::
+      return 240
+    stroke g q 0 0 0 1 1 6 Tree 72
+    if ne at g 0 0 Air ::
+      return 241
+    pourAt s g q 1021 2 0 Sand; pourAt s g q 1021 2 6 Tree
+    if ne at g 1021 2 Wood ::
+      return 242
+    if or ne at g 1022 2 Air ne at g 1021 1 Air ::
+      return 243
+    stroke g q 0 C 116 C 172 0 Sand 72
+    if ne planting_site g C 121 index C 116 ::
+      return 244
+    if ne planting_site g C 163 0 ::
+      return 245
+    pourAt s g q C 115 0 Water
+    if ne planting_site g C 121 0 ::
+      return 246
+    if ne planting_site g C 100 index C 100 ::
+      return 247
+    blank s g q 72; pourAt s g q 2 2 0 Fire; stroke g q 0 381 154 646 154 0 Rock 72
+    for i 0 64 ::
+      let x add 385 mul 4 i; pourAt s g q x 155 0 Leaves; pourAt s g q x 155 0 Fire
+      pourAt s g q add x 1 155 0 Wood
+    for i 0 4 ::
+      step s g q
+    let lit 0
+    for i 0 64 ::
+      let x add 385 mul 4 i
+      if ne at g x 154 Rock ::
+        return 248
+      if ne at g x 155 Fire ::
+        return 249
+      if eq at g add x 1 155 Fire ::
+        set lit add lit 1
+    if or eq lit 0 eq lit 64 ::
+      return 250
+    if ne at g 1 1 Air ::
+      return 251
+    return 0
+  fn cameraChecks i s:m v:m ::
+    home s; project s v 1920 1080
+    if ne :4 point v 960 484 index C C ::
+      return 140
+    for i 0 10 ::
+      if ne :5 hit s v :3 toolX s i 1002 add i 10 ::
+        return 141
+    for a 0 32 ::
+      put s Angle mul a 131072; put s Zoom whole 4; project s v 1920 1080; let u v.4; let t v.5
+      if gt abs sub add times u u times t t One 4 ::
+        return 142
+      for j 0 7 ::
+        let x add 550 mul j 100; let y add 360 mul j 60; let p :4 point v x y
+        if gt abs sub :3 centerX v p x 4 ::
+          return 143
+        if gt abs sub :3 centerY v p y 4 ::
+          return 144
+    home s; drift s 50000 7600 0 0 8500
+    if or ne s.Zoom One yes s Angle ::
+      return 145
+    drift s 50000 32767 0 0 32767
+    if or le s.Zoom One inv yes s Angle ::
+      return 146
+    home s; project s v 1920 1080; return 0
+  fn controls i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    blank s g q 42; put e 0 1920; put e 1 1080; put e 11 1
+    for i 0 9 ::
+      put e 4 Cycle; interact s t v g q e; interact s t v g q e
+      if ne s.Selected rem add i 1 9 ::
+        return 151
+      put e 4 0; interact s t v g q e
+    put e 12 3; put e 16 1; put e 17 10; put e 18 880; put e 19 300; put e 22 2; put e 23 10
+    put e 24 1040; put e 25 300; put e 28 1; put e 29 11; put e 30 970; put e 31 200
+    interact s t v g q e
+    for x 432 593 ::
+      if ne at g x 328 Sand ::
+        return 152
+    if ne at g 522 228 Sand ::
+      return 153
+    if ne at g C 280 Air ::
+      return 154
+    put e 12 0; put e 4 Cycle; interact s t v g q e; drag s t v g q 10 1040 410
+    if ne at g 592 438 Water ::
+      return 155
+    if ne at g 592 380 Air ::
+      return 156
+    release s t 10; release s t 11; put e 4 0; put e 2 50000; simulate s t v g q e
+    if ne s.Tick 5 ::
+      return 157
+    put s Accum 0; put e 4 TimeKey; interact s t v g q e
+    for i 0 4 ::
+      simulate s t v g q e
+    if ne s.Tick 11 ::
+      return 158
+    put e 4 Menu; interact s t v g q e; simulate s t v g q e
+    if or ne s.Tick 11 inv yes s Paused ::
+      return 159
+    compose s t v d m
+    if or lt s.Drawn 4 gt s.Drawn 1024 ::
+      return 160
+    accept s t g q 3
+    if or yes s Exit inv yes s Confirm ::
+      return 161
+    accept s t g q 0
+    if yes s Paused ::
+      return 162
+    put e 4 RB; interact s t v g q e
+    if ne s.Radius 7 ::
+      return 163
+    for i 0 10 ::
+      interact s t v g q e
+    if le s.Radius 7 ::
+      return 164
+    put e 4 Back; put e 10 255; interact s t v g q e
+    if or ne active s Air lt findTouch t Trigger 0 ::
+      return 165
+    compose s t v d m
+    if or lt s.Drawn 10 gt s.Drawn 1024 ::
+      return 166
+    put e 12 1; put e 16 Focus; put e 17 0; interact s t v g q e
+    if or inv yes s Sleep ge findTouch t Trigger 0 ::
+      return 167
+    return 0
+  fn conservation i s:m g:m q:m ::
+    blank s g q 73
+    for i 0 128 ::
+      for j 0 8 ::
+        let x add 2 mul 8 i; let y add 2 mul 137 j
+        pourAt s g q x y 0 select eq and i 1 0 Sand Water
+    for i 0 63 ::
+      step s g q
+    let grains 0; let drops 0
+    for n 0 N ::
+      let k kind g.n
+      if ne k Air ::
+        if inv :3 inside rem n S div n S ::
+          return 171
+        otherwise eq k Sand ::
+          set grains add grains 1
+        ::
+          if ne k Water ::
+            return 172
+          set drops add drops 1
+    if or ne grains 512 ne drops 512 ::
+      return 173
+    for i 0 2 ::
+      blank s g q 42; put s Tick select eq i 0 65534 2147450879; put s Animate 491519
+      pourAt s g q 2 2 0 Sand; pourAt s g q 1021 1021 0 Sand; step s g q
+      if or ne at g 3 3 Sand ne at g 1020 1020 Sand ::
+        return 174
+      if or yes s Animate ne s.Tick select eq i 0 65535 131070 ::
+        return 175
+      put g index 3 3 or :2 stampFor 0 Sand; step s g q
+      if or ne at g 4 4 Sand ne at g 1019 1019 Sand ::
+        return 176
+      if ne >>> get g index 4 4 16 1 ::
+        return 177
+    return 0
+  fn touchChecks i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    blank s g q 42; home s; resetContacts s t; put e 0 1920; put e 1 1080; put e 11 1; put e 12 20
+    for i 0 10 ::
+      let a add 16 mul i 6; let b add a 60; let x add 540 mul 80 i; put e a 1; put e add a 1 add i 1
+      put e add a 2 x; put e add a 3 340; put e b 2; put e add b 1 add i 1; put e add b 2 x
+      put e add b 3 480
+    interact s t v g q e
+    for i 0 10 ::
+      if lt findTouch t add i 1 0 ::
+        return 180
+      let x add 92 mul i 80
+      for y 368 509 ::
+        if ne at g x y Sand ::
+          return 181
+        if ne at g add x 40 y Air ::
+          return 182
+    put e 12 1; put e 16 1; put e 17 Mouse; put e 18 975; put e 19 760; put e 10 255
+    interact s t v g q e
+    if ge findTouch t 0 0 ::
+      return 183
+    press s t v g q 13 928 600 0
+    if ge findTouch t 13 0 ::
+      return 252
+    compose s t v d m
+    if or lt s.Drawn 24 gt s.Drawn 1024 ::
+      return 184
+    put e 16 Cancel; put e 10 0; interact s t v g q e
+    for i 0 Touches ::
+      if yes t mul i Stride ::
+        return 185
+    put e 16 1; put e 17 42; put e 19 1002
+    for i 0 10 ::
+      put e 18 :3 toolX s i; interact s t v g q e
+      if ne active s :2 palette i ::
+        return 186
+      if ge findTouch t 42 0 ::
+        return 187
+    put e 18 1848; interact s t v g q e
+    if or ne s.Radius 7 ne s.ResizeID 42 ::
+      return 188
+    put e 16 2; interact s t v g q e
+    if ne s.ResizeID 42 ::
+      return 253
+    put e 19 600; interact s t v g q e
+    if yes s ResizeID ::
+      return 189
+    put e 16 1; put e 18 1692; put e 19 1002; interact s t v g q e
+    if ne s.Radius 6 ::
+      return 190
+    put e 16 3; interact s t v g q e; put e 16 1; put e 18 1844; put e 19 74; interact s t v g q e
+    if inv yes s Paused ::
+      return 191
+    put e 18 42; put e 19 100; interact s t v g q e
+    if inv yes s Paused ::
+      return 254
+    put e 18 960; put e 19 :3 optionY s 1; interact s t v g q e
+    if yes s Paused ::
+      return 192
+    put s Selected 0; put s Erase 0
+    for i 0 136 ::
+      put e i 0
+    resetContacts s t; return 0
+  fn single v e:m action id x y ::
+    put e 12 1; put e 16 action; put e 17 id; put e 18 x; put e 19 y; put e 20 0; put e 21 0; ret
+  fn padChecks i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    put e 4 0; put e 10 0; single e Focus 1 0 0; interact s t v g q e
+    if or yes s Sleep inv yes s Paused ::
+      return 201
+    put e 12 0; put e 4 Up; interact s t v g q e
+    if ne s.Choice 3 ::
+      return 202
+    put e 4 Down; interact s t v g q e; put e 4 Accept; interact s t v g q e
+    if yes s Paused ::
+      return 203
+    put e 4 Left; interact s t v g q e
+    if ne active s Sand ::
+      return 204
+    put e 4 Right; interact s t v g q e
+    if ne active s Water ::
+      return 205
+    put e 4 ViewKey; put e 5 32767; put e 6 32767; put e 7 32767; put e 8 32767
+    for i 0 44 ::
+      interact s t v g q e
+    if or inv yes s Hidden eq s.Angle 0 ::
+      return 206
+    if or ne s.Zoom 1048576 ne s.Altitude whole 495 ::
+      return 207
+    compose s t v d m
+    if or eq s.Drawn 0 gt s.Drawn 10 ::
+      return 208
+    if ne :5 hit s v div v.0 2 1002 0 ::
+      return 255
+    put e 4 0
+    for j 5 9 ::
+      put e j neg 32768
+    for i 0 44 ::
+      interact s t v g q e
+    if ne s.Zoom 51118 ::
+      return 209
+    for j 5 9 ::
+      put e j 0
+    put e 4 or Clicks ViewKey; interact s t v g q e
+    if or yes s Hidden or ne s.Zoom One yes s Angle ::
+      return 210
+    put e 4 0; put e 10 200; interact s t v g q e; interact s t v g q e; simulate s t v g q e
+    if lt findTouch t Trigger 0 ::
+      return 211
+    put e 10 0; put e 0 0; put e 1 0; interact s t v g q e
+    if or inv yes s Sleep ge findTouch t Trigger 0 ::
+      return 212
+    put e 0 1280; put e 1 720; interact s t v g q e
+    if or yes s Sleep ne v.0 1280 ::
+      return 213
+    put e 0 1920; put e 1 1080; interact s t v g q e; return 0
+  fn pointerChecks i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    put s Hint 0; single e 2 Mouse 900 300; interact s t v g q e
+    if or inv yes s Hover ne s.PointerX 900 ::
+      return 214
+    compose s t v d m; let cursorCount s.Drawn; single e 2 Mouse 172 74; interact s t v g q e
+    compose s t v d m
+    if ge s.Drawn cursorCount ::
+      return 256
+    single e Leave Mouse 0 0; interact s t v g q e
+    if yes s Hover ::
+      return 215
+    single e 4 120 0 0; interact s t v g q e
+    if le s.Zoom One ::
+      return 216
+    single e 5 82 0 0; interact s t v g q e
+    if ne s.Zoom One ::
+      return 217
+    single e 1 1 1740 74; interact s t v g q e
+    if yes s Slow ::
+      return 218
+    single e 1 1 172 1002; interact s t v g q e
+    if ne active s Rock ::
+      return 219
+    single e 1 1 172 74; interact s t v g q e
+    if ge findTouch t 1 0 ::
+      return 220
+    single e 1 1 1770 1002; interact s t v g q e
+    if ge findTouch t 1 0 ::
+      return 221
+    single e 5 54 0 0; interact s t v g q e
+    if ne active s Tree ::
+      return 222
+    put s Radius 6; single e 1 7 780 320; interact s t v g q e; single e 2 7 784 322
+    interact s t v g q e; single e 2 7 932 320; interact s t v g q e
+    if or ne at g 332 348 Wood ne at g 484 348 Wood ::
+      return 223
+    single e 3 7 0 0; interact s t v g q e; single e 1 Mouse 780 320; put e 20 1
+    interact s t v g q e
+    if ne at g 332 348 Air ::
+      return 224
+    single e 3 Mouse 0 0; interact s t v g q e; return 0
+  fn keyChecks i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    single e 5 88 0 0; interact s t v g q e
+    if ne active s Wood ::
+      return 225
+    single e 5 69 0 0; interact s t v g q e
+    if ne active s Air ::
+      return 226
+    single e 5 89 0 0; interact s t v g q e; single e 5 72 0 0; interact s t v g q e
+    if inv and yes s Slow yes s Hidden ::
+      return 227
+    single e 5 187 0 0; interact s t v g q e
+    if ne s.Radius 7 ::
+      return 228
+    single e 5 189 0 0; interact s t v g q e
+    if ne s.Radius 6 ::
+      return 229
+    single e 5 39 0 0; interact s t v g q e; single e 5 38 0 0; interact s t v g q e
+    if or eq s.Angle 0 le s.Zoom One ::
+      return 230
+    single e 5 87 0 0; interact s t v g q e
+    if le s.Altitude whole 333 ::
+      return 231
+    single e 6 87 0 0; interact s t v g q e; let before s.Altitude; single e 5 83 0 0
+    interact s t v g q e
+    if ge s.Altitude before ::
+      return 232
+    single e 5 27 0 0; interact s t v g q e; single e 5 38 0 0; interact s t v g q e
+    single e 5 13 0 0; interact s t v g q e
+    if or yes s Exit inv yes s Confirm ::
+      return 233
+    compose s t v d m; single e 5 40 0 0; interact s t v g q e
+    if or yes s Confirm yes s Choice ::
+      return 234
+    single e 5 40 0 0; interact s t v g q e; interact s t v g q e; single e 5 13 0 0
+    interact s t v g q e
+    if or inv yes s Confirm ne s.Choice 2 ::
+      return 235
+    let seed s.Seed; interact s t v g q e
+    if or yes s Paused ne s.Seed :2 mix ++ seed 1 ::
+      return 236
+    if or yes s Tick ne s.Zoom One ::
+      return 237
+    single e 5 32 0 0; interact s t v g q e; single e 5 38 0 0; interact s t v g q e
+    single e 5 13 0 0; interact s t v g q e; interact s t v g q e
+    if inv yes s Exit ::
+      return 238
+    put s Exit 0; single e Close 0 0 0; interact s t v g q e
+    if inv yes s Exit ::
+      return 239
+    return 0
+  fn verify i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    let code terrainChecks s g
+    if ne code 0 ::
+      return code
+    set code poles s g q
+    if ne code 0 ::
+      return code
+    set code reactions s g q
+    if ne code 0 ::
+      return code
+    set code grove s g q
+    if ne code 0 ::
+      return code
+    set code margins s g q
+    if ne code 0 ::
+      return code
+    set code conservation s g q
+    if ne code 0 ::
+      return code
+    set code cameraChecks s v
+    if ne code 0 ::
+      return code
+    set code touchChecks s t v g q e d m
+    if ne code 0 ::
+      return code
+    set code controls s t v g q e d m
+    if ne code 0 ::
+      return code
+    set code padChecks s t v g q e d m
+    if ne code 0 ::
+      return code
+    set code pointerChecks s t v g q e d m
+    if ne code 0 ::
+      return code
+    set code keyChecks s t v g q e d m
+    if ne code 0 ::
+      return code
+    for i 0 128 ::
+      put s i 0
+    for i 0 32 ::
+      put v i 0
+    for i 0 136 ::
+      put e i 0
+    put e 3 1337; boot s v g q e; interact s t v g q e
+    if or inv yes s Sleep yes v 6 ::
+      return 257
+    put e 0 1920; put e 1 1080; put e 11 1; interact s t v g q e
+    if or yes s Sleep ne v.6 One ::
+      return 258
+    return terrainChecks s g
+entry 'verify'
+name checks
+)

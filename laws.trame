@@ -1,114 +1,137 @@
-!k1 (name laws entry addressLaw const () decls [
-  [fn addressLaw [x i32 y i32] bool [
-    [let p [index x y]]
-    [if [ne p [add [mul 1024 y] x]] [[ret -]]]
-    [if [or [lt p 0] [ge p N]] [[ret -]]]
-    [let t [tile x y]]
-    [if [ne t [add [mul [div y 8] 128] [div x 8]]] [[ret -]]]
-    [if [or [lt t 0] [ge t Tiles]] [[ret -]]]
-    [if [inside x y] [
-      [if [or [lt [sub p 1025] 0] [ge [add p 1025] N]] [[ret -]]]
-      [let a [tile [sub x 1] [sub y 1]]]
-      [let b [tile [add x 1] [add y 1]]]
-      [if [or [lt a 0] [or [gt a b] [ge [add b Tiles] 32768]]] [[ret -]]]
-    ]]
-    [ret +]
-  ]]
-  [fn downLaw [u i32 v i32 pick i32] bool [
-    [let a [sub u 510]] [let b [sub v 510]]
-    [let d [direction a b [eq pick 1]]]
-    [let dx [vx d]] [let dy [vx [sub d 2]]]
-    [if [or [lt d 0] [gt d 7]] [[ret -]]]
-    [if [ne [max [abs dx] [abs dy]] 1] [[ret -]]]
-    [let drop [add [mul a dx] [mul b dy]]]
-    [if [and [eq a 0] [eq b 0]] [[ret [eq drop 0]]]]
-    [ret [gt [mul 2 drop] [add [abs dx] [abs dy]]]]
-  ]]
-  [fn orbitLaw [phase i32] bool [
-    [let q [sine phase]]
-    [if [lt phase Quarter] [
-      [let c [sine [add Quarter phase]]]
-      [if [gt [abs [sub [add [times c c] [times q q]] One]] 4] [[ret -]]]
-      [if [gt [abs [sub [sine [add phase 1]] q]] 2] [[ret -]]]
-    ]]
-    [if [eq phase 0] [[ret [eq q 0]]]]
-    [if [eq phase Quarter] [[ret [eq q One]]]]
-    [if [eq phase 2097152] [[ret [eq q 0]]]]
-    [if [eq phase 3145728] [[ret [eq q [neg One]]]]]
-    [if [gt [abs q] One] [[ret -]]]
-    [ret [select [lt phase 2097152] [ge q 0] [le q 0]]]
-  ]]
-  [fn stickLaw [raw i32 right i32] bool [
-    [let v [sub raw 32768]]
-    [let dead [select [eq right 1] 8689 7849]]
-    [let a [axis v dead]]
-    [if [and [lt raw 65535] [gt a [axis [add v 1] dead]]] [[ret -]]]
-    [if [and [gt raw 0] [ne a [neg [axis [neg v] dead]]]] [[ret -]]]
-    [if [le [abs v] dead] [[ret [eq a 0]]]]
-    [if [ge [abs v] 32767] [[ret [eq [abs a] One]]]]
-    [ret [and [le [abs a] One] [select [lt v 0] [le a 0] [ge a 0]]]]
-  ]]
-  [fn timeLaw [dt i32 mode i32 boundary i32] bool [
-    [let slow [eq mode 1]]
-    [let pending [select [lt boundary 2] boundary [add 999997 boundary]]]
-    [let time [stepTime pending dt slow]]
-    [let count [stepsDue time]]
-    [let carry [carryTime time count]]
-    [let base [mul dt 30]]
-    [let exact [add pending [select slow base [mul 4 base]]]]
-    [if [or [lt count 0] [gt count 5]] [[ret -]]]
-    [if [or [lt carry 0] [gt carry 1000000]] [[ret -]]]
-    [if [and [lt count 5] [eq carry 1000000]] [[ret -]]]
-    [ret [eq [add [mul 1000000 count] carry] [min exact 6000000]]]
-  ]]
-  [fn stampLaw [phase i32 last i32] bool [
-    [let t [add phase [mul last 2147385345]]]
-    [let u [nextTick t]]
-    [if [ne [rem t 65535] phase] [[ret -]]]
-    [if [ne [rem u 65535] [rem [add phase 1] 65535]] [[ret -]]]
-    [if [eq [and t 1] [and u 1]] [[ret -]]]
-    [if [or [lt u 1] [gt u 2147450879]] [[ret -]]]
-    [let stamp [stampFor phase]]
-    [if [ne [lsr stamp 16] [add phase 1]] [[ret -]]]
-    [ret [eq [and stamp 65535] 0]]
-  ]]
-  [fn packingLaw [k i32 grain i32 life i32] bool [
-    [let r [add grain [mul life 256]]]
-    [let v [cell k r]]
-    [if [ne [kind v] k] [[ret -]]]
-    [if [ne [lsr v 16] 0] [[ret -]]]
-    [if [eq k Air] [[ret [eq v 0]]]]
-    [if [eq k Fire] [
-      [if [ne [and [lsr v 4] 31] [rem grain 16]] [[ret -]]]
-      [ret [eq [lsr v 9] [add 15 [rem life 16]]]]
-    ]]
-    [if [ne [and [lsr v 4] 31] grain] [[ret -]]]
-    [if [eq k Smoke] [[ret [eq [lsr v 9] [add 55 life]]]]]
-    [ret [eq [lsr v 9] 0]]
-  ]]
-  [fn materialsLaw [prior i32 brush i32 grain i32 life i32] bool [
-    [let r [add grain [mul life 256]]]
-    [let old [or [stampFor 39293] [cell prior [inv r]]]]
-    [let out [deposit old brush r]]
-    [let next [kind out]]
-    [if [eq brush Air] [[ret [eq out 0]]]]
-    [if [or [eq brush Leaves] [or [eq brush Wood] [eq brush Rock]]] [[ret [eq next brush]]]]
-    [if [or [eq prior Smoke] [eq prior Air]] [[ret [eq next brush]]]]
-    [if [and [eq prior Water] [eq brush Sand]] [[ret [eq next Sand]]]]
-    [if [or [and [eq prior Water] [eq brush Lava]] [and [eq prior Lava] [eq brush Water]]] [
-      [ret [eq next Rock]]
-    ]]
-    [if [and [or [eq prior Wood] [eq prior Leaves]] [or [eq brush Lava] [eq brush Fire]]] [
-      [if [ne [and out 271] 261] [[ret -]]]
-      [ret [eq [lsr out 9] [add [select [eq prior Wood] 62 19] [rem grain 16]]]]
-    ]]
-    [if [and [eq prior Fire] [eq brush Water]] [[ret [eq next Smoke]]]]
-    [ret [eq out old]]
-  ]]
-  [fn paletteLaw [i i32 j i32] bool [
-    [let a [palette i]] [let b [palette j]]
-    [if [or [lt a 0] [gt a Tree]] [[ret -]]]
-    [if [ne [eq i 9] [eq a Air]] [[ret -]]]
-    [ret [eq [eq i j] [eq a b]]]
-  ]]
-])
+!k2 uses axis:2 sine:1 tile:2
+(
+const (
+)
+decls :
+  fn addressLaw b x y ::
+    let p :3 index x y
+    if ne p add mul 1024 y x ::
+      return -
+    if or lt p 0 ge p N ::
+      return -
+    let t tile x y
+    if ne t add mul div y 8 128 div x 8 ::
+      return -
+    if or lt t 0 ge t Tiles ::
+      return -
+    if :3 inside x y ::
+      if or lt sub p 1025 0 ge add p 1025 N ::
+        return -
+      let a tile sub x 1 sub y 1; let b tile add x 1 add y 1
+      if or lt a 0 or gt a b ge add b Tiles 32768 ::
+        return -
+    return +
+  fn downLaw b u v pick ::
+    let a sub u 510; let b sub v 510; let d :4 direction a b eq pick 1; let dx :2 vx d
+    let dy :2 vx sub d 2
+    if or lt d 0 gt d 7 ::
+      return -
+    if ne max abs dx abs dy 1 ::
+      return -
+    let drop add mul a dx mul b dy
+    if and eq a 0 eq b 0 ::
+      return eq drop 0
+    return gt mul 2 drop add abs dx abs dy
+  fn orbitLaw b phase ::
+    let q sine phase
+    if lt phase Quarter ::
+      let c sine add Quarter phase
+      if gt abs sub add :3 times c c :3 times q q One 4 ::
+        return -
+      if gt abs sub sine add phase 1 q 2 ::
+        return -
+    if eq phase 0 ::
+      return eq q 0
+    if eq phase Quarter ::
+      return eq q One
+    if eq phase 2097152 ::
+      return eq q 0
+    if eq phase 3145728 ::
+      return eq q neg One
+    if gt abs q One ::
+      return -
+    return select lt phase 2097152 ge q 0 le q 0
+  fn stickLaw b raw right ::
+    let v sub raw 32768; let dead select eq right 1 8689 7849; let a axis v dead
+    if and lt raw 65535 gt a axis add v 1 dead ::
+      return -
+    if and gt raw 0 ne a neg axis neg v dead ::
+      return -
+    if le abs v dead ::
+      return eq a 0
+    if ge abs v 32767 ::
+      return eq abs a One
+    return and le abs a One select lt v 0 le a 0 ge a 0
+  fn timeLaw b dt mode boundary ::
+    let slow eq mode 1; let pending select lt boundary 2 boundary add 999997 boundary
+    let time :4 stepTime pending dt slow; let count :2 stepsDue time
+    let carry :3 carryTime time count; let base mul dt 30
+    let exact add pending select slow base mul 4 base
+    if or lt count 0 gt count 5 ::
+      return -
+    if or lt carry 0 gt carry 1000000 ::
+      return -
+    if and lt count 5 eq carry 1000000 ::
+      return -
+    return eq add mul 1000000 count carry min exact 6000000
+  fn stampLaw b phase last ::
+    let t add phase mul last 2147385345; let u :2 nextTick t
+    if ne rem t 65535 phase ::
+      return -
+    if ne rem u 65535 rem add phase 1 65535 ::
+      return -
+    if eq and t 1 and u 1 ::
+      return -
+    if or lt u 1 gt u 2147450879 ::
+      return -
+    let stamp :2 stampFor phase
+    if ne >>> stamp 16 add phase 1 ::
+      return -
+    return eq and stamp 65535 0
+  fn packingLaw b k grain life ::
+    let r add grain mul life 256; let v :3 cell k r
+    if ne :2 kind v k ::
+      return -
+    if ne >>> v 16 0 ::
+      return -
+    if eq k Air ::
+      return eq v 0
+    if eq k Fire ::
+      if ne and >>> v 4 31 rem grain 16 ::
+        return -
+      return eq >>> v 9 add 15 rem life 16
+    if ne and >>> v 4 31 grain ::
+      return -
+    if eq k Smoke ::
+      return eq >>> v 9 add 55 life
+    return eq >>> v 9 0
+  fn materialsLaw b prior brush grain life ::
+    let r add grain mul life 256; let old or :2 stampFor 39293 :3 cell prior inv r
+    let out :4 deposit old brush r; let next :2 kind out
+    if eq brush Air ::
+      return eq out 0
+    if or eq brush Leaves or eq brush Wood eq brush Rock ::
+      return eq next brush
+    if or eq prior Smoke eq prior Air ::
+      return eq next brush
+    if and eq prior Water eq brush Sand ::
+      return eq next Sand
+    if or and eq prior Water eq brush Lava and eq prior Lava eq brush Water ::
+      return eq next Rock
+    if and or eq prior Wood eq prior Leaves or eq brush Lava eq brush Fire ::
+      if ne and out 271 261 ::
+        return -
+      return eq >>> out 9 add select eq prior Wood 62 19 rem grain 16
+    if and eq prior Fire eq brush Water ::
+      return eq next Smoke
+    return eq out old
+  fn paletteLaw b i j ::
+    let a :2 palette i; let b :2 palette j
+    if or lt a 0 gt a Tree ::
+      return -
+    if ne eq i 9 eq a Air ::
+      return -
+    return eq eq i j eq a b
+entry 'addressLaw'
+name laws
+)
