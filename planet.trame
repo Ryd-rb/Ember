@@ -384,11 +384,9 @@
     [ret]
   ]]
 
-  [fn direction [dx i32 dy i32 bias i32] i32 [
-    [let ax [abs dx]]
-    [let ay [abs dy]]
-    [let d [select [lt ax ay] 2 0]]
-    [if [lt [mulw bias [max ax ay]] [shl [min ax ay] 10]] [[set d 1]]]
+  [fn direction [dx i32 dy i32 diagonal bool] i32 [
+    [let d [select [lt [abs dx] [abs dy]] 2 0]]
+    [if [and diagonal [and [ne dx 0] [ne dy 0]]] [[set d 1]]]
     [if [lt dx 0] [[set d [subw 4 d]]]]
     [if [lt dy 0] [[set d [subw 8 d]]]]
     [ret [and d 7]]
@@ -508,7 +506,9 @@
     [let r [hash p tick seed]]
     [let a [subw C x]]
     [let b [subw C y]]
-    [let down [direction a b [and r 1023]]]
+    [let ax [abs a]] [let ay [abs b]]
+    [let diagonal [lt [mulw [and r 1023] [max ax ay]] [shl [min ax ay] 10]]]
+    [let down [direction a b diagonal]]
     [if interacts [
       [if [light g q bank x y k stamp r] [[ret]]]
     ]]

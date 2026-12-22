@@ -14,9 +14,9 @@
     ]]
     [ret +]
   ]]
-  [fn downLaw [u i32 v i32 endpoint i32] bool [
+  [fn downLaw [u i32 v i32 pick i32] bool [
     [let a [sub u 510]] [let b [sub v 510]]
-    [let d [direction a b [mul 1023 endpoint]]]
+    [let d [direction a b [eq pick 1]]]
     [let dx [vx d]] [let dy [vx [sub d 2]]]
     [if [or [lt d 0] [gt d 7]] [[ret -]]]
     [if [ne [max [abs dx] [abs dy]] 1] [[ret -]]]
@@ -26,6 +26,11 @@
   ]]
   [fn orbitLaw [phase i32] bool [
     [let q [sine phase]]
+    [if [lt phase Quarter] [
+      [let c [sine [add Quarter phase]]]
+      [if [gt [abs [sub [add [times c c] [times q q]] One]] 4] [[ret -]]]
+      [if [gt [abs [sub [sine [add phase 1]] q]] 2] [[ret -]]]
+    ]]
     [if [eq phase 0] [[ret [eq q 0]]]]
     [if [eq phase Quarter] [[ret [eq q One]]]]
     [if [eq phase 2097152] [[ret [eq q 0]]]]
@@ -37,9 +42,24 @@
     [let v [sub raw 32768]]
     [let dead [select [eq right 1] 8689 7849]]
     [let a [axis v dead]]
+    [if [and [lt raw 65535] [gt a [axis [add v 1] dead]]] [[ret -]]]
+    [if [and [gt raw 0] [ne a [neg [axis [neg v] dead]]]] [[ret -]]]
     [if [le [abs v] dead] [[ret [eq a 0]]]]
     [if [ge [abs v] 32767] [[ret [eq [abs a] One]]]]
     [ret [and [le [abs a] One] [select [lt v 0] [le a 0] [ge a 0]]]]
+  ]]
+  [fn timeLaw [dt i32 mode i32 boundary i32] bool [
+    [let slow [eq mode 1]]
+    [let pending [select [lt boundary 2] boundary [add 999997 boundary]]]
+    [let time [stepTime pending dt slow]]
+    [let count [stepsDue time]]
+    [let carry [carryTime time count]]
+    [let base [mul dt 30]]
+    [let exact [add pending [select slow base [mul 4 base]]]]
+    [if [or [lt count 0] [gt count 5]] [[ret -]]]
+    [if [or [lt carry 0] [gt carry 1000000]] [[ret -]]]
+    [if [and [lt count 5] [eq carry 1000000]] [[ret -]]]
+    [ret [eq [add [mul 1000000 count] carry] [min exact 6000000]]]
   ]]
   [fn stampLaw [phase i32 last i32] bool [
     [let t [add phase [mul last 2147385345]]]

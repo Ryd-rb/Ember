@@ -98,6 +98,7 @@
    [downLaw 1021 1021 2]
    [orbitLaw 4194304]
    [stickLaw 65536 2]
+   [timeLaw 50001 2 4]
    [stampLaw 65535 2]
    [packingLaw 9 32 64]
    [materialsLaw 9 9 32 64]

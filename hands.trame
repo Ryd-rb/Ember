@@ -279,11 +279,18 @@
     [put s Animate [rem [add [get s Animate] 1] 491520]]
     [ret]
   ]]
+  [fn stepTime [pending i32 dt i32 slow bool] i32 [
+    [ret [add pending [mul dt [select slow 30 120]]]]
+  ]]
+  [fn stepsDue [time i32] i32 [[ret [min 5 [div time 1000000]]]]]
+  [fn carryTime [time i32 count i32] i32 [
+    [ret [min 1000000 [sub time [mul count 1000000]]]]
+  ]]
   [fn simulate [s buf t buf v buf g buf q buf input view] void [
     [if [yes s Paused] [[ret]]]
     [let dt [clamp [get input 2] 0 50000]]
-    [let time [add [get s Accum] [mul dt [select [yes s Slow] 30 120]]]]
-    [let count [min 5 [div time 1000000]]]
+    [let time [stepTime [get s Accum] dt [yes s Slow]]]
+    [let count [stepsDue time]]
     [for i 0 count [
       [for j 0 Touches [
         [let a [mul j Stride]]
@@ -291,7 +298,7 @@
       ]]
       [step s g q]
     ]]
-    [put s Accum [min 1000000 [sub time [mul count 1000000]]]]
+    [put s Accum [carryTime time count]]
     [put v 2 [get s Animate]]
     [ret]
   ]]

@@ -1,0 +1,57 @@
+!b1 (name Ember target windows-x64-vulkan13 entry main
+ sources [main planet orbit hands interface checks laws optics]
+
+ play [
+   'EMBER   /   A falling-sand planet in Trame'
+   'Download a Windows build from https://github.com/Ryd-rb/Ember/releases'
+   'Extract the ZIP and open Ember.exe. Try water above a ridge, then draw a channel with the eraser.'
+   'Tap a tool or press X to change material. Drag to paint. Hold B to erase. RT paints at the cursor.'
+   'Move the left stick to orbit and pan. Move the right stick vertically to zoom and horizontally for fine rotation.'
+   'Click either stick to reset. LB and RB change brush size. Y toggles slow motion. View hides the tools.'
+   'Menu pauses. Choose a row with touch or the D-pad and A. Confirm new planet or quit to discard the current world.'
+   'Mouse buttons draw and erase. Wheel zooms. Arrow keys orbit and zoom. W and S pan. Escape opens the menu.'
+   'Use --windowed for a window or --seed 6221105 to revisit a starting planet. Changes live in memory.'
+ ]
+
+ requires [
+   'Play on Windows x64 with Vulkan 1.3, dynamic rendering and the Segoe UI regular and semibold system fonts.'
+   'Build with Git, Node.js 24, Rust 1.98.1 for x86_64-pc-windows-msvc, MSVC C++ build tools and the Windows SDK.'
+   'Install the Vulkan SDK and make spirv-val available on PATH. The player runs without the development SDKs.'
+   'The first build needs access to the Trame repository and the locked Cargo dependencies.'
+ ]
+
+ build [
+   'In PowerShell, start in the parent folder of this checkout. The folder should be named Ember.'
+   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
+   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
+   'git -C Trame -c core.autocrlf=false checkout --detach d51b1232d5db5dbf751f14629025754e1a86453f'
+   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
+   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
+   './Ember.exe --check | Out-String'
+   './Ember.exe'
+   'Omit --portable to target the build computer. To tune for this CPU, install llvm-tools-preview for the active Rust toolchain and use this alternate build command.'
+   'node Trame/tools/tramec-surface.mjs Ember Tuned.exe --tune Training 1819390545 0 480 -581397216 1 480 987363001 2 480'
+ ]
+
+ notes [
+   'The planet, controls, interface, tests and shaders are Trame. The shared compiler and Windows device services use Rust, LLVM, Win32 and Vulkan.'
+   'main.trame links the program. planet.trame owns gravity, materials and trees. Trees use only wood and leaves.'
+   'orbit.trame and hands.trame map the camera and controls. interface.trame lays out the tools. optics.trame compiles directly to SPIR-V.'
+   'checks.trame runs gameplay tests. laws.trame defines the finite properties checked by the compiler.'
+   'Each verify row gives a seed, workload, step count and expected sum of active tile counts.'
+   'Workload 0 mixes materials. Workload 1 alternates ten simultaneous large pours with settling. Workload 2 leaves the generated world alone.'
+   'The build compares the executable with reference runs. This development build has no complete machine-code proof or release certification.'
+ ]
+
+ verify [
+   [6221105 0 720 605855]
+   [6221105 1 720 843273]
+   [6221105 2 720 21814]
+   [20261222 0 720 609474]
+   [20261222 1 720 845455]
+   [20261222 2 720 35424]
+   [[neg 123456789] 0 720 620661]
+   [[neg 123456789] 1 720 852736]
+   [[neg 123456789] 2 720 52421]
+ ]
+)
