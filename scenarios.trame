@@ -537,10 +537,11 @@ decls :
     set goal :8 decide s g q 0 friend a 3
     if eq goal 70 ::
       return 404
-    put s add Heights 2 sub Sea 3; migrate s g friend People 0 2 1
+    let channel polar 2 3352; write g channel Water
+    put s add Heights 2 sub Sea 14; migrate s g friend People 0 2 1
     if or ne get s add friend 1 0 ne get s add friend 3 neg 1 ::
       return 405
-    put s add Heights 2 3350
+    write g channel Air; put s add Heights 2 3350
     put s add friend 2 3370; migrate s g friend People 0 2 1
     if ne get s add friend 1 0 ::
       return 504
@@ -597,11 +598,11 @@ decls :
       return 386
     put s add friend 8 0; put s add friend 4 500; put s add friend 13 40
     behave s g q 0 friend 1
-    let target polar 2 3353; write g target Fire
+    let target polar 2 3352; write g target Fire
     let deaths s.Deaths; migrate s g friend People 0 2 1
     if ne s.Deaths add deaths 1 ::
       return 387
-    let births s.Flocks; spawn s deer Deer 70 3353 0 500 1
+    let births s.Flocks; spawn s deer Deer 70 3353 0 500 1; arrive s g deer
     breed s g deer 70 50
     if ne s.Flocks add births 1 ::
       return 431
@@ -630,17 +631,27 @@ decls :
     if ne get s add runner 7 Rest ::
       return 420
     let lost animal add Birds 10; spawn s lost Deer 512 3510 0 510 42
+    let drop get s add lost 12
+    paint g q 0 :2 col drop :2 row drop 9 Air 0
     behave s g q 0 lost 12
-    if ne get s add lost 2 3507 ::
+    if ne get s add lost 12 add drop 8192 ::
       return 435
     spawn s lost Tuna 512 3210 0 510 42
-    let wet polar 512 3206; write g wet Water
-    behave s g q 0 lost 12
+    let shore get s add lost 12
+    paint g q 0 :2 col shore :2 row shore 9 Air 0
+    let wet add shore 32768; write g wet Water
+    for j 0 3 ::
+      behave s g q 0 lost 12
     if ne get s add lost 12 wet ::
       return 436
-    write g wet Air; behave s g q 0 lost 12
-    if ne s.lost 0 ::
+    write g wet Air; write g add wet 8192 Soil
+    for j 0 64 ::
+      behave s g q 0 lost 12
+    if ne s.lost Tuna ::
       return 437
+    behave s g q 0 lost 12
+    if ne s.lost 0 ::
+      return 771
     spawn s lost Swift 512 3510 0 510 42
     let ember get s add lost 12; write g ember Fire
     behave s g q 0 lost 12
@@ -765,7 +776,7 @@ decls :
       for h 3349 3362 ::
         write g polar a h select le h 3350 Soil Air
     let student animal 6; spawn s student People 2 3352 town 8 6
-    let book :2 dossier student
+    arrive s g student; let book :2 dossier student
     let answer :6 apprentice s student town 2 1
     if or gt abs answer 32 ne s.book Students ::
       return 511
@@ -855,6 +866,7 @@ decls :
     if ne material g bed Ash ::
       return 533
     let old s.Elders; put s add first 4 14900
+    plantFeet s first polar 8 3351
     behave s g q 0 first 0
     if or ne s.first 0 ne s.Elders add old 1 ::
       return 530
@@ -1810,6 +1822,62 @@ decls :
       return 782
     put s fox 0; put s Tick t; put s leader 0; put s hero 0
     return 0
+  fn dropTests i s:m g:m q:m ::
+    let home village 0; let walker animal 3
+    for i 0 8 ::
+      let a mul i 4096; let p polar a 3490; let dir :2 nadir p
+      paint g q 0 :2 col p :2 row p 17 Air 0
+      let base :3 neighbor p dir; let rock base
+      for j 0 8 ::
+        set rock :3 neighbor rock dir
+      write g base Rock; write g rock Soil
+      let k select le i 3 People Deer
+      spawn s walker k a 3490 home 490 71
+      put s add walker 8 20; put s add walker 7 Rest
+      behave s g q 0 walker 3
+      if or ne get s add walker 12 p ne get s add walker 8 19 ::
+        return 772
+      place g q 0 base Air
+      behave s g q 0 walker 3
+      if ne get s add walker 12 base ::
+        return 773
+      for j 0 4 ::
+        behave s g q 0 walker 3
+      let foot get s add walker 12
+      if or ne :3 neighbor foot dir rock ne get s add :2 dossier walker 11 0 ::
+        return 774
+      write g rock Air
+    let x polar 0 3490
+    spawn s walker Deer 0 3490 0 450 3
+    arrive s g walker
+    if ne get s add walker 12 x ::
+      return 781
+    write g x Soil
+    let blocked :4 fall s g walker
+    if or blocked ne get s add walker 12 sub x S ::
+      return 775
+    for j 1 11 ::
+      write g sub x mul j S Rock
+    if inv :4 fall s g walker ::
+      return 776
+    paint g q 0 :2 col x :2 row x 13 Air 0
+    write g x Lava
+    if inv :4 fall s g walker ::
+      return 777
+    if ne s.walker 0 ::
+      return 778
+    spawn s walker Tuna 0 3490 0 480 2
+    write g x Air; write g add x S Rock; write g add x 1 Water
+    behave s g q 0 walker 3
+    if ne get s add walker 12 add x 1 ::
+      return 779
+    spawn s walker Deer 0 3490 0 450 4
+    write g x Water; write g polar 32766 3490 Soil; write g polar 32766 3489 Rock
+    behave s g q 0 walker 3
+    if ne get s add walker 7 Swim ::
+      return 780
+    paint g q 0 :2 col x :2 row x 13 Air 0
+    put s walker 0; return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -1866,6 +1934,9 @@ decls :
     if ne code 0 ::
       return code
     set code watchDrill s g q
+    if ne code 0 ::
+      return code
+    set code dropTests s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

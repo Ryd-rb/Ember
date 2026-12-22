@@ -47,6 +47,7 @@ notes :
   'The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
   'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and soot washed into the soil feeds plants. Tides move water between connected coasts.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
+  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Fish can return to water during a brief stranding.'
   'Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner.'
   'Kelp grows on a separate layer so water can flow through it. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
@@ -83,11 +84,11 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :22 main planet orbit crust matter weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
+sources :23 main planet orbit crust matter support weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1073788; :4 6221105 1 720 2768684; :4 6221105 2 720 135526
-  :4 20261222 0 720 1316859; :4 20261222 1 720 2667989; :4 20261222 2 720 171863
-  :4 neg 123456789 0 720 1165984; :4 neg 123456789 1 720 2774343; :4 neg 123456789 2 720 111264
-  :4 6221105 3 720 307048; :4 6221105 4 960 2047
+  :4 6221105 0 720 1075610; :4 6221105 1 720 2770519; :4 6221105 2 720 137361
+  :4 20261222 0 720 1316447; :4 20261222 1 720 2667520; :4 20261222 2 720 171394
+  :4 neg 123456789 0 720 1167242; :4 neg 123456789 1 720 2775567; :4 neg 123456789 2 720 112518
+  :4 6221105 3 720 308883; :4 6221105 4 960 2047
 )

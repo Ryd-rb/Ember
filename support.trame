@@ -1,0 +1,37 @@
+!k2 uses material:2 col:1 row:1 direction:3 neighbor:2 radial:1
+(
+const (
+Hardpan bits Rock Soil Sand Ice Snow
+)
+decls :
+  fn nadir i p ::
+    let x -- C col p; let y -- C row p
+    return direction x y gt ** 5 min abs x abs y ** 2 max abs x abs y
+  fn hard b k ::
+    return ne and Hardpan :2 bits k 0
+  fn stands b g:r p dir ::
+    let k material g neighbor p dir
+    return or hard k and or eq k Wood eq k Thatch ne material g p k
+  fn foothold i g:r p rise drop ::
+    let d nadir p
+    for j 0 rise ::
+      if hard material g p ::
+        set p neighbor p ++ d 4
+    if hard material g p ::
+      return 0
+    for j 0 ++ drop 1 ::
+      if or stands g p d eq material g p Water ::
+        return p
+      set p neighbor p d
+    return 0
+  fn plantFeet v s:m id p ::
+    put s ++ id 12 p; put s ++ id 2 radial p
+    put s ++ id 14 p; ret
+  fn arrive v s:m g:r id ::
+    let p foothold g get s ++ id 12 8 12
+    if ne p 0 ::
+      plantFeet s id p
+    ret
+entry 'arrive'
+name support
+)

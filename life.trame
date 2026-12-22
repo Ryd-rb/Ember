@@ -1,5 +1,6 @@
 !k2 uses hash:3 polar:2 elevation:2 radial:1 surface:3 material:2
   clamp:3 arc:2 dossier:1 citizen:2 animal:1 village:1 storehouse:1
+  neighbor:2 nadir:1 hard:1 stands:3 foothold:4
 (
 const (
 )
@@ -13,8 +14,7 @@ decls :
     put s ++ id 13 a; put s ++ id 14 polar a h; put s ++ id 15 0
     if eq species People ::
       resident s id r ge age Adult
-    if eq species Goblin ::
-      put s ++ dossier id 14 0; put s ++ dossier id 15 0
+    put s ++ dossier id 11 0; put s ++ dossier id 14 0; put s ++ dossier id 15 0
     ret
   fn fishery i s:r a ::
     for j 1 81 ::
@@ -36,7 +36,10 @@ decls :
         return -
     if and inv bird and inv water lt h ++ Sea 2 ::
       return -
-    spawn s id species a high 0 ++ 260 and r 255 r; return +
+    spawn s id species a high 0 ++ 260 and r 255 r
+    if inv or bird water ::
+      arrive s g id
+    return +
   fn settle v s:m g:r town a r ::
     let h elevation s a; let id village town; let coast fishery s a
     put s id a; put s ++ id 1 h; put s ++ id 2 12; put s ++ id 3 6
@@ -46,6 +49,7 @@ decls :
     for j 0 4 ::
       let b and ++ a -- ** j 9 12 32767
       spawn s citizen id j People b ++ 2 elevation s b id ++ 500 ** j 21 hash a j r
+      arrive s g citizen id j
     found s id
     let land habitat s g animal ++ Land town Hare ++ a 39 r
     if ge coast 0 ::
@@ -107,6 +111,7 @@ decls :
       if and ne s.lot 0 and ge s.stores 5 eq s.cooldown 0 ::
         let seed hash id mate s.Tick
         spawn s child People a get s ++ id 2 house 0 seed
+        plantFeet s child get s ++ id 12
         let baby dossier child
         put s ++ baby 2 lot; put s ++ baby 5 get s ++ lot 9
         put s ++ baby 12 get s ++ bio 4; put s ++ baby 13 get s ++ dossier mate 4
@@ -162,7 +167,7 @@ decls :
       if and eq k Wood gt abs arc a s.house 41 ::
         let loose +
         for j 0 8 ::
-          let near material g :3 neighbor p j
+          let near material g neighbor p j
           set loose and loose and ne near Wood ne near Leaves
         set timber and loose :4 freePlot s house a
       if or timber or eq k Grass eq k Leaves ::
@@ -412,35 +417,72 @@ decls :
     let up polar a ++ h 1
     if and inv tired eq ceiling Water ::
       put s ++ id 12 up; put s ++ id 2 ++ h 1; return +
-    let home get s ++ id 6
-    let refuge select eq s.id People s.home get s ++ home 1
+    let town get s ++ id 6
+    let refuge select eq s.id People s.town get s ++ town 1
     let direction select lt arc refuge a 0 neg 1 1
+    if and ne s.id People ne s.id Goblin ::
+      set direction get s ++ id 3
+    let nearest 17
+    for side 0 2 ::
+      let sign select eq side 0 direction neg direction
+      for j 1 17 ::
+        if lt j nearest ::
+          let shore and ++ a ** sign << j 1 32767
+          let top polar shore ++ h 1
+          if and eq material g top Air hard material g polar shore -- h 1 ::
+            set nearest j; set direction sign
     let next and ++ a << direction 1 32767
     if inv paddle s g id next h ::
       let turn paddle s g id and -- a << direction 1 32767 h
     return +
+  fn fall b s:m g:r id ::
+    let pos ++ id 12; let high ++ id 2; let speed ++ dossier id 11
+    let p s.pos; let dir nadir p
+    if hard material g p ::
+      let top foothold g p 9 0
+      if ne top 0 ::
+        plantFeet s id top; put s speed 0; return -
+      return +
+    if stands g p dir ::
+      put s speed 0; return -
+    put s speed min 6 ++ s.speed 1
+    for i 0 s.speed ::
+      set p neighbor p dir; let k material g p
+      if or le radial p 4 ne and Hot :2 bits k 0 ::
+        perish s id; return +
+      if or eq k Water stands g p dir ::
+        put s speed 0; put s pos p; put s high radial p
+        return +
+    put s pos p; put s high radial p; return +
+  fn stranded b s:m g:r id wet:b ::
+    let strain ++ dossier id 15
+    if wet ::
+      put s strain 0; put s ++ dossier id 11 0; return -
+    put s strain ++ s.strain 1
+    if gt s.strain select eq s.id Crab 310 64 ::
+      perish s id; return +
+    if fall s g id ::
+      if eq material g get s ++ id 12 Water ::
+        put s strain 0
+      return +
+    let pos ++ id 12; let p s.pos; let down nadir p
+    for side 0 2 ::
+      let dest neighbor p ++ down select eq side 0 2 neg 2
+      if eq material g dest Water ::
+        put s pos dest; put s ++ id 1 :2 bearing dest; put s ++ id 2 radial dest
+        put s strain 0; return +
+    let stride ++ id 11; put s stride and ++ s.stride 2 31; return +
   fn footing b s:m g:r id k a ::
     let pos ++ id 12; let high ++ id 2; let here material g s.pos
     if or le s.high 4 or eq here Fire eq here Lava ::
       perish s id; return +
-    if eq k People ::
-      if swim s g id ::
-        return +
     if and ge k Gull le k Heron ::
       return -
-    if ge k Minnow ::
-      if eq here Water ::
-        return -
-      for i 1 7 ::
-        let h -- s.high i; let p polar a h
-        if eq material g p Water ::
-          put s high h; put s pos p; return +
-      perish s id; return +
-    for j 1 5 ::
-      let floor material g polar a -- s.high j
-      if or :2 soil floor or eq floor Ice or eq floor Wood eq floor Snow ::
-        return -
-    put s high -- s.high 3; put s pos polar a s.high; return +
+    if and ge k Minnow le k Crab ::
+      return stranded s g id eq here Water
+    if swim s g id ::
+      put s ++ dossier id 11 0; return +
+    return fall s g id
   fn migrate v s:m g:r id k a goal r ::
     let face ++ id 3; let height ++ id 2; let bird and ge k Gull le k Heron
     let marine ge k Minnow; let speed select bird 4 select eq k Crab 1 2
@@ -457,17 +499,15 @@ decls :
       set next select eq k Crab ++ h 3 clamp ++ s.height -- and r 3 1 ++ h 3 -- Sea 2
       if ne material g polar b next Water ::
         put s face neg direction; ret
+    let pos polar b next
     if and inv marine inv bird ::
-      otherwise and eq k People eq material g polar b s.height Water ::
-        set next s.height
-      ::
-        let p surface s g b
-        if or eq p 0 lt h Sea ::
-          put s face neg direction; ret
-        set next ++ radial p 2
-        if gt abs -- next s.height 6 ::
-          put s face neg direction; ret
-    let pos polar b next; let k2 material g pos
+      set pos foothold g polar b s.height 5 6
+      if eq pos 0 ::
+        put s face neg direction; ret
+      if and eq material g pos Water lt h -- Sea 10 ::
+        put s face neg direction; ret
+      set next radial pos
+    let k2 material g pos
     if or eq k2 Lava eq k2 Fire ::
       perish s id; ret
     put s face direction; put s ++ id 1 b; put s height next; put s ++ id 12 pos

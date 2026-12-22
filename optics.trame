@@ -677,7 +677,7 @@ decls :
     let young lt get state ++ a 4 select eq k 1 360 220; let face float get state ++ a 3
     let scale mul select young .72 one max one mul fixed 6 .5
     let u div relative sv pos scale; let gait sin add mul float get state ++ a 11 .785398 mul tick 2.4
-    let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y one
+    let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y .5
     let shade vec3 zero
     let job get state ++ a 7
     if eq k 1 ::
@@ -704,15 +704,15 @@ decls :
       set shade swimmer v k tick tint
       return vec4 shade step .01 length shade
     if eq k 1 ::
-      set shade person add v v2 zero mul bob .48 gait tick get state ++ a 7 tint get state ++ 98304 << item 4 get state ++ a 4
+      set shade person v gait tick get state ++ a 7 tint get state ++ 98304 << item 4 get state ++ a 4
     if and gt k 1 le k 4 ::
-      set shade mammal sub v v2 zero max zero gait k gait
+      set shade mammal v k gait
     if and ge k 5 le k 7 ::
       set shade bird add v v2 zero bob k sin mul tick select eq k 7 6.7 12.5
     if and ge k 8 le k 10 ::
       set shade marine add v v2 zero bob k sin mul tick 14.3
     if eq k 15 ::
-      set shade imp add v v2 zero mul .33 bob get state ++ a 7 get state ++ a 15 gait tick tint
+      set shade imp v get state ++ a 7 get state ++ a 15 gait tick tint
       return vec4 shade step .01 length shade
     if ge k 11 ::
       set shade lurker add v v2 zero bob k tick gait tint
