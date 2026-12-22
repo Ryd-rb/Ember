@@ -1,0 +1,295 @@
+!k1 (name hands entry interact const (
+  Live 33 HeldErase 34
+  Cancel 7 Focus 8 Close 9 Leave 10
+) decls [
+  [fn resetContacts [s buf t buf] void [
+    [for i 0 Touches [[put t [mul i Stride] 0]]]
+    [put s Delta 0] [put s ResizeID 0] [put s Hover 0]
+    [put s Accum 0] [put s Keys 0]
+    [ret]
+  ]]
+  [fn pause [s buf t buf] void [
+    [flip s Paused]
+    [put s Choice 0] [put s Confirm 0]
+    [resetContacts s t]
+    [ret]
+  ]]
+  [fn change [s buf d i32] void [
+    [put s Selected [rem [add [add [get s Selected] 9] d] 9]]
+    [put s Erase 0] [ret]
+  ]]
+  [fn resize [s buf d i32] void [
+    [put s Radius [clamp [add [get s Radius] d] 1 28]] [ret]
+  ]]
+  [fn choose [s buf d i32] void [
+    [put s Choice [and [add [get s Choice] d] 3]]
+    [put s Confirm 0] [ret]
+  ]]
+  [fn fresh [s buf g buf q buf seed i32] void [
+    [put s Seed seed]
+    [put s Tick 0] [put s Animate 0] [put s Active 0]
+    [put s Trees [generate g q seed]]
+    [home s] [ret]
+  ]]
+  [fn accept [s buf t buf g buf q buf opt i32] void [
+    [if [ne opt [get s Choice]] [[put s Choice opt] [put s Confirm 0]]]
+    [if [and [ge opt 2] [inv [yes s Confirm]]] [[put s Confirm 1] [ret]]]
+    [if [eq opt 1] [[home s]]]
+    [if [eq opt 2] [[fresh s g q [mix [addw [get s Seed] 1]]]]]
+    [if [eq opt 3] [[put s Exit 1]]]
+    [pause s t] [ret]
+  ]]
+  [fn findTouch [t view id i32] i32 [
+    [for i 0 Touches [
+      [let a [mul i Stride]]
+      [if [eq [get t a] id] [[ret a]]]
+    ]]
+    [ret [neg 1]]
+  ]]
+  [fn release [s buf t buf id i32] void [
+    [let a [findTouch t id]]
+    [if [ge a 0] [[put t a 0]]]
+    [if [eq id [get s ResizeID]] [[put s ResizeID 0]]]
+    [ret]
+  ]]
+  [fn mark [s view t buf v view g buf q buf a i32 pour bool] void [
+    [let k [select [yes t [add a 3]] Air [active s]]]
+    [let size [get s Radius]]
+    [let p [point v [get t [add a 1]] [get t [add a 2]]]]
+    [let b [get t [add a 4]]]
+    [let ax [and p 1023]] [let ay [lsr p 10]]
+    [let bx ax] [let by ay]
+    [if [and [ne b 0] [eq [get t [add a 5]] k]] [
+      [set ax [and b 1023]] [set ay [lsr b 10]]
+      [if [eq k Tree] [
+        [let d [max [abs [sub bx ax]] [abs [sub by ay]]]]
+        [if [lt d [max 23 [mul size 5]]] [[ret]]]
+      ] [
+        [if [and [eq p b] [inv [and pour [flag Pour [bits k]]]]] [[ret]]]
+      ]]
+    ]]
+    [stroke g q [bank s] ax ay bx by size k [xor [get s Seed] [get s Tick]]]
+    [put t [add a 4] p] [put t [add a 5] k] [ret]
+  ]]
+  [fn press [s buf t buf v view g buf q buf id i32 x i32 y i32 erase i32] void [
+    [release s t id]
+    [if [ne id Mouse] [[put s Hover 0]]]
+    [let action [select [eq id Trigger] 0 [hit s v x y]]]
+    [if [eq action 0] [
+      [let a [findTouch t 0]]
+      [if [ge a 0] [
+        [put t a id] [put t [add a 1] x] [put t [add a 2] y]
+        [put t [add a 3] erase] [put t [add a 4] 0]
+        [mark s t v g q a -]
+      ]]
+      [ret]
+    ]]
+    [if [ge action 20] [[accept s t g q [sub action 20]] [ret]]]
+    [if [eq action 19] [[flip s Erase] [ret]]]
+    [if [ge action 10] [
+      [put s Selected [sub action 10]] [put s Erase 0] [ret]
+    ]]
+    [if [eq action 2] [[pause s t]]]
+    [if [eq action 3] [[flip s Slow]]]
+    [if [eq action 4] [[change s 1]]]
+    [if [or [eq action 5] [eq action 6]] [
+      [let d [select [eq action 5] [neg 1] 1]]
+      [resize s d]
+      [put s ResizeID id] [put s ResizeDir d] [put s ResizeDelay 350000]
+    ]]
+    [ret]
+  ]]
+  [fn drag [s buf t buf v view g buf q buf id i32 x i32 y i32] void [
+    [if [eq id Mouse] [
+      [put s Hover 1] [put s PointerX x] [put s PointerY y]
+    ]]
+    [if [eq id [get s ResizeID]] [
+      [let expected [select [lt [get s ResizeDir] 0] 5 6]]
+      [if [ne [hit s v x y] expected] [[put s ResizeID 0]]]
+    ]]
+    [let a [findTouch t id]]
+    [if [ge a 0] [
+      [put t [add a 1] x] [put t [add a 2] y] [mark s t v g q a -]
+    ]]
+    [ret]
+  ]]
+  [fn keyBit [key i32] i32 [
+    [if [and [ge key 37] [le key 40]] [[ret [bits [sub key 37]]]]]
+    [if [eq key 87] [[ret 16]]]
+    [if [eq key 83] [[ret 32]]]
+    [ret 0]
+  ]]
+  [fn keyboard [s buf t buf g buf q buf key i32 down bool] void [
+    [let mask [keyBit key]]
+    [let keys [get s Keys]]
+    [put s Keys [select down [or keys mask] [and keys [inv mask]]]]
+    [if [inv down] [[ret]]]
+    [if [or [eq key 27] [eq key 32]] [[pause s t] [ret]]]
+    [if [yes s Paused] [
+      [if [eq key 38] [[choose s [neg 1]]]]
+      [if [eq key 40] [[choose s 1]]]
+      [if [eq key 13] [[accept s t g q [get s Choice]]]]
+      [ret]
+    ]]
+    [if [eq key 88] [[change s 1]]]
+    [if [eq key 89] [[flip s Slow]]]
+    [if [eq key 69] [[flip s Erase]]]
+    [if [eq key 72] [[flip s Hidden]]]
+    [if [eq key 82] [[home s]]]
+    [if [and [ge key 49] [le key 57]] [
+      [put s Selected [sub key 49]] [put s Erase 0]
+    ]]
+    [if [or [eq key 187] [or [eq key 107] [eq key 221]]] [[resize s 1]]]
+    [if [or [eq key 189] [or [eq key 109] [eq key 219]]] [[resize s [neg 1]]]]
+    [ret]
+  ]]
+  [fn events [s buf t buf v buf g buf q buf input view] void [
+    [let count [get input 12]]
+    [for i 0 count [
+      [let a [add 16 [mul i 6]]]
+      [let code [get input a]]
+      [let id [get input [add a 1]]]
+      [let x [get input [add a 2]]]
+      [let y [get input [add a 3]]]
+      [if [eq code Close] [[put s Exit 1] [ret]]]
+      [if [or [eq code Cancel] [eq code Focus]] [
+        [resetContacts s t] [put s Buttons 0]
+        [if [eq code Focus] [
+          [put s Live id]
+          [if [and [eq id 0] [inv [yes s Paused]]] [[pause s t]]]
+        ]]
+      ]]
+      [if [and [yes s Live] [inv [yes s Sleep]]] [
+        [if [eq code Leave] [[put s Hover 0]]]
+        [if [eq code 1] [[press s t v g q id x y [get input [add a 4]]]]]
+        [if [eq code 2] [[drag s t v g q id x y]]]
+        [if [eq code 3] [[release s t id]]]
+        [if [and [eq code 4] [inv [yes s Paused]]] [
+          [dolly s [muldiv id 12452 120]]
+        ]]
+        [if [or [eq code 5] [eq code 6]] [[keyboard s t g q id [eq code 5]]]]
+        [if [or [eq code 4] [or [eq code 1] [eq code 5]]] [
+          [project s v [get input 0] [get input 1]]
+        ]]
+      ]]
+    ]]
+    [ret]
+  ]]
+  [fn buttons [s buf t buf g buf q buf pad i32] void [
+    [let edge [and pad [inv [get s Buttons]]]]
+    [put s Buttons pad]
+    [if [or [flag edge Menu] [and [yes s Paused] [flag edge Back]]] [
+      [pause s t] [ret]
+    ]]
+    [if [yes s Paused] [
+      [if [flag edge Up] [[choose s [neg 1]]]]
+      [if [flag edge Down] [[choose s 1]]]
+      [if [flag edge Accept] [[accept s t g q [get s Choice]]]]
+      [ret]
+    ]]
+    [if [flag edge [or Cycle Right]] [[change s 1]]]
+    [if [flag edge Left] [[change s [neg 1]]]]
+    [if [flag edge TimeKey] [[flip s Slow]]]
+    [if [flag edge Clicks] [[home s]]]
+    [if [flag edge ViewKey] [[flip s Hidden]]]
+    [ret]
+  ]]
+  [fn repeat [s buf dt i32 key i32 dir i32] void [
+    [let left [sub [get s key] dt]]
+    [if [le left 0] [[resize s dir] [set left [add left 65000]]]]
+    [put s key left] [ret]
+  ]]
+  [fn hold [s buf dt i32 buttons i32] void [
+    [let inc [select [flag buttons [or Up RB]] 1 0]]
+    [let dec [select [flag buttons [or Down LB]] 1 0]]
+    [let d [sub inc dec]]
+    [if [ne d [get s Delta]] [
+      [put s Delta d] [put s Delay 350000] [resize s d]
+    ] [
+      [if [ne d 0] [[repeat s dt Delay d]]]
+    ]]
+    [if [yes s Hidden] [[put s ResizeID 0]]]
+    [if [yes s ResizeID] [[repeat s dt ResizeDelay [get s ResizeDir]]]]
+    [ret]
+  ]]
+  [fn stick [keys i32 lo i32 hi i32 value i32] i32 [
+    [if [inv [flag keys [or lo hi]]] [[ret value]]]
+    [ret [sub [select [flag keys hi] 32767 0] [select [flag keys lo] 32767 0]]]
+  ]]
+  [fn trigger [s buf t buf v view g buf q buf pressure i32] void [
+    [if [le pressure 40] [[release s t Trigger] [ret]]]
+    [let h [get v 1]]
+    [let height [div [sub [get s Altitude] [get v 7]] [get v 6]]]
+    [let lift [min [muldiv h 43 100] [add height [muldiv h 54 1000]]]]
+    [let x [lsr [get v 0] 1]]
+    [let y [sub [lsr h 1] lift]]
+    [if [ge [findTouch t Trigger] 0] [
+      [drag s t v g q Trigger x y]
+    ] [
+      [press s t v g q Trigger x y 0]
+    ]]
+    [ret]
+  ]]
+  [fn fit [w i32 h i32] bool [
+    [let small [min w h]] [let big [max w h]]
+    [ret [and [and [ge small 64] [le big 16384]] [le big [mulw 8 small]]]]
+  ]]
+  [fn boot [s buf v buf g buf q buf input view] void [
+    [put s Radius 6] [put s Hint 8000000] [put s Live 1]
+    [fresh s g q [get input 3]]
+    [if [fit [get input 0] [get input 1]] [
+      [project s v [get input 0] [get input 1]]
+    ]]
+    [ret]
+  ]]
+  [fn interact [s buf t buf v buf g buf q buf input view] void [
+    [let w [get input 0]] [let h [get input 1]]
+    [let awake [fit w h]]
+    [put s Sleep [select awake 0 1]]
+    [if awake [
+      [if [or [ne w [get v 0]] [ne h [get v 1]]] [[resetContacts s t]]]
+      [project s v w h]
+    ] [
+      [resetContacts s t]
+    ]]
+    [put s HeldErase [and [get input 4] Back]]
+    [events s t v g q input]
+    [if [or [inv [yes s Live]] [eq [get input 11] 0]] [[put s Sleep 1]]]
+    [if [or [yes s Sleep] [yes s Exit]] [[ret]]]
+    [let pad [get input 4]]
+    [buttons s t g q pad]
+    [if [or [yes s Paused] [yes s Exit]] [[ret]]]
+    [let dt [clamp [get input 2] 0 50000]]
+    [hold s dt pad]
+    [let keys [get s Keys]]
+    [drift s dt [stick keys 1 4 [get input 5]] [stick keys 32 16 [get input 6]]
+                [get input 7] [stick keys 8 2 [get input 8]]]
+    [project s v w h]
+    [trigger s t v g q [get input 10]]
+    [put s Hint [max 0 [sub [get s Hint] dt]]]
+    [ret]
+  ]]
+  [fn step [s buf g buf q buf] void [
+    [let tick [get s Tick]]
+    [put s Active [advance g q [bank s] tick [get s Seed]]]
+    [put s Tick [select [eq tick 2147450879] 131070 [add tick 1]]]
+    [put s Animate [rem [add [get s Animate] 1] 491520]]
+    [ret]
+  ]]
+  [fn simulate [s buf t buf v buf g buf q buf input view] void [
+    [if [yes s Paused] [[ret]]]
+    [let dt [clamp [get input 2] 0 50000]]
+    [let time [add [get s Accum] [mul dt [select [yes s Slow] 30 120]]]]
+    [let count [min 5 [div time 1000000]]]
+    [for i 0 count [
+      [for j 0 Touches [
+        [let a [mul j Stride]]
+        [if [yes t a] [[mark s t v g q a +]]]
+      ]]
+      [step s g q]
+    ]]
+    [put s Accum [min 1000000 [sub time [mul count 1000000]]]]
+    [put v 2 [get s Animate]]
+    [ret]
+  ]]
+])

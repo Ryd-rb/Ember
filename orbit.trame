@@ -1,0 +1,153 @@
+!k1 (name orbit entry project const (
+  Seed 0 Tick 1 Selected 2 Radius 3 Erase 4 Slow 5 Hidden 6 Paused 7 Choice 8 Confirm 9
+  Exit 10 Sleep 11 Hint 12 Angle 13 Zoom 14 Altitude 15 Accum 16 Buttons 17
+  Keys 18 PointerX 19 PointerY 20 Hover 21 Delta 22 Delay 23 ResizeID 24 ResizeDir 25
+  ResizeDelay 26 Drawn 27 Trees 28 Animate 29 ViewW 30 ViewH 31 Active 32
+  Touches 12 Stride 8 Trigger 65537 Mouse 65536
+  Up 1 Down 2 Left 4 Right 8 Menu 16 ViewKey 32 Clicks 192 LB 256 RB 512
+  Accept 4096 Back 8192 Cycle 16384 TimeKey 32768
+  One 65536 Full 4194304 Quarter 1048576
+  Pour [bits Sand Water Lava Fire Smoke]
+) decls [
+  [fn clamp [a i32 lo i32 hi i32] i32 [[ret [max lo [min hi a]]]]]
+  [fn yes [s view i i32] bool [[ret [ne [get s i] 0]]]]
+  [fn flag [v i32 mask i32] bool [[ret [ne [and v mask] 0]]]]
+  [fn flip [s buf i i32] void [[put s i [xor 1 [get s i]]] [ret]]]
+  [fn times [a i32 b i32] i32 [[ret [muldiv a b One]]]]
+  [fn ratio [a i32 b i32] i32 [[ret [muldiv a One b]]]]
+  [fn whole [v i32] i32 [[ret [mul v One]]]]
+  [fn sine [phase i32] i32 [
+    [let t [and phase 2097151]]
+    [if [gt t Quarter] [[set t [sub 2097152 t]]]]
+    [let z [muldiv t t 16777216]]
+    [let p [sub 43068 [times z 966]]]
+    [set p [sub [times z p] 1256749]]
+    [set p [add [times z p] 21392326]]
+    [set p [sub [times z p] 173399667]]
+    [set p [add [times z p] 421657428]]
+    [let n [lsr [add 2048 [muldiv p t Quarter]] 12]]
+    [ret [select [flag phase 2097152] [neg n] n]]
+  ]]
+  [fn axis [v i32 dead i32] i32 [
+    [let x [min 32767 [abs v]]]
+    [if [le x dead] [[ret 0]]]
+    [let u [ratio [sub x dead] [sub 32767 dead]]]
+    [let out [times u [add 19661 [times 45875 u]]]]
+    [ret [select [lt v 0] [neg out] out]]
+  ]]
+  [fn home [s buf] void [
+    [put s Angle 0] [put s Zoom One] [put s Altitude [whole 333]] [ret]
+  ]]
+  [fn dolly [s buf by i32] void [
+    [let x [clamp by [neg 32768] 32768]]
+    [let factor [add [add One x] [times [times x x] [add 32768 [div x 6]]]]]
+    [let z [clamp [times [get s Zoom] factor] 51118 1048576]]
+    [put s Zoom z]
+    [if [le z One] [[put s Altitude [whole 333]]]]
+    [ret]
+  ]]
+  [fn drift [s buf dt i32 lx i32 ly i32 rx i32 ry i32] void [
+    [let speed [max One [get s Zoom]]]
+    [let a [muldiv [axis lx 7849] 1301710 One]]
+    [let b [muldiv [axis rx 8689] 453938 One]]
+    [let turn [add a b]]
+    [let rise [axis ly 7849]]
+    [if [or [ne turn 0] [ne rise 0]] [
+      [for i 0 5 [[set speed [lsr [add speed [ratio [max One [get s Zoom]] speed]] 1]]]]
+    ]]
+    [let travel [muldiv [ratio turn speed] dt 1000000]]
+    [put s Angle [and [add [get s Angle] travel] 4194303]]
+    [dolly s [muldiv [times [axis ry 8689] 121242] dt 1000000]]
+    [if [gt [get s Zoom] One] [
+      [let step [muldiv [ratio rise speed] [mul 520 dt] 1000000]]
+      [put s Altitude [clamp [add [get s Altitude] step] 0 [whole 495]]]
+    ]]
+    [ret]
+  ]]
+  [fn project [s buf v buf w i32 h i32] void [
+    [let z [get s Zoom]]
+    [let scale [times [min [ratio h 1080] [ratio w 1100]] z]]
+    [let f [clamp [ratio [sub z One] 104858] 0 One]]
+    [let ease [times [times f f] [sub 196608 [mul 2 f]]]]
+    [let offset [whole 56]]
+    [let focus [sub [times [add [get s Altitude] offset] ease] offset]]
+    [let ui [min [ratio w 1760] [ratio h 1080]]]
+    [put v 0 w] [put v 1 h] [put v 2 [get s Animate]] [put v 3 z]
+    [put v 4 [sine [add Quarter [get s Angle]]]] [put v 5 [sine [get s Angle]]]
+    [put v 6 [ratio One scale]] [put v 7 focus] [put v 8 [get s Seed]] [put v 9 ui]
+    [put s ViewW [ratio w ui]] [put s ViewH [ratio h ui]]
+    [ret]
+  ]]
+  [fn point [v view x i32 y i32] i32 [
+    [let w [get v 0]] [let h [get v 1]]
+    [let dx [sub [mul [clamp x 0 w] 2] w]]
+    [let dy [sub [mul [clamp y 0 h] 2] h]]
+    [let u [muldiv dx [get v 6] 2]]
+    [let t [sub [muldiv dy [get v 6] 2] [get v 7]]]
+    [let c [get v 4]] [let s [get v 5]]
+    [let px [sub [times c u] [times s t]]]
+    [let py [add [times s u] [times c t]]]
+    [let limit [whole 508]]
+    [let m [max limit [max [abs px] [abs py]]]]
+    [let col [add C [asr [muldiv px limit m] 16]]]
+    [let row [add C [asr [muldiv py limit m] 16]]]
+    [ret [index col row]]
+  ]]
+  [fn centerX [v view pos i32] i32 [
+    [let x [sub [mul 2 [and pos 1023]] 1023]]
+    [let y [sub [mul 2 [lsr pos 10]] 1023]]
+    [let dx [add [mul [get v 4] x] [mul [get v 5] y]]]
+    [ret [div [add [get v 0] [div dx [get v 6]]] 2]]
+  ]]
+  [fn centerY [v view pos i32] i32 [
+    [let x [sub [mul 2 [and pos 1023]] 1023]]
+    [let y [sub [mul 2 [lsr pos 10]] 1023]]
+    [let dy [sub [mul [get v 4] y] [mul [get v 5] x]]]
+    [ret [div [add [get v 1] [div [add dy [mul 2 [get v 7]]] [get v 6]]] 2]]
+  ]]
+  [fn palette [n i32] i32 [
+    [if [lt n 5] [[ret [add n 1]]]]
+    [if [eq n 5] [[ret Tree]]]
+    [ret [select [lt n 9] n Air]]
+  ]]
+  [fn active [s view] i32 [
+    [if [or [yes s Erase] [yes s HeldErase]] [[ret Air]]]
+    [ret [palette [get s Selected]]]
+  ]]
+  [fn bank [s view] i32 [[ret [shl [and [get s Tick] 1] 14]]]]
+  [fn toolX [s view i i32] i32 [
+    [let dx [sub [mul i 88] 402]]
+    [ret [add [add [lsr [get s ViewW] 1] dx] [select [eq i 9] 12 0]]]
+  ]]
+  [fn optionY [s view i i32] i32 [
+    [ret [add [sub [lsr [get s ViewH] 1] 119] [mul i 76]]]
+  ]]
+  [fn near [u i32 v i32 w i32 h i32] bool [
+    [ret [and [le [abs u] w] [le [abs v] h]]]
+  ]]
+  [fn hit [s view v view px i32 py i32] i32 [
+    [let x [ratio [clamp px 0 [get v 0]] [get v 9]]]
+    [let y [ratio [clamp py 0 [get v 1]] [get v 9]]]
+    [let dx [sub x [lsr [get s ViewW] 1]]]
+    [let dy [sub y [sub [get s ViewH] 78]]]
+    [let right [sub [get s ViewW] x]]
+    [if [yes s Paused] [
+      [for i 0 4 [
+        [if [near dx [sub y [optionY s i]] 237 34] [[ret [add 20 i]]]]
+      ]]
+      [ret 1]
+    ]]
+    [if [near [sub right 76] [sub y 74] 46 46] [[ret 2]]]
+    [if [yes s Hidden] [[ret 0]]]
+    [if [near [sub right 180] [sub y 74] 54 44] [[ret 3]]]
+    [if [near [sub x 172] dy 150 58] [[ret 4]]]
+    [if [near [sub right 228] dy 44 47] [[ret 5]]]
+    [if [near [sub right 72] dy 44 47] [[ret 6]]]
+    [for i 0 10 [
+      [if [near [sub x [toolX s i]] dy 44 50] [[ret [add 10 i]]]]
+    ]]
+    [if [or [near dx dy 457 50] [near [sub right 150] dy 126 48]] [[ret 1]]]
+    [if [near [sub x 150] [sub y 74] 116 42] [[ret 1]]]
+    [ret 0]
+  ]]
+])
