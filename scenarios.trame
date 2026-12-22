@@ -104,7 +104,7 @@ decls :
     if ne s.Calendar 0 ::
       return 323
     let count s.Rainfall; let ash s.Ashfall
-    put s z 52; put s add z 1 13; put s add z 2 0
+    put s z 52; put s add z 1 45; put s add z 2 0
     front s g q bank s 0 0
     if or le s.Rainfall count le s.Ashfall ash ::
       return 324
@@ -618,7 +618,7 @@ decls :
     for i 768 1024 ::
       put s herb i Sapling
     bloom s g q 32680 7
-    put s seedling Algae; put s add seedling 3 wood; write g wood Kelp
+    put s seedling Algae; put s add seedling 3 wood; write g wood Water
     put s add seedling 4 48; tend s g q 0 seedling 1
     return 0
   fn hamlet i s:m g:m q:m ::
@@ -820,6 +820,81 @@ decls :
     if or ne s.first 0 ne s.Elders add old 1 ::
       return 530
     put s Solar 0; return 0
+  fn estuary i s:m g:m q:m ::
+    let a 0; let h sub Sea 20; let id herb 0
+    put s Heights h
+    let floor polar a h; let tip polar a add h 2
+    write g floor Rock
+    for j 1 19 ::
+      write g polar a add h j or Water 32
+    let z zone a; let water s.z
+    if inv :9 sprout s g q 0 id Algae a 111 ::
+      return 571
+    for j 0 20 ::
+      flourish s g q 0 id
+    if or ne s.z water ne get s add id 3 tip ::
+      return 572
+    let fish animal Marine; let near add h 8; let next polar 2 near
+    let land get s add Heights 2; put s add Heights 2 h
+    spawn s fish Tuna a near 0 430 13
+    write g next Air; migrate s g fish Tuna a 10 1
+    if ne get s add fish 1 a ::
+      return 585
+    write g next Water; migrate s g fish Tuna a 10 1
+    if ne get s add fish 12 next ::
+      return 586
+    put s add Heights 2 land
+    for j 1 19 ::
+      if ne read g polar a add h j or Water 32 ::
+        return 573
+    let gap add tip 1
+    write g gap Air; exchange g q 0 tip gap
+    if or ne material g tip Air ne read g gap or Water 32 ::
+      return 574
+    for j 0 5 ::
+      tend s g q 0 id 1
+    if or ne s.id Algae ne get s add id 7 5 ::
+      return 575
+    write g tip Ice; tend s g q 0 id 1
+    if ne get s add id 7 5 ::
+      return 576
+    write g tip Air; exchange g q 0 gap tip
+    for j 0 3 ::
+      tend s g q 0 id 1
+    if or ne s.id Algae ne get s add id 7 0 ::
+      return 577
+    exchange g q 0 tip gap
+    for j 0 11 ::
+      tend s g q 0 id 1
+    if ne s.id Algae ::
+      return 578
+    tend s g q 0 id 1
+    if or ne s.id 0 ne material g tip Air ::
+      return 579
+    let smoke 0; let ashes 0; let c index C 920
+    let fuel or Fire 144
+    for i 0 256 ::
+      write g c fuel
+      let done :9 plume s g q 0 c fuel 6 << i 10
+      if inv done ::
+        return 580
+      set ashes add ashes select eq material g c Ash 1 0
+      set smoke add smoke select eq material g c Smoke 1 0
+    if or ne ashes 16 ne smoke 240 ::
+      return 581
+    let soot add z 1
+    put s soot 32; let cloud polar a add Sea 118
+    write g cloud Air
+    if inv :8 weatherDrop s g q 0 a Ash 0 ::
+      return 582
+    if or ne s.soot 0 ne material g cloud Ash ::
+      return 583
+    let sap herb 1; let oak polar a add h 4; write g oak Wood
+    remember s sap Sapling a oak 4 325
+    put s add z 6 3; put s z 10; put s Season 0; tend s g q 0 sap 0
+    if or ne get s add z 6 2 ne get s add sap 4 6 ::
+      return 584
+    return 0
   fn cycleTests i s:m g:m q:m ::
     let z zone 0; put s z 0; put s add z 5 3; put s Solar 0; put s Calendar 0
     put s Heights sub Sea 20
@@ -985,6 +1060,9 @@ decls :
     if ne code 0 ::
       return code
     set code school s g q
+    if ne code 0 ::
+      return code
+    set code estuary s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

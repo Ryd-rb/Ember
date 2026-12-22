@@ -25,10 +25,10 @@ decls :
       return -
     if and inv wet or lt h ++ Sea 2 gt h 3550 ::
       return -
-    if wet ::
-      addCloud s tip Steam
-    let k select wet Kelp select eq species Meadow Grass Wood
-    place g q bank tip cell k seed; remember s id species a tip 1 seed
+    if inv wet ::
+      let k select eq species Meadow Grass Wood
+      place g q bank tip cell k seed
+    remember s id species a tip 1 seed
     put s Sprouts ++ s.Sprouts 1; return +
   fn flourish v s:m g:m q:m bank id ::
     let species s.id; let a get s ++ id 1; let h get s ++ id 2; let seed get s ++ id 5
@@ -39,12 +39,12 @@ decls :
         grow g q bank col p row p tall seed
         put s Growth ++ s.Growth 1
       ret
-    let wet eq species Algae; let height min age select wet ++ 6 and seed 15 ++ 2 and seed 3
+    if eq species Algae ::
+      ret
+    let height min age ++ 2 and seed 3
     let p polar ++ a >> :2 sinq ++ ** height 91 seed 9 ++ h height
-    if eq material g p select wet Water Air ::
-      if wet ::
-        addCloud s p Steam
-      place g q bank p cell select wet Kelp Grass seed
+    if eq material g p Air ::
+      place g q bank p cell Grass seed
     ret
   fn scatter b s:m g:m q:m bank id r ::
     let distance ++ select eq s.id Sapling 52 5 and r 63
@@ -54,16 +54,32 @@ decls :
       if eq s.slot 0 ::
         return sprout s g q bank slot s.id a r
     return -
+  fn roots b s:m id k ::
+    let stress ++ id 7
+    if eq k Water ::
+      put s stress max 0 -- s.stress 2; return +
+    if ne k Ice ::
+      put s stress ++ s.stress select ne and Hot :2 bits k 0 4 1
+      if ge s.stress 12 ::
+        put s id 0
+    return -
   fn tend v s:m g:m q:m bank id r ::
     let species s.id
     if eq species 0 ::
       ret
     let p get s ++ id 3; let k material g p
-    if ne k select eq species Sapling Wood select eq species Meadow Grass Kelp ::
-      put s id 0; ret
-    let a get s ++ id 1; let water get s zone a
-    if and ne species Algae or eq s.Season 3 and lt water 5 ne and r 3 0 ::
-      ret
+    otherwise eq species Algae ::
+      if inv roots s id k ::
+        ret
+    ::
+      if ne k select eq species Sapling Wood Grass ::
+        put s id 0; ret
+      let a get s ++ id 1; let water get s zone a
+      let minerals ++ zone a 6
+      if or eq s.Season 3 and lt water 5 ne and r 3 0 ::
+        ret
+      if and gt s.minerals 0 lt get s ++ id 4 48 ::
+        put s minerals -- s.minerals 1; flourish s g q bank id
     if lt get s ++ id 4 48 ::
       flourish s g q bank id; ret
     if eq and r 31 0 ::

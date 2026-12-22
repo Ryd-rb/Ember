@@ -76,7 +76,8 @@ decls :
     if ne material g p Air ::
       return -
     place g q bank p cell k r
-    let slot ++ zone a select eq k Ash 1 0; put s slot -- s.slot 1
+    let slot ++ zone a select eq k Ash 1 0
+    put s slot -- s.slot select eq k Ash 32 1
     let counter select eq k Ash Ashfall Rainfall; put s counter ++ s.counter 1; return +
   fn coast v s:m g:m q:m bank a r ::
     let z zone a; let level max Sea elevation s a
@@ -111,8 +112,11 @@ decls :
         let b hash a i r; let angle ++ << region 8 and b 255
         let cold or gt s.frost 0 le temperature s angle max Sea elevation s angle 0
         let made weatherDrop s g q bank angle select cold Snow Water >>> b 8
-    if and gt s.dust 0 or gt s.storm 0 eq and r 3 0 ::
+    if and ge s.dust 32 or gt s.storm 0 eq and r 3 0 ::
       let ash weatherDrop s g q bank a Ash r
+    if and gt s.dust 0 or gt s.storm 0 eq and r 15 0 ::
+      let trace ++ z 6; let wash min s.dust select gt s.storm 0 4 1
+      put s dust -- s.dust wash; put s trace ++ s.trace wash
     put s frost max 0 -- s.frost 1
     if and gt s.z 0 eq and >>> r 12 3 0 ::
       let neighborSlot zone and ++ a 256 32767

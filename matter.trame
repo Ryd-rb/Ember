@@ -87,7 +87,8 @@ decls :
     if eq and r chance 0 ::
       if le life 1 ::
         otherwise eq k Fire ::
-          place g q bank p cell select held Ash Smoke r
+          let clinker and held eq and >>> r 10 15 0
+          place g q bank p cell select clinker Ash Smoke r
         ::
           addCloud s p k; place g q bank p Air
         return +

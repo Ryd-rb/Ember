@@ -44,6 +44,7 @@ loop ::
   call compose state touches view shapes type; draw screen sky stars 3 1 opaque :2 view 8
   draw screen light field 3 1 opaque always; draw screen survey chart 3 1 opaque always
   draw screen scene display 3 1 opaque always
+  draw kelp frond display 6 2048 blend always
   draw tower citadel display 6 128 blend always
   draw home shelter display 6 256 blend always; draw life actor display 6 1280 blend always
   draw vapor storm display 6 128 blend always

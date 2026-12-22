@@ -26,7 +26,7 @@ build :
   'Use the compiler revision below for Trame source revision 2 headers !k2, !g2, !a2 and !b2.'
   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
-  'git -C Trame -c core.autocrlf=false checkout --detach f190da55a9b92d5fd466c8ee410e579d326988ad'
+  'git -C Trame -c core.autocrlf=false checkout --detach fdf119d7f878139496b13db49570257673517aa3'
   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
   './Ember.exe --check | Out-String'
@@ -43,7 +43,9 @@ notes :
   'crust.trame generates ridges, snowy peaks, caves, aquifers and faulted rock. Coal and iron favor shallower beds. Copper, gold and rare diamonds reach successively deeper layers.'
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust.'
   'The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
-  'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and rain, snow and ash return to the ground. Tides move water between connected coasts.'
+  'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and soot washed into the soil feeds plants. Tides move water between connected coasts.'
+  'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
+  'Kelp grows on a separate layer so water can flow through it. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
   'villageLife.trame assigns a lodge to each family. Builders raise and replace timber frames for up to 12 families per village. Patterns, roof profiles and dyes vary by household.'
@@ -71,8 +73,8 @@ entry main
 sources :18 main planet orbit crust matter weather flora villageLife life depths underfolk powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1226574; :4 6221105 1 720 2918940; :4 6221105 2 720 288281
-  :4 20261222 0 720 1732104; :4 20261222 1 720 3093113; :4 20261222 2 720 606134
-  :4 neg 123456789 0 720 1772641; :4 neg 123456789 1 720 3381802; :4 neg 123456789 2 720 720251
-  :4 6221105 3 720 449380; :4 6221105 4 960 2047
+  :4 6221105 0 720 1100104; :4 6221105 1 720 2794341; :4 6221105 2 720 161090
+  :4 20261222 0 720 1331933; :4 20261222 1 720 2683753; :4 20261222 2 720 187627
+  :4 neg 123456789 0 720 1183621; :4 neg 123456789 1 720 2792260; :4 neg 123456789 2 720 128979
+  :4 6221105 3 720 334109; :4 6221105 4 960 2047
 )

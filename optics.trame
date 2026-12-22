@@ -252,8 +252,6 @@ decls :
     if eq k 14 ::
       let grass select or eq >>> v 4 11 ge get state 36 2 v3 .88 .633 .169 v3 .495 .753 .178
       return mul grass add .73 mul .46 grain
-    if eq k 15 ::
-      return mix v3 .043 .323 .266 v3 .27 .755 .374 add mul .48 t mul .45 grain
     if eq k 10 ::
       return mix air v3 .71 .883 .943 mul .52 sat div life f12
     let density mul sat div life f12 add .14 mul .15 t
@@ -332,6 +330,40 @@ decls :
   fn relative f2 sv:f2 pos:f2 ::
     let d sub world sv pos; let up div pos max one length pos
     return v2 dot d v2 neg up.y up.x dot d up
+  fn kelp f4 index item ::
+    let a ++ 14336 << item 3
+    if or ne get state a 3 gt fixed 6 f4 ::
+      return v4 f-2 f-2 zero one
+    let pos unpack get state ++ a 3
+    return quad index pos f24
+  fn frond f4 sv:f2 item ::
+    let a ++ 14336 << item 3; let seed get state ++ a 5
+    let pos unpack get state ++ a 3; let p round relative sv pos
+    let dry div float get state ++ a 7 f12
+    let age float get state ++ a 4; let height min age add f6 float and seed 15
+    let top round mul height sub one mul .63 dry
+    if or lt p.y zero gt p.y top ::
+      return vec4 zero
+    let v kind at add world sv f4096
+    if and ne v 2 and ne v 0 ne v 13 ::
+      return vec4 zero
+    let wave add mul val 2 .018 float and seed 63
+    let rise div p.y max one top
+    let green mix v3 .036 .358 .261 v3 .323 .787 .406 rise
+    let red mix v3 .221 .168 .407 v3 .789 .389 .538 rise
+    let tone select eq and seed 48 0 red green
+    let fade mix tone v3 .547 .391 .165 dry
+    let tilt add mul rise mul 2.4 sin add wave mul .41 p.y mul dry mul .34 p.y
+    let x sub p.x round tilt
+    let phase fract mul p.y .25
+    let side select lt phase .5 f-1 one
+    let reach round add one mul .85 sin add mul p.y .517 wave
+    let leaf and ne phase zero and ge mul side x one le mul side x reach
+    if or eq x zero leaf ::
+      let sunlit smooth -.29 .55 dot div pos max length pos one solar
+      let level add .38 mul .68 sunlit
+      return vec4 mul fade mul level select leaf one .81 sub .94 mul dry .55
+    return vec4 zero
   fn position f2 item ::
     let a ++ 73728 << item 4; let age and -- get state 1 item 7
     return mix unpack get state ++ a 14 unpack get state ++ a 12 div float age f8
@@ -870,5 +902,6 @@ entries ::
   vertex 'screen'; fragment 'sky'; fragment 'light'; fragment 'survey'; fragment 'scene'; vertex 'panel'
   fragment 'ink'; vertex 'life'; fragment 'actor'; vertex 'home'; fragment 'shelter'
   vertex 'tower'; fragment 'citadel'; vertex 'vapor'; fragment 'storm'
+  vertex 'kelp'; fragment 'frond'
 name optics
 )
