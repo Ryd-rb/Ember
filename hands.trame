@@ -269,10 +269,13 @@
     [put s Hint [max 0 [sub [get s Hint] dt]]]
     [ret]
   ]]
+  [fn nextTick [tick i32] i32 [
+    [ret [select [eq tick 2147450879] 131070 [add tick 1]]]
+  ]]
   [fn step [s buf g buf q buf] void [
     [let tick [get s Tick]]
     [put s Active [advance g q [bank s] tick [get s Seed]]]
-    [put s Tick [select [eq tick 2147450879] 131070 [add tick 1]]]
+    [put s Tick [nextTick tick]]
     [put s Animate [rem [add [get s Animate] 1] 491520]]
     [ret]
   ]]

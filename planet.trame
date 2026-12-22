@@ -554,13 +554,14 @@
     [ret]
   ]]
 
+  [fn stampFor [phase i32] i32 [[ret [shl [addw phase 1] 16]]]]
   [fn advance [g buf q buf bank i32 tick i32 seed i32] i32 [
     [let next [xor bank Tiles]]
     [let phase [rem tick 65535]]
     [if [and [eq phase 0] [ne tick 0]] [
       [for i 0 N [[put g i [and [get g i] 65535]]]]
     ]]
-    [let stamp [shl [addw phase 1] 16]]
+    [let stamp [stampFor phase]]
     [let flip [and [mix tick] 16383]]
     [let mask [and [lsr [mix tick] 16] 63]]
     [let active 0]
