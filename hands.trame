@@ -305,6 +305,7 @@ decls :
     let tick s.Tick; let current :2 bank s
     if yes s Fresh ::
       clockwork s g q current; orchard s g q current; community s g q current; underground s g q current
+      realms s g q current
     put s Active :7 advance s g q current tick s.Seed; put s Tick nextTick tick
     put s Animate rem add s.Animate 1 491520; ret
   fn stepTime i pending dt slow:b ::

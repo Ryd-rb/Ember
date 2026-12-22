@@ -1,0 +1,199 @@
+!k2 uses material:2 read:2 hash:3 offsetAt:3 distanceTo:2 animal:1
+  bearing:1 radial:1 walkTunnel:5
+(
+const (
+Chiefdoms 6
+Tenants 64
+Rubble 65
+Provisions 66
+Works 67
+Bricks 68
+Ore 69
+Captain 70
+Hostage 71
+Term 72
+DriftMine 73
+NextRaid 74
+Jail 75
+Crop 76
+Shift 77
+BirthTimer 78
+Hall 80
+Mining 13
+Masonry 14
+Smith 15
+Herder 16
+)
+decls :
+  fn goblin i den j ::
+    return animal ++ Goblins ++ >>> -- den Deep 4 j
+  fn site i den j ::
+    return ++ ++ den Hall << j 3
+  fn paving i s:r den across lift ::
+    let root get s ++ den 12
+    return offsetAt root across -- lift >>> s.den 2
+  fn denizen v s:m den j young:b ::
+    let seed hash den j ++ s.Seed s.Tick; let slot goblin den j
+    let pos paving s den -- and seed 31 16 6
+    spawn s slot Goblin bearing pos radial pos den select young 0 400 seed
+    put s ++ slot 12 pos; put s ++ slot 13 pos; put s ++ slot 14 pos
+    put s ++ slot 9 -- and seed 31 16
+    let n ++ den Tenants; put s n ++ s.n 1; ret
+  fn claim v s:m den ::
+    put s ++ den Provisions 12; put s ++ den Rubble 6; put s ++ den Ore 2
+    put s ++ den NextRaid ++ 380 and get s ++ den 8 511
+    for j 0 5 ::
+      denizen s den j -
+    ret
+  fn colonize v s:m ::
+    for i 0 Chiefdoms ::
+      claim s get s ++ Order i
+    ret
+  fn blockAt i s:r den j ::
+    let side select eq and j 1 0 neg 1 1
+    let gap min 24 >>> s.den 2
+    return ** side ++ >>> gap 1 ** gap >>> j 1
+  fn blueprint i s:r den ::
+    let works get s ++ den Works
+    for j 0 8 ::
+      if eq and works :2 bits j 0 ::
+        return j
+    return 8
+  fn raiseHall b s:m g:m q:m bank den j ::
+    let rock ++ den Rubble; let steel ++ den Bricks
+    let price select eq j 0 3 4
+    if or lt s.rock price and ge j 3 eq s.steel 0 ::
+      return -
+    let lot site den j; let seed hash den j s.Seed
+    let pos paving s den blockAt s den j 1
+    let k material g pos
+    if or ne s.lot 0 and ne k Air ne k Rock ::
+      return -
+    let foundation or Rock << select eq j 3 Iron Slate 4
+    place g q bank pos foundation
+    put s lot pos; put s ++ lot 1 seed; put s ++ lot 2 s.Tick
+    put s ++ lot 3 foundation
+    let works ++ den Works; put s works or s.works bits j
+    put s rock -- s.rock price
+    if ge j 3 ::
+      put s steel -- s.steel 1
+    if eq j 0 ::
+      put s Forges ++ s.Forges 1
+    if eq j 2 ::
+      put s ++ den Jail pos
+    put s Castles ++ s.Castles 1; return +
+  fn maintain v s:m g:r den ::
+    let works ++ den Works
+    for j 0 8 ::
+      let lot site den j
+      if ne s.lot 0 ::
+        if ne read g s.lot get s ++ lot 3 ::
+          put s lot 0; put s works and s.works inv :2 bits j
+          put s Castles -- s.Castles 1
+          if eq j 0 ::
+            put s Forges -- s.Forges 1
+          if eq j 2 ::
+            put s ++ den Jail 0
+    ret
+  fn quarry v s:m g:m q:m bank den ::
+    let rock ++ den Rubble; let iron ++ den Ore; let cut ++ den DriftMine
+    if or ge s.rock 60 ge s.cut 640 ::
+      ret
+    let x ++ -- rem s.cut 16 8 select eq and s.cut 16 0 neg >>> s.den 1 >>> s.den 1
+    let p paving s den x -- neg 2 >>> s.cut 5
+    put s cut ++ s.cut 1; let v read g p
+    if eq and v 15 Rock ::
+      place g q bank p Air; put s rock ++ s.rock 2; put s Quarries ++ s.Quarries 1
+      let seam >>> v 4
+      if or eq seam Iron or eq seam Copper eq seam Gold ::
+        put s iron min 32 ++ s.iron 3
+    ret
+  fn smelt v s:m g:m q:m bank den ::
+    let forge site den 0; let iron ++ den Ore; let steel ++ den Bricks
+    if or eq s.forge 0 ge s.steel 16 ::
+      ret
+    let rock ++ den Rubble
+    otherwise gt s.iron 0 ::
+      put s iron -- s.iron 1; put s steel ++ s.steel 3
+    ::
+      if lt s.rock 13 ::
+        ret
+      put s rock -- s.rock 5; put s steel ++ s.steel 1
+    let coal paving s den blockAt s den 0 2
+    if eq material g coal Air ::
+      place g q bank coal :3 heat Rock s.Tick
+    put s ++ forge 4 s.Tick; ret
+  fn spore v s:m den ::
+    let stock ++ den Provisions; let cap ++ den Crop
+    if and eq s.cap 4 lt s.stock 61 ::
+      put s stock ++ s.stock 4; put s cap 0
+    ret
+  fn along b s:m g:r id goal ::
+    let den get s ++ id 6; let step ++ id 9
+    let x ++ s.step select lt s.step goal 1 select gt s.step goal neg 1 0
+    let target paving s den x 6
+    if walkTunnel s g id target 2 ::
+      put s step x; return +
+    let higher paving s den x 9
+    if walkTunnel s g id higher 3 ::
+      put s step x; return +
+    return -
+  fn labor v s:m g:m q:m bank den id j ::
+    let pause ++ id 8; let role and j 3; let seed get s ++ id 10
+    if gt s.pause 0 ::
+      put s pause -- s.pause 1; ret
+    let dest ++ id 13; let next blueprint s den; let pos get s ++ id 12
+    let pit select eq and get s ++ den DriftMine 16 0 neg >>> s.den 1 >>> s.den 1
+    let job select eq role 0 Mining select eq role 1 Masonry select eq role 2 Smith Herder
+    let workshop select eq role 2 0 select eq role 3 1 min next 7
+    let x select eq role 0 pit blockAt s den workshop
+    let corner ++ x -- and >>> seed 6 7 3
+    put s dest paving s den corner 6; put s ++ id 7 Walk
+    if lt distanceTo pos s.dest 3 ::
+      if eq role 0 ::
+        quarry s g q bank den
+      if and eq role 1 lt next 8 ::
+        let built raiseHall s g q bank den next
+      if eq role 2 ::
+        smelt s g q bank den
+      if eq role 3 ::
+        spore s den
+      occupy s id job ++ 32 and seed 31; ret
+    let advance along s g id corner
+    ret
+  fn clockHall v s:m g:r den ::
+    maintain s g den
+    let field site den 1; let cap ++ den Crop
+    if ne s.field 0 ::
+      put s cap min 4 ++ s.cap 1
+    let stock ++ den Provisions; let pop get s ++ den Tenants
+    if and eq and s.Tick 2047 0 gt s.stock 0 ::
+      put s stock -- s.stock 1
+    let rest ++ den BirthTimer; put s rest max 0 -- s.rest 1
+    if and eq s.rest 0 and gt s.stock 5 and ge pop 2 lt pop min 16 ++ 4 ** 2 blueprint s den ::
+      let free 0
+      for j 0 16 ::
+        let slot goblin den j
+        if eq s.slot 0 ::
+          set free j
+      denizen s den free +; put s stock -- s.stock 4; put s rest 5
+    ret
+  fn realms v s:m g:m q:m bank ::
+    for i 0 Chiefdoms ::
+      let den get s ++ Order i
+      if eq and s.Tick 255 0 ::
+        clockHall s g den
+      for b 0 2 ::
+        let j ++ and s.Tick 7 << b 3; let slot goblin den j
+        if eq s.slot Goblin ::
+          let pos get s ++ slot 12; put s ++ slot 14 pos
+          let age ++ slot 4; put s age ++ s.age 1
+          otherwise ne and Hot :2 bits material g pos 0 ::
+            let pop ++ den Tenants; put s pop -- s.pop 1
+            perish s slot
+          ::
+            labor s g q bank den slot j
+    ret
+entry 'realms'
+name underfolk
+)

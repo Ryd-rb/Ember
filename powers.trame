@@ -88,7 +88,7 @@ decls :
       let z zone << j 8; let r hash j 3 s.Seed
       put s z ++ select eq and >>> r 6 31 0 38 6 and r 31
     put s Moon 3800; put s Fresh 1
-    garden s g q; populate s g; excavate s g q; ret
+    garden s g q; populate s g; excavate s g q; colonize s; ret
 entry 'cast'
 name powers
 )

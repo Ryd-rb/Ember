@@ -530,6 +530,50 @@ decls :
     if and ge v zero le v height ::
       return select eq v height sheen mix v3 .108 .284 .316 sheen .32
     return vec3 zero
+  fn imp f3 p:f2 job stance gait:f32 tick:f32 tint:f32 ::
+    let x round p.x; let y round p.y; let u abs x
+    let leaf mix v3 .528 .691 .257 v3 .184 .603 .411 tint
+    let tunic select lt tint .5 v3 .598 .232 .125 v3 .323 .242 .48
+    let steel v3 .623 .623 .705; let hide v3 .253 .126 .142
+    let gold v3 .969 .717 .206; let stepper round gait
+    let swing round mul f2 sin mul tick f8
+    if and eq job 13 and ge x f2 le x f5 ::
+      if eq y add f3 mul sub x f2 stepper ::
+        return select eq x f5 steel gold
+      if and eq x f5 eq abs sub y add f3 mul f3 stepper one ::
+        return steel
+    if and eq job 14 eq x f3 ::
+      if and ge y one le y add f4 swing ::
+        return select eq y add f4 swing steel hide
+    if and eq job 15 and eq x f2 eq y add f3 swing ::
+      return v3 one .625 .173
+    if and eq job 16 and gt x one le x f4 ::
+      if and ge y f2 le y f3 ::
+        return select eq y f2 gold v3 .628 .383 .664
+    if and eq y zero eq u add one abs stepper ::
+      return hide
+    if and ge y one le y f3 ::
+      if le u one ::
+        return select eq y f2 gold tunic
+      if and eq u f2 eq y add f2 stepper ::
+        return leaf
+    if and ge y f4 le y f6 ::
+      if le u one ::
+        return select eq y f6 mul leaf .78 leaf
+      if and eq u f2 le y f5 ::
+        return mul leaf .94
+      if and eq u f3 eq y f6 ::
+        return leaf
+    if ne stance 0 ::
+      if and eq y f7 le u one ::
+        return gold
+      if and eq y f8 eq u one ::
+        return steel
+      if and eq x f3 and ge y one le y f5 ::
+        return select eq y f5 steel gold
+    if and eq y f7 eq x f-1 ::
+      return tunic
+    return vec3 zero
   fn actor f4 sv:f2 item ::
     let a ++ 73728 << item 4; let k get state a; let pos position item
     let time div val 2 f120; let tint div float and get state ++ a 10 255 f255
@@ -547,6 +591,9 @@ decls :
       set shade bird add v v2 zero bob k sin mul tick select eq k 7 6.7 12.5
     if and ge k 8 le k 10 ::
       set shade marine add v v2 zero bob k sin mul tick 14.3
+    if eq k 15 ::
+      set shade imp add v v2 zero mul .33 bob get state ++ a 7 get state ++ a 15 gait tick tint
+      return vec4 shade step .01 length shade
     if ge k 11 ::
       set shade lurker add v v2 zero bob k tick gait tint
       let shine select eq k 11 v3 .163 .897 .785 v3 .474 .262 .703
@@ -658,6 +705,83 @@ decls :
     let d add p v2 zero f6
     let glow mul mul .46 sub one lit exp2 mul -.017 dot d d
     return vec4 ember glow
+  fn underSlot i item ::
+    return ++ ++ 65616 << >>> item 3 8 << and item 7 3
+  fn tower f4 index item ::
+    let p get state underSlot item
+    if or eq p 0 gt fixed 6 f4 ::
+      return v4 f-2 f-2 zero one
+    return quad index unpack p f27
+  fn citadel f4 sv:f2 item ::
+    let l underSlot item; let p round relative sv unpack get state l
+    let seed get state ++ l 1; let x p.x; let y p.y; let q abs x
+    let form and item 7; let t mul val 2 .032
+    let flicker add .906 mul .091 sin add t float and seed 31
+    let gold mul v3 one .586 .195 flicker; let slate v3 .259 .238 .331
+    let base v3 .162 .128 .204; let steel v3 .471 .456 .586
+    let dye dyed and seed 3; let trim v3 .741 .562 .323
+    let ledge add f6 float and >>> seed 6 3
+    let band floor mul y .3334; let join fract mul add x mul band f3 .16667
+    let wall mix slate steel mul .57 hash add p mul .33 band
+    if or lt fract mul y .3334 .088 lt join .11 ::
+      set wall mix base wall .23
+    if and le q f11 and ge y f-2 le y zero ::
+      return vec4 select eq y zero steel slate one
+    if eq form 1 ::
+      if and le q f9 and ge y zero lt y f3 ::
+        return vec4 mix base trim .58 one
+      let g floor mul add x f9 .25
+      let h add f5 round mul 3.2 hash v2 g float and seed 31
+      let r abs sub sub x mul f4 g f-8
+      if and le q f10 and ge y f3 le y h ::
+        if and le r one lt y h ::
+          return vec4 mix steel trim .43 one
+        if and le r f2 ge y sub h one ::
+          return vec4 mix v3 .267 .623 .681 v3 .756 .502 .956 fract mul g .637 one
+      return v4 .42 .683 one mul .28 exp2 mul -.029 dot sub p v2 zero f6 sub p v2 zero f6
+    if eq form 2 ::
+      if and le q f9 and ge y zero le y f13 ::
+        if or ge q f8 eq y f12 ::
+          return vec4 wall one
+        if and eq fract mul x .25 zero le y f12 ::
+          return vec4 select eq y f7 trim steel one
+        if or eq y f2 eq y f9 ::
+          return vec4 trim one
+        return vec4 base .65
+      if and le q f8 and eq y f14 eq fract mul x .25 zero ::
+        return vec4 steel one
+      return vec4 zero
+    let high add ledge select eq form 0 f8 select eq form 3 f5 f3
+    let left sub high y
+    if and eq form 0 and le q f8 ge y zero ::
+      if and lt q f4 and le y f7 ge y one ::
+        return vec4 select gt y sub f5 mul .27 q base gold one
+      if and le y high le q sub f9 mul .43 y ::
+        return vec4 wall one
+      if and le q f4 eq y high ::
+        return vec4 steel one
+      if and le q f2 and gt y high le y add high round add f2 sin t ::
+        return vec4 gold one
+    if ge form 3 ::
+      if and ge y zero le q f7 ::
+        if and le y high ge left zero ::
+          if and le q f2 lt y f7 ::
+            return vec4 select eq y f6 trim base one
+          if and eq q f5 le abs sub y ledge one ::
+            return vec4 gold one
+          if eq y sub high one ::
+            return vec4 dye one
+          return vec4 wall one
+      if and le q f9 and gt y high le y add high f3 ::
+        if or eq y add high one lt fract mul x .25 .5 ::
+          return vec4 select eq y add high f3 steel slate one
+      if and eq x f-4 and gt y high le y add high f9 ::
+        return vec4 trim one
+      let wave round sin add t mul x .6
+      if and ge x f-3 and lt x f3 le abs sub sub y wave add high f8 one ::
+        return vec4 dye one
+    let d sub p v2 zero f4
+    return vec4 gold mul select eq form 0 .51 .158 exp2 mul -.009 dot d d
   fn weatherPos f2 item ::
     let a ++ << item 8 128; let h float max 3310 get state ++ 32768 a
     return mul unit a add h f167
@@ -745,6 +869,6 @@ decls :
 entries ::
   vertex 'screen'; fragment 'sky'; fragment 'light'; fragment 'survey'; fragment 'scene'; vertex 'panel'
   fragment 'ink'; vertex 'life'; fragment 'actor'; vertex 'home'; fragment 'shelter'
-  vertex 'vapor'; fragment 'storm'
+  vertex 'tower'; fragment 'citadel'; vertex 'vapor'; fragment 'storm'
 name optics
 )

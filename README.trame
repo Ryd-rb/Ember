@@ -50,6 +50,7 @@ notes :
   'Children learn from nearby adults and enter the trades their village needs. Look for the straw hats of the farmers and colorful headbands of the hunters, anglers, builders, woodcutters and fire keepers.'
   'Families talk by the fire at dusk and return to their own lodges at night. Food, apprenticeships, old age and changing households shape each generation.'
   'depths.trame cuts 16 winding shafts with vaulted halls, paired passage loops and quartz ledges. Wisps and bats drift through the tunnels. Slimes and wyrms inhabit the chamber floors.'
+  'Goblins settle the six largest halls. Miners dig real stone and ore. Masons, smiths and mushroom growers expand the settlement and feed new generations.'
   'These are bounded game models. Heights and ore depths use cell units. Tides, heat and weather are local approximations. God tools can replace material directly.'
   'powers.trame defines the nine Sandbox events. orbit.trame, hands.trame and interface.trame control the camera, input and tool layout.'
   'Use --check for the finite laws in laws.trame and gameplay scenarios in checks.trame and scenarios.trame. Build verification also compares installed code with the source replay.'
@@ -59,6 +60,7 @@ notes :
   'Case 5 counts living humans, land animals, birds and marine animals with weights of 1, 400, 80000 and 10400000 respectively.'
   'Case 6 counts living households plus 200 times the number of standing huts plus 40000 times the number of households with a roof.'
   'Case 7 records six trades in the low bits. Lessons, graduation, dusk gatherings and old age complete the activity mask of 1023.'
+  'Case 8 counts living goblins, buildings, forges and mined blocks with weights of 1, 100, 10000 and 100000.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -66,11 +68,11 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :17 main planet orbit crust matter weather flora villageLife life depths powers hands interface checks scenarios laws optics
+sources :18 main planet orbit crust matter weather flora villageLife life depths underfolk powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1216335; :4 6221105 1 720 2908701; :4 6221105 2 720 278042
-  :4 20261222 0 720 1728042; :4 20261222 1 720 3089051; :4 20261222 2 720 602072
-  :4 neg 123456789 0 720 1765708; :4 neg 123456789 1 720 3374869; :4 neg 123456789 2 720 713318
-  :4 6221105 3 720 439141; :4 6221105 4 960 2047
+  :4 6221105 0 720 1226574; :4 6221105 1 720 2918940; :4 6221105 2 720 288281
+  :4 20261222 0 720 1732104; :4 20261222 1 720 3093113; :4 20261222 2 720 606134
+  :4 neg 123456789 0 720 1772641; :4 neg 123456789 1 720 3381802; :4 neg 123456789 2 720 720251
+  :4 6221105 3 720 449380; :4 6221105 4 960 2047
 )

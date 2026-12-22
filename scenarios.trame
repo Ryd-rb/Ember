@@ -277,6 +277,114 @@ decls :
       return 465
     home s; project s v e.0 e.1
     return 0
+  fn corridors i s:m g:m q:m ::
+    for i 0 Chiefdoms ::
+      let den get s add Order i
+      let worker :3 goblin den 1; let home get s add worker 12
+      let x :4 blockAt s den 7
+      for pass 0 2 ::
+        let aim select eq pass 0 x neg x
+        for j 0 220 ::
+          let reached :5 along s g worker aim
+        if gt :3 distanceTo get s add worker 12 :5 paving s den aim 6 2 ::
+          return 562
+      put s add worker 12 home; put s add worker 14 home
+      put s add worker 9 sub and get s add worker 10 31 16
+    return 0
+  fn guild i s:m g:m q:m ::
+    let top s.Order; let population 0
+    for i 0 Towns ::
+      let den get s add Order i
+      if ne get s add den Tenants select lt i Chiefdoms 5 0 ::
+        return 541
+      for j 0 16 ::
+        let id :3 goblin den j
+        if eq s.id Goblin ::
+          if ne get s add id 6 den ::
+            return 542
+          set population add population 1
+    if ne population 30 ::
+      return 543
+    let furnace :3 site top 0; let prison :3 site top 2
+    let j add top Rubble; let iron add top Ore; let bricks add top Bricks
+    let stock add top Provisions; let cap add top Crop; let count add top Tenants
+    let fire :5 paving s top :4 blockAt s top 0 2
+    let plate :5 paving s top :4 blockAt s top 0 1
+    let stop :5 paving s top sub neg >>> s.top 1 8 neg 2
+    write g stop or Rock << Iron 4
+    let before s.Quarries; quarry s g q bank s top
+    if or ne s.Quarries add before 1 ne material g stop Air ::
+      return 544
+    if ne s.iron 5 ::
+      return 545
+    let other :5 paving s top sub neg >>> s.top 1 7 neg 2
+    write g other Air; quarry s g q bank s top
+    write g add other 1 Rock
+    put s j 60; quarry s g q bank s top
+    put s j 2
+    if :7 raiseHall s g q bank s top 0 ::
+      return 546
+    put s j 50
+    write g plate Water
+    if :7 raiseHall s g q bank s top 0 ::
+      return 547
+    write g plate Air; write g fire Air
+    smelt s g q bank s top
+    if inv :7 raiseHall s g q bank s top 0 ::
+      return 548
+    smelt s g q bank s top
+    if or ne s.bricks 3 ne material g fire Fire ::
+      return 549
+    put s iron 0; put s j 4; smelt s g q bank s top
+    if ne s.bricks 3 ::
+      return 550
+    put s j 48; smelt s g q bank s top
+    if ne s.bricks 4 ::
+      return 551
+    put s bricks 10
+    for i 1 8 ::
+      if ne :3 blueprint s top i ::
+        return 552
+      if inv :7 raiseHall s g q bank s top i ::
+        return 553
+    if or ne s.Castles 8 ne :3 blueprint s top 8 ::
+      return 554
+    if or ne s.prison get s add top Jail eq s.prison 0 ::
+      return 555
+    put s stock 18; put s cap 4; spore s top; spore s top
+    if or ne s.stock 22 ne s.cap 0 ::
+      return 556
+    let old s.Tick; put s Tick 0
+    clockHall s g top
+    if or ne s.count 6 ne s.stock 17 ::
+      return 557
+    write g s.furnace Air; write g s.prison Air; maintain s g top
+    if or ne s.Forges 0 ne get s add top Jail 0 ::
+      return 558
+    if or ne s.Castles 6 ne s.furnace 0 ::
+      return 559
+    let miner :3 goblin top 0
+    let root get s add top 12; put s add top 12 polar 0 2600
+    let pos get s add miner 12; let center :5 paving s top 0 6
+    put s add miner 12 center; put s add miner 9 0
+    paint g q bank s :2 col center :2 row center 5 Air 0
+    let start :5 paving s top 1 6
+    let roof :5 paving s top 1 9
+    write g start Rock; write g roof Rock
+    if :5 along s g miner 50 ::
+      return 563
+    write g roof Air
+    if inv :5 along s g miner 50 ::
+      return 564
+    write g start Air; put s add top 12 root; put s add miner 12 pos
+    write g pos Lava; realms s g q bank s; write g pos Air
+    if or ne s.miner 0 ne s.count 5 ::
+      return 560
+    for i 1 1024 ::
+      put s Tick i; realms s g q bank s
+    if or lt s.Quarries add before 3 lt s.Castles 12 ::
+      return 561
+    put s Tick old; return 0
   fn powersCheck i s:m t:m v:m g:m q:m d:m m:r ::
     put s Mode 1; put s Hidden 0; put s Paused 0; put s Slow 0
     put s Hover 1; put s PointerX 870; put s PointerY 280
@@ -856,6 +964,12 @@ decls :
     if ne code 0 ::
       return code
     set code caveChecks s t v g q e
+    if ne code 0 ::
+      return code
+    set code corridors s g q
+    if ne code 0 ::
+      return code
+    set code guild s g q
     if ne code 0 ::
       return code
     set code powersCheck s t v g q d m

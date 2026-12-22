@@ -5,7 +5,7 @@ graphics optics
 images ::
   screen stars; texture field 1024 1024 7; texture chart 1024 1024 6; atlas letters
 init :7 call boot state view cells queue input
-kernels :15 planet orbit crust matter weather flora villageLife life depths powers hands interface checks scenarios laws
+kernels :16 planet orbit crust matter weather flora villageLife life depths underfolk powers hands interface checks scenarios laws
 labels ::
   GodName 'God' 25 bold; SandboxName 'Sandbox' 25 bold
   SpringName Spring 19 bold; SummerName Summer 19 bold
@@ -44,6 +44,7 @@ loop ::
   call compose state touches view shapes type; draw screen sky stars 3 1 opaque :2 view 8
   draw screen light field 3 1 opaque always; draw screen survey chart 3 1 opaque always
   draw screen scene display 3 1 opaque always
+  draw tower citadel display 6 128 blend always
   draw home shelter display 6 256 blend always; draw life actor display 6 1280 blend always
   draw vapor storm display 6 128 blend always
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
