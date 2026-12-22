@@ -249,6 +249,8 @@ decls :
       return mix dirt sod edge
     if or eq k 13 eq k 9 ::
       return add mix v3 .491 .723 .86 v3 .85 .956 one grain mul .18 edge
+    if eq k 15 ::
+      return mix v3 .462 .251 .118 v3 .941 .704 .379 add .12 mul grain .76
     if eq k 14 ::
       let grass select or eq >>> v 4 11 ge get state 36 2 v3 .88 .633 .169 v3 .495 .753 .178
       return mul grass add .73 mul .46 grain
@@ -631,6 +633,21 @@ decls :
     if and eq x f-3 eq y abs reach ::
       return splash
     return vec3 zero
+  fn rescue f3 p:f2 job tick:f32 ::
+    let x round p.x; let y round p.y; let swing round sin mul tick f8
+    if eq job 20 ::
+      if and eq x add f4 swing and ge y one le y f3 ::
+        return select eq y f3 v3 .346 .815 .964 v3 .562 .294 .106
+      if and gt x f4 lt x f9 ::
+        let drop round sub add f5 swing mul .28 mul sub x f6 sub x f6
+        if eq y drop ::
+          return v3 .627 .892 .995
+    if eq job 21 ::
+      if and eq x sub add f5 swing y and ge y one le y f4 ::
+        return v3 .766 .573 .284
+      if and eq y zero le abs sub x add f5 swing one ::
+        return v3 .969 .736 .274
+    return vec3 zero
   fn actor f4 sv:f2 item ::
     let a ++ 73728 << item 4; let k get state a; let pos position item
     let time div val 2 f120; let tint div float and get state ++ a 10 255 f255
@@ -640,6 +657,11 @@ decls :
     let u div relative sv pos scale; let gait sin add mul float get state ++ a 11 .785398 mul tick 2.4
     let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y one
     let shade vec3 zero
+    let job get state ++ a 7
+    if or eq job 20 eq job 21 ::
+      let work rescue v job tick
+      if gt length work .01 ::
+        return vec4 work one
     if and or eq k 1 eq k 15 eq get state ++ a 7 19 ::
       set shade swimmer v k tick tint
       return vec4 shade step .01 length shade
@@ -692,6 +714,12 @@ decls :
         return v4 one .622 .172 .918
       return v4 one .41 .138 mul add .46 mul .056 sin time exp2 mul -.017 dot p p
     return vec4 zero
+  fn roofFire f4 p:f2 time:f32 ::
+    let flame round add mul f2 sin add time p.x mul 1.4 sin sub p.x mul time 2.4
+    let height sub add f7 flame mul .51 abs p.x
+    if and ge p.y zero lt p.y height ::
+      return vec4 mix v3 one .896 .476 v3 one .262 .034 sat div p.y max one height one
+    return v4 one .297 .066 mul .37 exp2 mul -.023 dot p p
   fn shelter f4 sv:f2 item ::
     let a ++ 94208 << item 4; let seed get state ++ a 2; let pos roofPos item
     if eq and item 15 12 ::
@@ -701,7 +729,12 @@ decls :
     let lit smooth -.32 .37 dot div pos max one length pos solar
     let time mul val 2 .022; let wind sin add time float and seed 31
     let lamp add .914 mul .076 sin add mul f4 time float and seed 255
-    let shade add .54 mul .51 lit
+    let damage float get state ++ a 12
+    let shade mul add .54 mul .51 lit max .33 sub one mul .049 damage
+    if ne get state ++ a 14 0 ::
+      let fire roofFire sub p v2 zero f3 mul time f4
+      if or gt fire.w .77 ge y f6 ::
+        return fire
     let style and seed 3; let width add f2 mul .67 float get state ++ a 3
     let ochre div float and >>> seed 8 15 f15
     let dye dyed and >>> seed 12 3; let bone v3 .966 .867 .621
@@ -776,6 +809,10 @@ decls :
     let l underSlot item; let p round relative sv unpack get state l
     let seed get state ++ l 1; let x p.x; let y p.y; let q abs x
     let form and item 7; let t mul val 2 .032
+    if and ge form 3 gt get state ++ l 6 0 ::
+      let flame roofFire sub p v2 zero f11 mul t f3
+      if or gt flame.w .77 ge y f14 ::
+        return flame
     let flicker add .906 mul .091 sin add t float and seed 31
     let gold mul v3 one .586 .195 flicker; let slate v3 .259 .238 .331
     let base v3 .162 .128 .204; let steel v3 .471 .456 .586

@@ -41,6 +41,7 @@ Kiln 26
 Gate 27
 AlarmTime 28
 ForgeTime 29
+Cask 30
 Walk 0
 Talk 1
 Build 2
@@ -55,6 +56,8 @@ Learn 10
 Sit 11
 Sow 12
 Swim 19
+Douse 20
+Sweep 21
 )
 decls :
   fn storehouse i town ::
@@ -222,16 +225,53 @@ decls :
     disk g q bank col p row p 1 Wood r
     put s l p; put s ++ l 1 a; put s ++ l 2 seed; put s ++ l 3 width
     put s ++ l 6 h; put s ++ l 7 s.Tick; put s slot 0
+    let crown polar a ++ h 12
+    for j neg width ++ width 1 ::
+      let tile polar ++ a j ++ h 12
+      if eq material g tile Air ::
+        place g q bank tile or Thatch << and r 15 4
+    put s ++ l 12 0; put s ++ l 14 0; put s ++ l 15 crown
     let count ++ house 4; put s count ++ s.count 1
     let timber ++ house 3; put s timber -- s.timber 3; put s Huts ++ s.Huts 1; return +
-  fn upkeep v s:m g:r house ::
+  fn clearable b k ::
+    return ne and :2 bits k :5 bits Air Ash Smoke Steam 0
+  fn mend v s:m g:m q:m bank p value ::
+    let k material g p
+    if or eq k Smoke eq k Steam ::
+      addCloud s p k
+    if clearable k ::
+      place g q bank p value
+    ret
+  fn upkeep v s:m g:m q:m bank house ::
     let count ++ house 4
     for i 0 Lots ::
       let l lodge house i
       if ne s.l 0 ::
-        let posts or eq material g get s ++ l 10 Wood eq material g get s ++ l 11 Wood
-        if or inv posts ne material g s.l Wood ::
+        let d storehouse house; let alarm ++ d Alarm
+        let p s.l; let crown get s ++ l 15
+        let left get s ++ l 10; let right get s ++ l 11
+        let posts or eq material g left Wood eq material g right Wood
+        let cinder select eq material g p Fire p select eq material g crown Fire crown select eq material g left Fire left select eq material g right Fire right 0
+        let damage ++ l 12; put s ++ l 14 cinder
+        if ne cinder 0 ::
+          put s alarm cinder
+          put s damage ++ s.damage 1
+        let broken or inv posts ne material g p Wood
+        let limit select gt get s ++ l 13 0 42 17
+        let gone or ge s.damage limit and broken and eq cinder 0 eq s.damage 0
+        if gone ::
           put s l 0; put s count -- s.count 1; put s Huts -- s.Huts 1
+          put s Ruins ++ s.Ruins 1; put s ++ d Trash p
+        if and inv gone and gt s.damage 0 eq cinder 0 ::
+          let stock ++ house 3
+          otherwise gt s.stock 0 ::
+            let log :3 cell Wood house
+            mend s g q bank p log; mend s g q bank left log; mend s g q bank right log
+            mend s g q bank crown Thatch
+            if eq material g p Wood ::
+              put s stock -- s.stock 1; put s damage 0; put s Saved ++ s.Saved 1
+          ::
+            put s damage ++ s.damage 1
     ret
 entry 'upkeep'
 name villageLife

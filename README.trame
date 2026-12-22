@@ -51,9 +51,10 @@ notes :
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
   'villageLife.trame assigns a lodge to each family. Builders raise and replace timber frames for up to 12 families per village. Families can take over vacant homes and other adults help when a builder is away. Patterns, roof profiles and dyes vary by household.'
+  'Timber and thatch can ignite. Adults interrupt work and rest to beat back flames and use rain barrels. Surviving roofs need replacement timber. Ash goes back into the soil.'
   'Woodcutters grow groves and fell trees for building timber. Builders cut terraces into hills and recover stone, soil and ore from the site.'
   'Children learn from nearby adults and enter the trades their village needs. Look for the straw hats of the farmers and colorful headbands of the hunters, anglers, builders, woodcutters and fire keepers.'
-  'Families talk by the fire at dusk and return to their own lodges at night. Food, apprenticeships, old age and changing households shape each generation.'
+  'Anglers cast from a dry bank. Families talk by the fire at dusk and return to their own lodges at night. Food, apprenticeships, old age and changing households shape each generation.'
   'depths.trame cuts 16 winding shafts with vaulted halls, paired passage loops and quartz ledges. Wisps and bats drift through the tunnels. Slimes and wyrms inhabit the chamber floors.'
   'Goblins settle the six largest halls. Miners dig real stone and ore. Masons, smiths and mushroom growers expand the settlement and feed new generations.'
   'On some nights a goblin leaves by a real passage to hunt or carry off an adult. Erase the stone beneath the stockade to help them escape. They can also get away with time.'
@@ -69,6 +70,7 @@ notes :
   'Case 8 counts living goblins, buildings, forges and mined blocks with weights of 1, 100, 10000 and 100000.'
   'Case 9 packs raids, captures, deliveries to a stockade, escapes and game kills in base 64, least significant first. Each count saturates at 63.'
   'Case 10 reports trees felled, timber cells collected and terrain excavated with weights of 1, 512 and 8388608. Counts saturate at 511, 16383 and 255.'
+  'Case 11 counts fires put out, ash swept, repairs and collapsed homes in base 256, with at most 127 collapses counted.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -79,8 +81,8 @@ entry main
 sources :20 main planet orbit crust matter weather flora villageLife woodcraft life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1100278; :4 6221105 1 720 2794443; :4 6221105 2 720 161142
-  :4 20261222 0 720 1332023; :4 20261222 1 720 2683852; :4 20261222 2 720 187726
-  :4 neg 123456789 0 720 1183273; :4 neg 123456789 1 720 2791770; :4 neg 123456789 2 720 128573
-  :4 6221105 3 720 334161; :4 6221105 4 960 2023
+  :4 6221105 0 720 1073891; :4 6221105 1 720 2768787; :4 6221105 2 720 135629
+  :4 20261222 0 720 1316854; :4 20261222 1 720 2667982; :4 20261222 2 720 171856
+  :4 neg 123456789 0 720 1165984; :4 neg 123456789 1 720 2774343; :4 neg 123456789 2 720 111264
+  :4 6221105 3 720 307151; :4 6221105 4 960 2047
 )

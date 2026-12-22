@@ -16,8 +16,9 @@ Ash 11
 Soil 12
 Ice 13
 Grass 14
+Thatch 15
 Hot bits Fire Lava
-Fuel bits Wood Leaves Grass
+Fuel bits Wood Leaves Grass Thatch
 C 4096
 S 8192
 Sea 3310

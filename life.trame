@@ -169,13 +169,21 @@ decls :
         place g q bank p Air; let slot ++ house select eq k Wood 3 2
         put s slot min 64 ++ s.slot select timber 3 1; occupy s id GatherWood 12; ret
     ret
+  fn landing i s:r home water ::
+    let dir select lt arc home water 0 neg 1 1
+    let range min 76 abs arc home water
+    for j 0 ++ range 1 ::
+      let a and ++ water ** dir j 32767
+      if ge elevation s a ++ Sea 2 ::
+        return a
+    return home
   fn pursue i s:m id house a marine:b r ::
     let fishAt get s ++ house 8
     let center select marine fishAt a; let target prey s center marine
     if eq target 0 ::
       return s.house
     let b get s ++ target 1
-    let range select marine 62 12; let gap abs arc b a
+    let range select marine 68 12; let gap abs arc b a
     if le gap range ::
       put s ++ id 3 select lt arc b a 0 neg 1 1
       occupy s id select marine Fish Hunt select marine 38 14
@@ -186,7 +194,7 @@ decls :
         put s slot min 64 ++ s.slot select marine 3 5
         let counter select marine Catch Hunts; put s counter ++ s.counter 1
       return a
-    return select marine fishAt b
+    return select marine landing s s.house fishAt b
   fn craft i s:r house inherited ::
     let counts 0
     for j 0 Roster ::
@@ -261,6 +269,11 @@ decls :
   fn decide i s:m g:m q:m bank id a r ::
     let house get s ++ id 6; let home s.house; let distance abs arc home a
     let bio dossier id; let role s.bio; let age get s ++ id 4; let stores ++ house 2
+    let d storehouse house
+    let danger ne get s ++ d Alarm 0
+    let dirty and ne get s ++ d Trash 0 or eq role Builders or eq role Woodcutters eq role Keepers
+    if and ne role Students or danger dirty ::
+      return :8 respond s g q bank house id a
     if sunset s home ::
       return fireside s g q bank id house a r
     if lt :3 daylight s home neg 16000 ::
@@ -274,7 +287,8 @@ decls :
     if and lt distance 21 eq and r 15 0 ::
       if meet s id house ::
         return a
-    let build or eq role Builders ge get s ++ house 10 5
+    let help get s ++ house 10
+    let build or eq role Builders or ge help 22 and eq role Keepers ge help 5
     if and build lt distance 19 ::
       if and lt get s ++ house 4 Lots ge get s ++ house 3 3 ::
         if :7 cottage s g q bank house r ::
@@ -289,15 +303,17 @@ decls :
       if le abs arc a fieldAt 9 ::
         reap s g q bank id house; return a
       return fieldAt
-    if and le distance 250 lt s.stores 18 ::
-      if or eq role Hunters and eq role Anglers ge get s ++ house 8 0 ::
-        return pursue s id house a eq role Anglers r
+    if le distance 250 ::
+      if and eq role Anglers and ge get s ++ house 8 0 lt s.stores 36 ::
+        return pursue s id house a + r
+      if and eq role Hunters lt s.stores 24 ::
+        return pursue s id house a - r
     if and eq role Farmers lt s.stores 54 ::
       let fieldAt get s ++ house 13
       if le abs arc a fieldAt 9 ::
         field s g q bank house; occupy s id Sow -- 18 >>> get s ++ bio 1 3; return a
       return fieldAt
-    let d storehouse house; let wood get s ++ house 3
+    let wood get s ++ house 3
     let need or and build lt wood 3 and eq role Woodcutters lt wood 38
     if and need ne get s ++ d TreeTarget 0 ::
       return :8 logging s g q bank house id a
@@ -481,12 +497,14 @@ decls :
     if eq k People ::
       if lifetime s id a r ::
         ret
-    if gt s.wait 0 ::
+    let town select eq k People get s ++ id 6 Villages
+    let danger and eq k People ne get s ++ storehouse town Alarm 0
+    if and gt s.wait 0 or inv danger eq s.task Douse ::
       put s wait -- s.wait 1; ret
-    put s task Walk
+    put s wait 0; put s task Walk
     let goal ++ id 13
     otherwise eq k People ::
-      if or eq and s.age 7 0 le abs arc s.goal a 2 ::
+      if or danger or eq and s.age 7 0 le abs arc s.goal a 2 ::
         put s goal decide s g q bank id a r; practice s id
     ::
       let chance select eq s.Season 0 255 select eq s.Season 3 2047 511
@@ -504,9 +522,10 @@ decls :
         if and gt get s ++ id 9 0 eq and >>> s.Tick 3 7 and j 7 ::
           redistribute s id; field s g q bank id
         if gt get s ++ id 4 0 ::
-          upkeep s g id
+          upkeep s g q bank id
     let town village and s.Tick 15
     if gt get s ++ town 9 0 ::
+      surveyPlot s g q bank town
       splitLogs s g q bank town
       if eq and s.Tick 112 0 ::
         commons s g q bank town

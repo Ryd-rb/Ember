@@ -19,6 +19,9 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 11 ::
+      let fire ++ min 255 s.Smothered ** 256 min s.Cleaned 255
+      return ++ fire ++ ** 65536 min 255 s.Saved ** 16777216 min s.Ruins 127
     if eq mode 10 ::
       return add min 511 s.Felled add mul 512 min s.Lumber 16383 mul 8388608 min s.Excavated 255
     if eq mode 9 ::
@@ -70,7 +73,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 10 ::
+    if and ge mode 4 le mode 11 ::
       let delta sub observatory s mode s.Sample
       put s Sample add s.Sample delta; return delta
     return s.Active

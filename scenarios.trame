@@ -351,6 +351,34 @@ decls :
       return 554
     if or ne s.prison get s add top Jail eq s.prison 0 ::
       return 555
+    let hut :3 site top 4; let crest get s add hut 5
+    let x :4 blockAt s top 4; let watchman :3 goblin top 2
+    let task add watchman 7; let place add watchman 9
+    let oldX s.place; let priorSpot get s add watchman 12
+    if ne material g crest Thatch ::
+      return 684
+    write g crest Fire; watchHall s g top; watchHall s g top
+    if ne get s add top Embers crest ::
+      return 685
+    put s place 0; put s add watchman 12 :5 paving s top 0 6
+    labor s g q 0 top watchman 2
+    if ne s.task Walk ::
+      return 686
+    put s place x; put s add watchman 12 :5 paving s top x 6
+    labor s g q 0 top watchman 2
+    if or ne s.task Douse ne material g crest Smoke ::
+      return 687
+    write g crest Ash; watchHall s g top; watchHall s g top; labor s g q 0 top watchman 2
+    if or ne s.task Sweep ne material g crest Air ::
+      return 688
+    write g crest Thatch; put s add hut 6 0
+    put s place oldX; put s add watchman 12 priorSpot; put s add watchman 8 0
+    let scan :5 paving s top sub rem >>> s.Tick 3 188 94 5
+    let prev read g scan; write g scan Fire; watchHall s g top
+    write g scan Ash; watchHall s g top
+    if ne get s add top SweepAt scan ::
+      return 689
+    write g scan prev; watchHall s g top
     put s stock 18; put s cap 4; spore s top; spore s top
     if or ne s.stock 22 ne s.cap 0 ::
       return 556
@@ -363,6 +391,12 @@ decls :
       return 558
     if or ne s.Castles 6 ne s.furnace 0 ::
       return 559
+    put s add hut 6 14; maintain s g top
+    if or ne s.hut 0 ne s.Castles 5 ::
+      return 698
+    put s bricks 4; put s j 9
+    if inv :7 raiseHall s g q bank s top 4 ::
+      return 699
     let miner :3 goblin top 0
     let root get s add top 12; put s add top 12 polar 0 2600
     let pos get s add miner 12; let center :5 paving s top 0 6
@@ -493,6 +527,9 @@ decls :
     set goal :8 decide s g q 0 friend a 3
     if ne goal 70 ::
       return 383
+    set goal :8 decide s g q 0 friend 300 3
+    if ne goal a ::
+      return 734
     set goal :7 pursue s friend house 69 - 3
     if eq s.deer 0 ::
       return 384
@@ -689,7 +726,7 @@ decls :
         return 495
     write g terrace Air
     let lost :3 lodge house 5; write g s.lost Air
-    upkeep s g house
+    upkeep s g q 0 house
     if or ne s.Huts 10 ne s.lost 0 ::
       return 496
     put s add Houses 8 1
@@ -715,6 +752,8 @@ decls :
     return 0
   fn school i s:m g:m q:m ::
     let town village 0
+    for j 0 256 ::
+      put s add Industry j 0
     for j 0 Roster ::
       put s :3 citizen town j 0
     for j 0 16 ::
@@ -934,6 +973,14 @@ decls :
     paint g q 0 :2 col empty :2 row empty 6 Air 0
     if :6 paddle s g sailor 400 h ::
       return 598
+    put s add Heights 0 sub Sea 7; put s add Heights 1 sub Sea 1
+    put s add Heights 2 add Sea 4
+    if ne :4 landing s 12 0 2 ::
+      return 731
+    put s add Heights 2 sub Sea 7
+    if ne :4 landing s 2 0 2 ::
+      return 732
+    put s add Heights 2 level
     let before s.Drowned
     let den s.Order; let deep :3 goblin den 0; let n add den Tenants
     let population s.n
@@ -1404,6 +1451,75 @@ decls :
       return 697
     redistribute s house
     return 0
+  fn salvageDrill i s:m g:m q:m ::
+    let house village 0; let d :2 storehouse house; let wood add house 3
+    let l Houses; let man animal 5; let a get s add l 1
+    let roof get s add l 15; let left get s add l 10
+    let alert add d Alarm; let ash add d Trash; let water add d Cask
+    let saved s.Saved; let up s.Huts; let out s.Smothered
+    if ne material g roof Thatch ::
+      return 668
+    write g roof :3 heat Thatch 0; write g add roof 1 Fire
+    put s wood 5; put s water 2; notice s roof Fire
+    if ne s.alert roof ::
+      return 669
+    notice s polar 0 2700 Fire; put s add house 14 left; notice s left Fire
+    if ne s.alert roof ::
+      return 670
+    upkeep s g q 0 house
+    if or ne get s add l 14 roof ne s.Huts up ::
+      return 671
+    let goal :8 decide s g q 0 man 0 1
+    if gt abs :3 arc goal a 3 ::
+      return 672
+    write g sub roof mul 2 S Rock
+    put s add man 12 polar a 3352; put s add man 1 a
+    set goal :8 decide s g q 0 man a 1
+    if or ne s.water 0 ne s.Smothered add out 2 ::
+      return 673
+    if or ne material g roof Smoke ne get s add man 7 Douse ::
+      return 674
+    upkeep s g q 0 house
+    if or ne s.Saved add saved 1 ne material g roof Thatch ::
+      return 675
+    let pile polar a 3353; let clean s.Cleaned
+    write g pile Ash; write g add pile 1 Ash; notice s pile Ash
+    if ne s.ash pile ::
+      return 676
+    set goal :8 decide s g q 0 man a 1
+    if or ne s.Cleaned add clean 2 ne material g pile Air ::
+      return 677
+    write g roof Fire; put s water 0; bucket s g q 0 d roof
+    if ne material g roof Smoke ::
+      return 678
+    put s wood 0; write g s.l Fire; upkeep s g q 0 house
+    write g s.l Air; upkeep s g q 0 house
+    if eq s.l 0 ::
+      return 679
+    put s wood 2; write g s.l Rock; upkeep s g q 0 house
+    if ne material g s.l Rock ::
+      return 680
+    let lost s.Ruins; write g s.l Fire
+    for j 0 20 ::
+      upkeep s g q 0 house
+    if or ne s.l 0 ne s.Ruins add lost 1 ::
+      return 681
+    let tick s.Tick
+    put s Tick 0; let r :4 hash 0 house s.Seed
+    let b and add s.house sub and r 511 256 32767
+    let z zone b; put s z 40; put s add z 2 3
+    let spark polar b add elevation s b 3
+    write g spark Fire; put s alert 0; surveyPlot s g q 0 house
+    if or ne s.alert spark ne s.water 1 ::
+      return 682
+    surveyPlot s g q 0 house
+    if ne s.alert spark ::
+      return 733
+    write g spark Ash; surveyPlot s g q 0 house; surveyPlot s g q 0 house
+    if ne s.ash spark ::
+      return 683
+    write g spark Air; surveyPlot s g q 0 house
+    put s Tick tick; return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -1451,6 +1567,9 @@ decls :
     if ne code 0 ::
       return code
     set code forestry s g q
+    if ne code 0 ::
+      return code
+    set code salvageDrill s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

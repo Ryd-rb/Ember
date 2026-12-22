@@ -301,6 +301,7 @@ decls :
                 if eq s.slot 0 ::
                   abandon s den slot
       if eq and s.Tick 7 i ::
+        watchHall s g den
         let hero get s ++ den Captain
         if ne hero 0 ::
           put s ++ hero 14 get s ++ hero 12

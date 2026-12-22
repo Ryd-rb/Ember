@@ -80,6 +80,22 @@ decls :
           place g q bank p crust; return +
       return -
     return -
+  fn notice v s:m p k ::
+    let h :2 radial p
+    if or lt h -- Sea 35 gt h 3890 ::
+      ret
+    let a bearing p; let sector >>> a 11
+    for j neg 1 2 ::
+      let town ++ Villages << and ++ sector j 15 4
+      let gap abs -- and ++ -- s.town a 16384 32767 16384
+      if and le gap 405 gt get s ++ town 9 0 ::
+        let d ++ Industry << -- town Villages 4
+        if eq k Fire ::
+          if ne get s ++ town 14 p ::
+            put s ++ d Alarm p
+        if eq k Ash ::
+          put s ++ d Trash p
+    ret
   fn plume b s:m g:m q:m bank p v down r ::
     let k kind v; let held and eq k Fire ne and v 128 0
     let life and >>> v 4 select eq k Fire 7 15
@@ -88,6 +104,8 @@ decls :
       if le life 1 ::
         otherwise eq k Fire ::
           let clinker and held eq and >>> r 10 15 0
+          if clinker ::
+            notice s p Ash
           place g q bank p cell select clinker Ash Smoke r
         ::
           addCloud s p k; place g q bank p Air
@@ -95,6 +113,8 @@ decls :
       write g p -- v 16
     schedule q bank block p
     if held ::
+      if eq and r 7 0 ::
+        notice s p Fire
       if eq and >>> r 7 31 0 ::
         let dest neighbor p down
         if and inside col dest row dest eq material g dest Air ::

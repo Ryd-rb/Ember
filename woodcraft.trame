@@ -85,6 +85,60 @@ decls :
       put s ++ id 7 GatherWood; put s ++ id 8 select eq get s ++ d Tools 0 34 18
       return a
     return s.town
+  fn extinguish b s:m g:m q:m bank p ::
+    if ne material g p Fire ::
+      return -
+    let r hash p s.Tick s.Seed
+    place g q bank p :3 cell Smoke r
+    put s Smothered ++ s.Smothered 1; return +
+  fn tidy b s:m g:m q:m bank p ::
+    if ne material g p Ash ::
+      return -
+    place g q bank p Air; let soil ++ :2 zone bearing p 6
+    put s soil ++ s.soil 1; put s Cleaned ++ s.Cleaned 1; return +
+  fn bucket v s:m g:m q:m bank d p ::
+    let cask ++ d Cask
+    for i 0 9 ::
+      let u select eq i 8 p :3 neighbor p i
+      if extinguish s g q bank u ::
+        if gt s.cask 0 ::
+          put s cask -- s.cask 1
+          let top :3 polar bearing u ++ radial u 2
+          otherwise eq material g top Air ::
+            place g q bank top :3 cell Steam u
+          ::
+            addCloud s u Steam
+    ret
+  fn surveyPlot v s:m g:m q:m bank town ::
+    let d storehouse town; let alarm ++ d Alarm; let ash ++ d Trash
+    if ne material g s.alarm Fire ::
+      put s alarm 0
+    if ne material g s.ash Ash ::
+      put s ash 0
+    let r hash s.Tick town s.Seed
+    let a and ++ s.town -- and r 511 256 32767
+    let h :3 elevation s a
+    let cask ++ d Cask; let z :2 zone a
+    if and lt s.cask 7 and gt s.z 25 gt get s ++ z 2 0 ::
+      put s z -- s.z 1; put s cask ++ s.cask 1
+    for j 0 18 ::
+      let p :3 polar a ++ -- h 2 j; let k material g p
+      if or eq k Ash eq k Fire ::
+        notice s p k
+    ret
+  fn respond i s:m g:m q:m bank town id a ::
+    let d storehouse town; let alert ++ d Alarm; let ash ++ d Trash
+    let urgent ne s.alert 0; let slot select urgent alert ash; let p s.slot
+    let b bearing p
+    if gt abs arc b a select urgent 13 6 ::
+      return b
+    otherwise urgent ::
+      bucket s g q bank d p; put s ++ id 7 Douse
+    ::
+      let done tidy s g q bank p; put s ++ id 7 Sweep
+      for i 0 8 ::
+        let next tidy s g q bank :3 neighbor p i
+    put s slot 0; put s ++ id 8 select urgent 8 15; return a
 entry 'splitLogs'
 name woodcraft
 )
