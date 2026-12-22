@@ -118,6 +118,7 @@ decls :
       put s ++ Order rank id; put s ++ id 6 rank
     ret
   fn descend v s:m ::
+    put s Following 0
     let id get s ++ Order s.CaveFocus
     put s Angle << get s ++ id 3 7; put s Altitude :2 whole get s ++ id 4
     put s Zoom 458752; put s CaveFocus and ++ s.CaveFocus 1 15; ret
@@ -138,7 +139,7 @@ decls :
     let dest between p target min speed n n
     for j 1 ++ min speed n 1 ::
       let k material g between p target j n
-      if ne and :2 bits k :5 bits Air Smoke Steam Ash 0 ::
+      if ne and :2 bits k :8 bits Air Smoke Steam Ash Wood Grass Leaves 0 ::
         set k Air
       if ne k Air ::
         return -

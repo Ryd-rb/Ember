@@ -365,7 +365,14 @@ decls :
       return vec4 mul fade mul level select leaf one .81 sub .94 mul dry .55
     return vec4 zero
   fn position f2 item ::
-    let a ++ 73728 << item 4; let age and -- get state 1 item 7
+    let a ++ 73728 << item 4; let species get state a; let phase item
+    if and eq species 15 ne get state ++ a 15 0 ::
+      set phase get state ++ get state ++ a 6 6
+    if eq species 1 ::
+      let den get state ++ 98310 << item 4
+      if ne den 0 ::
+        set phase get state ++ den 6
+    let age and -- get state 1 phase 7
     return mix unpack get state ++ a 14 unpack get state ++ a 12 div float age f8
   fn life f4 index item ::
     let a ++ 73728 << item 4
@@ -381,6 +388,10 @@ decls :
     let stride select eq job 0 swing zero
     let a round sub u.x mul .08 stride; let b floor u.y
     let ribbon select eq role 0 v3 .945 .504 .203 select eq role 1 v3 .159 .724 .821 select eq role 2 v3 .507 .698 .254 select eq role 3 v3 .954 .273 .144 select eq role 4 v3 .953 .771 .238 v3 .66 .424 .75
+    if and eq job 17 and eq b f4 le abs a f2 ::
+      return v3 .937 .539 .216
+    if and eq job 18 and eq b f5 le abs a f2 ::
+      return v3 .237 .875 .671
     if ge age 7200 ::
       set hair v3 .777 .721 .652
     if and eq job 11 le abs a f2 ::

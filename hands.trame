@@ -21,7 +21,22 @@ decls :
     put s Radius clamp add s.Radius d 1 28; ret
   fn choose v s:m d ::
     put s Choice and add s.Choice d 3; put s Confirm 0; ret
+  fn track v s:m ::
+    if eq s.Following neg 1 ::
+      for j 0 Chiefdoms ::
+        let den get s add Order j
+        if ne or get s add den Captain get s add den Hostage 0 ::
+          put s Following den
+    let den s.Following
+    if le den 0 ::
+      ret
+    let captain get s add den Captain
+    let actor select ne captain 0 captain get s add den Hostage
+    if eq actor 0 ::
+      put s Following 0; ret
+    put s Angle << get s add actor 1 7; put s Altitude :2 whole add get s add actor 2 7; ret
   fn visit v s:m t:m ::
+    put s Following 0
     for i 0 Towns ::
       let n and add s.Destination i 15; let homeID :2 village n
       if gt get s add homeID 9 0 ::
@@ -163,6 +178,11 @@ decls :
       visit s t
     if eq key 67 ::
       resetContacts s t; descend s
+    if eq key 70 ::
+      resetContacts s t
+      put s Following select eq s.Following 0 neg 1 0
+      put s Zoom max s.Zoom 458752
+      track s
     if eq key 88 ::
       change s 1
     if eq key 89 ::
@@ -298,6 +318,11 @@ decls :
     put s Visiting select leftTrigger 1 0
     let dt clamp input.2 0 50000; hold s dt select leftTrigger and pad inv LB pad; let keys s.Keys
     drift s dt stick keys 1 4 input.5 stick keys 32 16 input.6 input.7 stick keys 8 2 input.8
+    if ne s.Following 0 ::
+      otherwise or ne keys 0 gt max abs input.5 max abs input.6 abs input.7 8689 ::
+        put s Following 0
+      ::
+        track s
     project s v w h; trigger s t v g q input.10; put s Hint max 0 sub s.Hint dt; ret
   fn nextTick i tick ::
     return select eq tick 2147450879 131070 add tick 1

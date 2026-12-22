@@ -105,6 +105,8 @@ Trades 90
 Elders 91
 Swimmers 92
 Drowned 93
+Delivered 94
+Following 95
 Order 96
 Day 8640
 Year 69120
@@ -184,6 +186,7 @@ decls :
     let u ratio sub x dead sub 32767 dead; let out times u add 19661 times 45875 u
     return select lt v 0 neg out out
   fn home v s:m ::
+    put s Following 0
     put s Angle s.FocusAngle; put s Zoom One; put s Altitude whole max Sea s.FocusHeight; ret
   fn dolly v s:m by ::
     let x clamp by neg 32768 32768; let factor add add One x times times x x add 32768 div x 6

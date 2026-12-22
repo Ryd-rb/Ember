@@ -19,6 +19,10 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 9 ::
+      let captures add min s.Taken 63 mul 64 min s.Delivered 63
+      let rescues add min s.Rescued 63 mul 64 min s.GameKills 63
+      return add min s.RaidCount 63 add mul 64 captures mul 262144 rescues
     if eq mode 8 ::
       let total 0
       for i 0 Chiefdoms ::
@@ -64,7 +68,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 8 ::
+    if and ge mode 4 le mode 9 ::
       let delta sub observatory s mode s.Sample
       put s Sample add s.Sample delta; return delta
     return s.Active

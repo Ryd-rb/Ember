@@ -959,6 +959,219 @@ decls :
       return 601
     paint g q 0 :2 col pos :2 row pos 12 Air 0
     put s home 0; return 0
+  fn expedition i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    let den s.Order; let home village 0
+    for i 0 16 ::
+      put s add home i 0
+      put s :3 goblin den i 0
+    for i 64 160 ::
+      put s add den i 0
+    for i 0 Roster ::
+      put s animal i 0
+    for i Land Birds ::
+      put s animal i 0
+    put s den 112; put s add den 1 0; put s add den 2 3359
+    put s add den 3 0; put s add den 4 2850; put s add den 5 home
+    put s add den 8 0; put s add den 12 polar 0 2850
+    let atCastle polar 0 2825; let exit polar 0 3359
+    for i 0 add Passes 1 ::
+      put s add add den Trail i :5 between atCastle exit i Passes
+    stroke g q 0 C 1271 C 737 8 Air 0
+    stroke g q 0 sub C 100 1270 add C 100 1270 10 Air 0
+    stroke g q 0 sub C 100 740 add C 100 740 14 Air 0
+    for i neg 220 221 ::
+      put s add Heights and i 32767 3350
+    put s home 80; put s add home 1 3350
+    let leader add den Captain; let jail add den Jail; let captive add den Hostage
+    keyboard s t g q 70 +
+    if ne s.Following neg 1 ::
+      return 644
+    put s Hidden 0; compose s t v d m
+    put e 4 0; put e 5 0; put e 9 0
+    interact s t v g q e
+    put e 5 16384; interact s t v g q e; put e 5 0
+    if ne s.Following 0 ::
+      return 645
+    keyboard s t g q 70 +
+    let delay add den NextRaid; let crew add den Tenants
+    if :3 launch s den ::
+      return 611
+    for j 0 5 ::
+      denizen s den j -
+    let id :3 enlist s den
+    put s Solar 0; campaign s den
+    put s Solar 16384; campaign s den
+    if ne s.leader 0 ::
+      return 612
+    let prison :3 site den 2
+    put s add den Rubble 14
+    if inv :7 raiseHall s g q 0 den 2 ::
+      return 613
+    campaign s den
+    if or ne s.leader 0 ne s.delay 160 ::
+      return 614
+    put s add home 9 6
+    if ne :5 raidTarget s den 0 + 0 ::
+      return 649
+    for j 0 6 ::
+      spawn s animal j People add 80 j 3353 home select eq j 0 110 670 add 100 j
+    let young animal 0; let parent animal 1
+    put s delay 0; let raids s.RaidCount; let held s.Taken; let released s.Rescued
+    campaign s den
+    if or ne s.leader id ne s.RaidCount add raids 1 ::
+      return 615
+    if ne get s add den Mark parent ::
+      return 616
+    track s
+    if or ne s.Following den ne s.Angle << get s add id 1 7 ::
+      return 646
+    let original s.Tick; put s Tick 8; realms s g q 0; put s Tick original
+    let phase add id 15; let prev get s add id 12
+    for j 0 560 ::
+      if ne s.leader 0 ::
+        put s add id 14 prev; patrol s g den
+        let now get s add id 12
+        if gt :3 distanceTo now prev 8 ::
+          return 617
+        set prev now
+    if or ne s.leader 0 ne s.captive parent ::
+      return 618
+    track s
+    if ne s.Angle << get s add parent 1 7 ::
+      return 647
+    let bio :2 dossier parent
+    if or ne get s add bio 6 den ne s.Taken add held 1 ::
+      return 619
+    if or gt :3 distanceTo get s add parent 12 s.jail 12 ne get s add :2 dossier young 6 0 ::
+      return 620
+    let locked get s add parent 12
+    behave s g q 0 parent 3
+    if ne get s add parent 12 locked ::
+      return 621
+    patrol s g den; write g s.prison Air
+    for i 0 330 ::
+      if ne s.captive 0 ::
+        patrol s g den
+    if or ne s.Rescued add released 1 ne get s add bio 6 0 ::
+      return 622
+    track s
+    if ne s.Following 0 ::
+      return 648
+    if lt get s add parent 2 3348 ::
+      return 623
+    let hare animal Land; spawn s hare Hare 64 3353 0 500 21
+    let food get s add den Provisions; let before s.GameKills
+    write g s.prison get s add prison 3
+    if inv :3 launch s den ::
+      return 624
+    for i 0 560 ::
+      if ne s.leader 0 ::
+        put s add id 14 get s add id 12; patrol s g den
+    if or ne s.hare 0 ne s.GameKills add before 1 ::
+      return 625
+    if or ne s.leader 0 ne get s add den Provisions add food 7 ::
+      return 626
+    let victim animal 2
+    if inv :3 launch s den ::
+      return 627
+    put s add id 12 atCastle; put s phase Climbing
+    enterPass s den id +
+    write g sub atCastle S Water
+    let lost s.Lost
+    travel s g den id
+    if or ne s.phase Descending ne s.Lost add lost 1 ::
+      return 628
+    travel s g den id; write g sub atCastle S Air
+    if ne s.leader 0 ::
+      return 629
+    put s add id 12 add atCastle 7; enterPass s den id +
+    if ne :6 passage s g den id + 0 ::
+      return 630
+    put s add id 12 atCastle
+    put s leader id; put s phase Mustering
+    write g atCastle Rock; travel s g den id; write g atCastle Air
+    if ne s.leader 0 ::
+      return 631
+    put s add id 12 exit; put s add id 1 0; put s add id 2 3359
+    put s leader id; put s phase Prowling
+    put s add den Mark victim; put s add den Party People; put s add den SearchTime 1
+    travel s g den id
+    if ne s.phase Returning ::
+      return 632
+    put s add Heights 4 sub Sea 8
+    if :6 road s g den id 10 ::
+      return 633
+    put s add Heights 4 3500
+    if :6 road s g den id 10 ::
+      return 634
+    put s add Heights 4 3350
+    put s add id 1 16; put s add id 2 3355; put s add id 12 polar 16 3355
+    if inv :6 road s g den id 0 ::
+      return 653
+    if ne get s add id 2 3359 ::
+      return 654
+    put s add id 1 0; put s add id 12 exit
+    let step polar 4 3359; write g step Water
+    put s phase Prowling; put s add den SearchTime 40; travel s g den id
+    if ne s.phase Returning ::
+      return 635
+    write g step Rock
+    if :6 road s g den id 10 ::
+      return 636
+    write g step Air; tether s den id victim
+    put s add den Chase 58; write g exit Rock
+    turnBack s g den id
+    if ne s.captive victim ::
+      return 650
+    turnBack s g den id
+    if ne s.captive 0 ::
+      return 637
+    turnBack s g den id
+    write g exit Air
+    put s add id 1 12; put s add id 12 polar 12 3359
+    let obstruction polar 8 3359
+    write g obstruction Rock; turnBack s g den id; write g obstruction Air
+    tether s den id victim; abandon s den id
+    if ne s.captive 0 ::
+      return 638
+    put s leader id; tether s den id victim; put s phase Descending
+    enterPass s den id -
+    abandon s den id
+    if ne get s add den Evacuation 2 ::
+      return 639
+    free s den victim
+    put s leader id; tether s den id victim; put s phase Escort
+    put s add id 9 0; put s add id 12 atCastle; put s add den Chase 59
+    let wall :5 paving s den neg 2 5
+    write g wall Rock; travel s g den id; write g wall Air
+    if ne s.leader 0 ::
+      return 667
+    if ne get s add den Evacuation 1 ::
+      return 641
+    free s den victim
+    put s add id 12 exit; put s add id 1 0; put s add id 2 3359
+    put s leader id; put s phase Climbing
+    let deepBreath add :2 dossier id 14
+    let onDuty get s add id 4; let dutyTime s.Tick; put s Tick 4
+    realms s g q 0; put s Tick dutyTime
+    if or ne get s add id 4 add onDuty 1 ne s.leader id ::
+      return 651
+    write g exit Water; write g sub exit S Ice
+    let saved s.Tick; put s Tick 4
+    realms s g q 0
+    if eq s.id 0 ::
+      return 642
+    put s add id 12 exit; put s add id 2 3359; put s add id 1 0; put s deepBreath 95
+    realms s g q 0; put s Tick saved
+    if ne s.leader 0 ::
+      return 643
+    write g sub exit S Air; denizen s den 4 -
+    put s leader id; put s phase Mustering; put s add id 12 exit
+    write g exit Fire
+    let tick s.Tick; put s Tick 4; realms s g q 0; put s Tick tick
+    if or ne s.id 0 ne s.leader 0 ::
+      return 640
+    write g exit Air; put s Solar 0; home s; project s v e.0 e.1; return 0
   fn cycleTests i s:m g:m q:m ::
     let z zone 0; put s z 0; put s add z 5 3; put s Solar 0; put s Calendar 0
     put s Heights sub Sea 20
@@ -1061,7 +1274,10 @@ decls :
     press s t v g q 6 800 430 0; drag s t v g q 6 801 431
     release s t 6
     let h s.Planted
+    let base index C 752; write g base Rock; write g sub base S Air
     sow s g q C 746 3
+    if or ne s.Planted add h 1 ne material g sub base S Wood ::
+      return 652
     sow s g q C 786 3
     let wet index C 901; write g wet Water; sow s g q C 901 2
     let p index C 900; write g p Wood; sow s g q C 900 3
@@ -1130,6 +1346,9 @@ decls :
     if ne code 0 ::
       return code
     set code swimming s g q
+    if ne code 0 ::
+      return code
+    set code expedition s t v g q e d m
     if ne code 0 ::
       return code
     set code cycleTests s g q

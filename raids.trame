@@ -1,0 +1,311 @@
+!k2 uses goblin:2 paving:4 site:2 blockAt:3 walkTunnel:5 distanceTo:2 between:4
+  material:2 read:2 polar:2 elevation:2 bearing:1 radial:1 arc:2
+  citizen:2 dossier:1 hash:3 clamp:3
+(
+const (
+Party 144
+SearchTime 145
+Mark 146
+Spoils 147
+Sent 148
+Evacuation 149
+Chase 150
+Mustering 1
+Climbing 2
+Prowling 3
+Returning 4
+Descending 5
+Escort 6
+Captive 17
+Fleeing 18
+)
+decls :
+  fn spanOn i s:r den n ::
+    let p ++ ++ den Trail n
+    return max 1 distanceTo s.p get s ++ p 1
+  fn enterPass v s:m den id up:b ::
+    let n select up 0 -- Passes 1
+    put s ++ id 9 n; put s ++ id 13 select up 0 spanOn s den n; ret
+  fn passage i s:m g:r den id up:b ::
+    let segment ++ id 9; let progress ++ id 13
+    let n s.segment; let p ++ ++ den Trail n
+    let length spanOn s den n
+    let step select up 4 neg 4
+    let aim clamp ++ s.progress step 0 length
+    let point between s.p get s ++ p 1 aim length
+    if inv walkTunnel s g id point 5 ::
+      return neg 1
+    if ne get s ++ id 12 point ::
+      return 0
+    put s progress aim
+    if eq aim select up length 0 ::
+      if eq n select up -- Passes 1 0 ::
+        return 1
+      put s segment ++ n select up 1 neg 1
+      put s progress select up 0 spanOn s den s.segment
+    return 0
+  fn road b s:m g:r den id to ::
+    let a get s ++ id 1; let delta arc to a
+    let b and ++ a clamp delta neg 4 4 32767
+    let h elevation s b; let entry get s ++ den 1
+    if lt h -- Sea 2 ::
+      return -
+    let approach max 0 -- abs arc b entry 12
+    let next max ++ h 3 -- get s ++ den 2 approach
+    let high get s ++ id 2
+    if gt abs -- next high 7 ::
+      return -
+    let p polar b next; let k material g p
+    if or eq k Water ne and Hot :2 bits k 0 ::
+      return -
+    let pass or eq k Air ne and :2 bits k :7 bits Smoke Ash Steam Grass Wood Leaves 0
+    if inv pass ::
+      return -
+    put s ++ id 3 select lt delta 0 neg 1 1
+    put s ++ id 12 p; put s ++ id 1 b; put s ++ id 2 next
+    let gait ++ id 11; put s gait and ++ s.gait 1 31
+    return +
+  fn raidTarget i s:r den a kidnap:b ::
+    let town get s ++ den 5
+    if and kidnap gt get s ++ town 9 3 ::
+      let gap 423; let target 0
+      for j 0 Roster ::
+        let person citizen town j
+        if and eq s.person People ge get s ++ person 4 Adult ::
+          let d abs arc a get s ++ person 1
+          if and lt d gap eq get s ++ dossier person 6 0 ::
+            set gap d; set target person
+      if ne target 0 ::
+        return target
+    return :4 prey s a -
+  fn enlist i s:r den ::
+    let pick 0
+    for j 0 16 ::
+      let id goblin den j
+      if and eq s.id Goblin and ge get s ++ id 4 220 ne get s ++ id 7 Swim ::
+        set pick id
+    return pick
+  fn launch b s:m den ::
+    let entry get s ++ den 1; let hero enlist s den
+    let raids ++ den Sent; let seed get s ++ den 8
+    let kidnap eq and ++ seed s.raids 1 0
+    let target raidTarget s den entry kidnap
+    if or eq hero 0 eq target 0 ::
+      return -
+    put s ++ den Captain hero; put s ++ den Mark target
+    put s ++ den Party s.target; put s ++ den SearchTime 216
+    put s ++ den Spoils 0; put s ++ den Evacuation 0; put s ++ den Chase 0
+    put s ++ hero 7 Walk; put s ++ hero 8 0; put s ++ hero 15 Mustering
+    put s raids ++ s.raids 1; put s RaidCount ++ s.RaidCount 1; return +
+  fn campaign v s:m den ::
+    let delay ++ den NextRaid
+    if gt s.delay 0 ::
+      put s delay -- s.delay 1; ret
+    let entry get s ++ den 1
+    if or le get s ++ den 2 Sea gt :3 daylight s entry neg 14000 ::
+      ret
+    if or eq get s ++ den Jail 0 lt get s ++ den Tenants 5 ::
+      ret
+    let ready launch s den
+    let rest ++ 1490 and hash den s.Tick s.Seed 2047
+    put s delay select ready rest 160; ret
+  fn tether v s:m den id person ::
+    let bio dossier person
+    put s ++ bio 6 den; put s ++ den Hostage person
+    put s ++ person 7 Captive; put s ++ person 8 0
+    put s ++ person 15 0; put s Taken ++ s.Taken 1
+    put s ++ id 15 Returning; ret
+  fn follow v s:m id person ::
+    let p get s ++ id 14; let last get s ++ person 12
+    put s ++ person 14 last; put s ++ person 12 p
+    put s ++ person 1 bearing p; put s ++ person 2 radial p
+    put s ++ person 3 get s ++ id 3; put s ++ person 11 get s ++ id 11; ret
+  fn free v s:m den person ::
+    let bio dossier person; let house get s ++ person 6
+    put s ++ bio 6 0; put s ++ person 7 Walk; put s ++ person 8 0; put s ++ person 9 0
+    put s ++ person 13 s.house; put s ++ person 15 0
+    put s ++ den Hostage 0; put s ++ den Evacuation 0
+    put s Rescued ++ s.Rescued 1; ret
+  fn dismiss v s:m den id ::
+    put s ++ id 15 0; put s ++ id 7 Walk; put s ++ id 8 0
+    put s ++ id 9 select eq get s ++ den Hostage 0 0 blockAt s den 2
+    put s ++ den Captain 0
+    let stores ++ den Provisions
+    put s stores min 64 ++ s.stores get s ++ den Spoils
+    put s ++ den Spoils 0; ret
+  fn abandon v s:m den id ::
+    let person get s ++ den Hostage; let state get s ++ id 15
+    put s ++ den Captain 0; put s ++ den Spoils 0
+    if ne person 0 ::
+      otherwise eq state Returning ::
+        free s den person
+      ::
+        put s ++ den Term 0; put s ++ den Evacuation 1
+        if eq state Descending ::
+          put s ++ person 9 get s ++ id 9; put s ++ person 13 get s ++ id 13
+          put s ++ den Evacuation 2
+    ret
+  fn take v s:m den id target ::
+    otherwise eq s.target People ::
+      tether s den id target
+    ::
+      perish s target; put s GameKills ++ s.GameKills 1; put s ++ den Spoils 7
+      put s ++ id 15 Returning
+    ret
+  fn stalk v s:m g:r den id ::
+    let mark ++ den Mark; let target s.mark; let a get s ++ id 1
+    let time ++ den SearchTime; put s time -- s.time 1
+    let quarry get s ++ den Party
+    let missing or ne s.target quarry le s.time 0
+    if eq quarry People ::
+      let away or ne get s ++ dossier target 6 0 lt get s ++ target 4 Adult
+      let house get s ++ target 6
+      set missing or missing or away le get s ++ house 9 3
+    if missing ::
+      put s ++ id 15 Returning; ret
+    let b get s ++ target 1
+    if le distanceTo get s ++ id 12 get s ++ target 12 9 ::
+      take s den id target; ret
+    if inv road s g den id b ::
+      put s ++ id 15 Returning
+    ret
+  fn turnBack v s:m g:r den id ::
+    let mouth get s ++ den 1; let top get s ++ ++ den Trail Passes
+    let pos get s ++ id 12; let wait ++ den Chase
+    otherwise le distanceTo pos top 5 ::
+      if walkTunnel s g id top 5 ::
+        enterPass s den id -; put s ++ id 15 Descending; put s wait 0; ret
+    ::
+      if road s g den id mouth ::
+        put s wait 0; ret
+    put s wait min 60 ++ s.wait 1
+    if eq s.wait 60 ::
+      let person get s ++ den Hostage
+      if ne person 0 ::
+        free s den person
+      put s ++ den Spoils 0
+    ret
+  fn corridor b s:m g:r den id goal ::
+    let step ++ id 9
+    let x ++ s.step clamp -- goal s.step neg 2 2
+    let target select eq x 0 get s ++ den Trail paving s den x 5
+    if inv walkTunnel s g id target 4 ::
+      return -
+    put s step select eq get s ++ id 12 target x s.step
+    return +
+  fn secure v s:m g:r den id ::
+    let person get s ++ den Hostage; let end blockAt s den 2
+    let wait ++ den Chase
+    let ok corridor s g den id end
+    put s wait select ok 0 ++ s.wait 1
+    put s ++ person 9 get s ++ id 9
+    if ge s.wait 60 ::
+      abandon s den id; put s ++ id 15 0; ret
+    if ne get s ++ id 9 end ::
+      ret
+    put s ++ den Term ++ 380 and get s ++ id 10 255
+    put s ++ den Evacuation 0; put s Delivered ++ s.Delivered 1
+    put s ++ person 7 Captive; dismiss s den id; ret
+  fn travel v s:m g:r den id ::
+    let phase ++ id 15; let p get s ++ id 12
+    if eq s.phase Mustering ::
+      let first get s ++ den Trail
+      let ok corridor s g den id 0
+      if inv ok ::
+        dismiss s den id; ret
+      if eq get s ++ id 12 first ::
+        enterPass s den id +; put s phase Climbing
+      ret
+    if eq s.phase Climbing ::
+      let status passage s g den id +
+      if lt status 0 ::
+        put s phase Descending; put s Lost ++ s.Lost 1
+      if gt status 0 ::
+        put s ++ id 1 get s ++ den 1; put s phase Prowling
+      ret
+    if eq s.phase Prowling ::
+      stalk s g den id; ret
+    if eq s.phase Returning ::
+      turnBack s g den id; ret
+    if eq s.phase Descending ::
+      let status passage s g den id -
+      if gt status 0 ::
+        otherwise ne get s ++ den Hostage 0 ::
+          put s phase Escort
+        ::
+          dismiss s den id
+      ret
+    secure s g den id; ret
+  fn held v s:m g:r den person ::
+    let state ++ den Evacuation; let left ++ den Term; let p get s ++ person 12
+    put s ++ person 14 p
+    if eq s.state 0 ::
+      let prison site den 2
+      let barred and ne s.prison 0 eq read g s.prison get s ++ prison 3
+      if and barred gt s.left 0 ::
+        put s left -- s.left 1
+        let d select eq and s.left 32 0 neg 2 2
+        let step walkTunnel s g person paving s den ++ blockAt s den 2 d 5 1
+        ret
+      put s state 1
+    put s ++ person 7 Fleeing
+    if eq s.state 1 ::
+      let first get s ++ den Trail
+      let step corridor s g den person 0
+      if eq get s ++ person 12 first ::
+        enterPass s den person +; put s state 2
+      ret
+    if eq s.state 2 ::
+      let status passage s g den person +
+      if gt status 0 ::
+        put s state 3; put s ++ person 1 get s ++ den 1
+      ret
+    let home get s ++ person 6; let a get s ++ person 1; let entry get s ++ den 1
+    let moving road s g den person s.home
+    if or gt abs arc a entry 22 inv moving ::
+      free s den person
+    ret
+  fn patrol v s:m g:r den ::
+    let hero get s ++ den Captain; let person get s ++ den Hostage
+    if ne hero 0 ::
+      travel s g den hero
+      let captive get s ++ den Hostage
+      if ne captive 0 ::
+        follow s hero captive
+      ret
+    if ne person 0 ::
+      held s g den person; ret
+    campaign s den; ret
+  fn realms v s:m g:m q:m bank ::
+    for i 0 Chiefdoms ::
+      let den get s ++ Order i
+      if eq and s.Tick 255 0 ::
+        clockHall s g den
+      for b 0 2 ::
+        let j ++ and s.Tick 7 << b 3; let slot goblin den j
+        if eq s.slot Goblin ::
+          let pos get s ++ slot 12
+          let age ++ slot 4; put s age ++ s.age 1
+          otherwise ne and Hot :2 bits material g pos 0 ::
+            if eq get s ++ den Captain slot ::
+              abandon s den slot
+            perish s slot
+          ::
+            otherwise eq get s ++ slot 15 0 ::
+              put s ++ slot 14 pos
+              if inv :4 swim s g slot ::
+                labor s g q bank den slot j
+            ::
+              if eq material g pos Water ::
+                let afloat :4 swim s g slot
+                if eq s.slot 0 ::
+                  abandon s den slot
+      if eq and s.Tick 7 i ::
+        let hero get s ++ den Captain
+        if ne hero 0 ::
+          put s ++ hero 14 get s ++ hero 12
+        patrol s g den
+    ret
+entry 'realms'
+name raids
+)

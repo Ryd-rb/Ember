@@ -143,6 +143,8 @@ decls :
     segment s d 566 77 581 57 51 hex '98dbfa' 255; segment s d 581 57 592 75 54 hex b9a5ff 255
     segment s d 566 77 578 91 56 hex '81a0ea' 255; segment s d 592 75 578 91 58 hex d7abff 255
     segment s d 581 57 578 91 45 White 255
+    if ne s.Following 0 ::
+      dot s d 605 51 7 select lt s.Following 0 Soft Accent
     let speed sub w 180; let slow yes s Slow; panel s d speed 74 100 62 31
     label s d m select slow SlowLabel FastLabel speed 73 select slow Accent White 255
     if yes s Hint ::

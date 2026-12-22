@@ -480,6 +480,8 @@ decls :
     let k s.id
     if eq k 0 ::
       ret
+    if and eq k People ne get s ++ dossier id 6 0 ::
+      ret
     let age ++ id 4; let wait ++ id 8; let task ++ id 7; let a get s ++ id 1
     put s ++ id 14 get s ++ id 12
     put s age ++ s.age 1
