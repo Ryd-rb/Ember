@@ -36,22 +36,23 @@ decls :
   fn paving i s:r den across lift ::
     let root get s ++ den 12
     return offsetAt root across -- lift >>> s.den 2
-  fn denizen v s:m den j young:b ::
+  fn denizen v s:m g:r den j young:b ::
     let seed hash den j ++ s.Seed s.Tick; let slot goblin den j
     let pos paving s den -- and seed 31 16 6
     spawn s slot Goblin bearing pos radial pos den select young 0 400 seed
     put s ++ slot 12 pos; put s ++ slot 13 pos; put s ++ slot 14 pos
+    arrive s g slot; put s ++ slot 1 bearing get s ++ slot 12
     put s ++ slot 9 -- and seed 31 16
     let n ++ den Tenants; put s n ++ s.n 1; ret
-  fn claim v s:m den ::
+  fn claim v s:m g:r den ::
     put s ++ den Provisions 12; put s ++ den Rubble 6; put s ++ den Ore 2
     put s ++ den NextRaid ++ 380 and get s ++ den 8 511
     for j 0 5 ::
-      denizen s den j -
+      denizen s g den j -
     ret
-  fn colonize v s:m ::
+  fn colonize v s:m g:r ::
     for i 0 Chiefdoms ::
-      claim s get s ++ Order i
+      claim s g get s ++ Order i
     ret
   fn blockAt i s:r den j ::
     let side select eq and j 1 0 neg 1 1
@@ -71,7 +72,7 @@ decls :
     let lot site den j; let seed hash den j s.Seed
     let pos paving s den blockAt s den j 1
     let k material g pos
-    if or ne s.lot 0 and ne k Air ne k Rock ::
+    if or ne s.lot 0 and ne k Air and ne k Wood ne k Rock ::
       return -
     let foundation or Rock << select eq j 3 Iron Slate 4
     place g q bank pos foundation
@@ -81,6 +82,10 @@ decls :
       let crest paving s den blockAt s den j 8
       put s ++ lot 5 crest; put s ++ lot 6 0
       if eq material g crest Air ::
+        for h 2 8 ::
+          let stake paving s den blockAt s den j h
+          if eq material g stake Air ::
+            place g q bank stake :3 cell Wood ++ seed h
         place g q bank crest Thatch
     let works ++ den Works; put s works or s.works bits j
     put s rock -- s.rock price
@@ -131,7 +136,7 @@ decls :
       if lt s.rock 13 ::
         ret
       put s rock -- s.rock 5; put s steel ++ s.steel 1
-    let coal paving s den blockAt s den 0 2
+    let coal paving s den blockAt s den 0 7
     if eq material g coal Air ::
       place g q bank coal :3 heat Rock s.Tick
     put s ++ forge 4 s.Tick; ret
@@ -140,16 +145,35 @@ decls :
     if and eq s.cap 4 lt s.stock 61 ::
       put s stock ++ s.stock 4; put s cap 0
     ret
-  fn along b s:m g:r id goal ::
-    let den get s ++ id 6; let step ++ id 9
-    let x ++ s.step select lt s.step goal 1 select gt s.step goal neg 1 0
-    let target paving s den x 6
-    if walkTunnel s g id target 2 ::
-      put s step x; return +
-    let higher paving s den x 9
-    if walkTunnel s g id higher 3 ::
-      put s step x; return +
+  fn clamber b s:m g:r id foot ::
+    let p get s ++ id 12; let high ++ :2 nadir p 4
+    let n distanceTo p foot
+    if gt n 4 ::
+      return -
+    for j 1 ++ n 1 ::
+      let at :5 between p foot j n
+      let over :3 neighbor at high
+      let k material g over
+      if or :2 hard k or eq k Water ne and Hot :2 bits k 0 ::
+        return -
+    if ne and :2 bits material g foot :8 bits Air Smoke Steam Ash Wood Grass Leaves 0 ::
+      put s ++ id 12 foot; put s ++ id 1 bearing foot; put s ++ id 2 radial foot
+      put s ++ id 11 and ++ get s ++ id 11 1 31
+      put s Roaming ++ s.Roaming 1; return +
     return -
+  fn hallStep b s:m g:r id x ::
+    let den get s ++ id 6
+    let p paving s den x 3; let target :5 foothold g p 3 4
+    if or eq target 0 gt distanceTo target get s ++ id 12 4 ::
+      return -
+    if inv walkTunnel s g id target 4 ::
+      if inv clamber s g id target ::
+        return -
+    put s ++ id 9 x; return +
+  fn along b s:m g:r id goal ::
+    let step ++ id 9
+    let x ++ s.step select lt s.step goal 1 select gt s.step goal neg 1 0
+    return hallStep s g id x
   fn watchHall v s:m g:r den ::
     let alarm ++ den Embers; let ash ++ den SweepAt
     if ne material g s.alarm Fire ::
@@ -200,8 +224,8 @@ decls :
     let workshop select eq role 2 0 select eq role 3 1 min next 7
     let x select eq role 0 pit blockAt s den workshop
     let corner ++ x -- and >>> seed 6 7 3
-    put s dest paving s den corner 6; put s ++ id 7 Walk
-    if lt distanceTo pos s.dest 3 ::
+    put s dest paving s den corner 2; put s ++ id 7 Walk
+    if and le abs -- get s ++ id 9 corner 2 le distanceTo pos s.dest 5 ::
       if eq role 0 ::
         quarry s g q bank den
       if and eq role 1 lt next 8 ::
@@ -228,7 +252,7 @@ decls :
         let slot goblin den j
         if eq s.slot 0 ::
           set free j
-      denizen s den free +; put s stock -- s.stock 4; put s rest 5
+      denizen s g den free +; put s stock -- s.stock 4; put s rest 5
     ret
 entry 'colonize'
 name underfolk

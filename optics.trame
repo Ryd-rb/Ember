@@ -332,6 +332,30 @@ decls :
   fn relative f2 sv:f2 pos:f2 ::
     let d sub world sv pos; let up div pos max one length pos
     return v2 dot d v2 neg up.y up.x dot d up
+  fn anchor i item ::
+    return ++ ++ 65552 << >>> item 4 8 and item 15
+  fn climb f4 index item ::
+    let a anchor item
+    if or gt fixed 6 1.8 or ge and item 15 12 ge get state ++ 65542 << >>> item 4 8 6 ::
+      return v4 f-2 f-2 zero one
+    let x unpack get state a; let y unpack get state ++ a 1
+    let d sub y x; let tangent div d max one length d
+    let side v2 neg tangent.y tangent.x; let corner vertexOffset index
+    let end select lt corner.y zero x y
+    let p add end add mul tangent corner.y mul side mul f3 corner.x
+    let xy div add localSpace p v2 zero fixed 7 fixed 6
+    return vec4 div mul xy f2 bounds zero one
+  fn rung f4 sv:f2 item ::
+    let a anchor item; let p unpack get state a
+    let end unpack get state ++ a 1; let d sub end p; let tangent div d max one length d
+    let delta sub world sv p; let h dot delta tangent
+    let x abs dot delta v2 neg tangent.y tangent.x
+    let strap lt abs sub x 1.54 .41
+    let rail and le x 2.2 lt fract mul h .24 .23
+    let frame select strap v3 .461 .271 .158 v3 .704 .474 .237
+    let cap or lt h .88 gt h sub length d .88
+    let visible or strap or rail and cap le x 2.3
+    return vec4 select cap v3 .61 .428 .295 frame select visible .87 zero
   fn kelp f4 index item ::
     let a ++ 14336 << item 3
     if or ne get state a 3 gt fixed 6 f4 ::
@@ -356,6 +380,8 @@ decls :
     let tone select eq and seed 48 0 red green
     let fade mix tone v3 .547 .391 .165 dry
     let tilt add mul rise mul 2.4 sin add wave mul .41 p.y mul dry mul .34 p.y
+    if eq get state ++ a 6 0 ::
+      set tilt add tilt mul mul rise f5 sin mul wave .41
     let x sub p.x round tilt
     let phase fract mul p.y .25
     let side select lt phase .5 f-1 one
@@ -1119,6 +1145,7 @@ decls :
 entries ::
   vertex 'screen'; fragment 'sky'; fragment 'light'; fragment 'survey'; fragment 'scene'; vertex 'panel'
   fragment 'ink'; vertex 'life'; fragment 'actor'; vertex 'home'; fragment 'shelter'
+  vertex 'climb'; fragment 'rung'
   vertex 'tower'; fragment 'citadel'; vertex 'vapor'; fragment 'storm'
   vertex 'fort'; fragment 'guardPost'; vertex 'arrow'; fragment 'shaft'
   vertex 'kelp'; fragment 'frond'; vertex 'industry'; fragment 'workshop'

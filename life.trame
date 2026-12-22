@@ -396,6 +396,8 @@ decls :
   fn swim b s:m g:r id ::
     let bio dossier id; let lungs ++ bio 14; let fatigue ++ bio 15
     let a get s ++ id 1; let h get s ++ id 2; let here material g get s ++ id 12
+    if and eq here Water :3 ford g get s ++ id 12 ::
+      put s fatigue 0; put s lungs 0; return -
     if ne here Water ::
       if eq s.fatigue 0 ::
         return -

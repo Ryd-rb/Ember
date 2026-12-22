@@ -64,6 +64,34 @@ decls :
       if gt quality score ::
         set score quality; set b a
     return b
+  fn catwalk v s:r g:m id ::
+    let a get s ++ id 1; let h get s ++ id 2
+    for j neg 24 25 ::
+      let deck polar ++ a j h
+      let p :3 neighbor deck :2 nadir deck
+      let k material g p
+      if or eq k Air eq k Grass ::
+        write g p :3 cell Wood ++ j id
+      if eq rem abs j 11 0 ::
+        if ne j 0 ::
+          for n 2 22 ::
+            let stake polar ++ a j -- h n
+            if eq material g stake Air ::
+              write g stake :3 cell Wood ++ j n
+    ret
+  fn flagstones v s:r g:m id ::
+    let root get s ++ id 12; let base neg >>> s.id 2
+    let width min 91 -- s.id 4
+    for j neg width ++ width 1 ::
+      let walk offsetAt root j ++ base 3
+      let deck :3 neighbor walk :2 nadir walk
+      if eq material g deck Air ::
+        write g deck :3 cell Wood ++ j id
+      for k neg 1 2 ::
+        let stone offsetAt root j ++ base k
+        if eq material g stone Air ::
+          write g stone :3 cell Wood ++ j id
+    ret
   fn shaft v s:m g:m q:m id ::
     let a get s ++ id 1; let h get s ++ id 2; let start get s ++ id 3
     let high get s ++ id 4; let seed get s ++ id 8
@@ -79,7 +107,7 @@ decls :
       put s ++ first i p
     let exitPos get s ++ first Passes
     if gt h Sea ::
-      wake q 0 col exitPos row exitPos
+      catwalk s g id; wake q 0 col exitPos row exitPos
     ret
   fn wings v s:m g:m id ::
     let root get s ++ id 12; let seed get s ++ id 8
@@ -97,17 +125,34 @@ decls :
         set last pos
       bore g last root 7 ++ seed side
     ret
+  fn causeway v g:m root size ::
+    let height neg >>> size 2
+    let x -- col root C; let y -- row root C; let r max 1 radial root
+    let midpoint offsetAt root 0 height
+    let width min 91 -- size 4
+    let first -- col midpoint ++ width 4; let top -- row midpoint ++ width 4
+    let span ++ width 4
+    for j top ++ top ++ << span 1 1 ::
+      let line index first j
+      let level ++ ** x -- first col root ** y -- j row root
+      let across -- ** x -- j row root ** y -- first col root
+      for p line ++ line ++ << span 1 1 ::
+        let lift -- level ** r height
+        if and lt abs across ** r width and ge lift neg ** r 2 lt lift ** r 2 ::
+          write g p or Rock << Slate 4
+        set level ++ level x; set across -- across y
+    ret
   fn hollow v s:m g:m q:m i ::
     let id cavern i; let seed hash i 517 s.Seed; let home village i
     let entrance mouth s home i seed; let h elevation s entrance
-    let high select gt h ++ Sea 5 ++ h 9 -- h 70
+    let high select gt h ++ Sea 5 ++ h 3 -- h 70
     let a and ++ entrance -- and >>> seed 6 255 128 32767
     let level ++ 2400 and >>> seed 14 255; let root polar a level
     let size ++ select gt get s ++ home 9 0 108 55 and seed 47
     put s id size; put s ++ id 1 entrance; put s ++ id 2 high
     put s ++ id 3 a; put s ++ id 4 level; put s ++ id 5 home
     put s ++ id 8 seed; put s ++ id 12 root
-    chamber g root size seed; shaft s g q id; wings s g id
+    chamber g root size seed; causeway g root size
     put s Burrows ++ s.Burrows 9; ret
   fn bySize v s:m ::
     for i 0 Towns ::
@@ -122,24 +167,34 @@ decls :
     let id get s ++ Order s.CaveFocus
     put s Angle << get s ++ id 3 7; put s Altitude :2 whole get s ++ id 4
     put s Zoom 458752; put s CaveFocus and ++ s.CaveFocus 1 15; ret
-  fn beast v s:m id i j ::
+  fn beast v s:m g:r id i j ::
     let pos get s ++ ++ id Rooms j; let seed hash j i s.Seed
     let k ++ Wisp and j 3; let slot animal ++ Monsters ++ << i 3 j
     spawn s slot k bearing pos radial pos id 450 seed
     put s ++ slot 12 pos; put s ++ slot 14 pos; put s ++ slot 13 pos
+    if ge k Wyrm ::
+      let floor :5 foothold g pos 0 42
+      if ne floor 0 ::
+        plantFeet s slot floor; put s ++ slot 1 bearing floor
     put s ++ slot 9 and j 3; put s ++ slot 15 and j 4; ret
   fn excavate v s:m g:m q:m ::
     for i 0 Towns ::
       hollow s g q i
+    for i 0 Towns ::
+      shaft s g q cavern i; wings s g cavern i
+    for i 0 Towns ::
       for j 0 8 ::
-        beast s cavern i i j
-    bySize s; ret
+        beast s g cavern i i j
+    bySize s
+    for i 0 6 ::
+      flagstones s g get s ++ Order i
+    ret
   fn walkTunnel b s:m g:r id target speed ::
     let p get s ++ id 12; let n max 1 distanceTo p target
     let dest between p target min speed n n
     for j 1 ++ min speed n 1 ::
-      let k material g between p target j n
-      if ne and :2 bits k :8 bits Air Smoke Steam Ash Wood Grass Leaves 0 ::
+      let point between p target j n; let k material g point
+      if or ne and :2 bits k :8 bits Air Smoke Steam Ash Wood Grass Leaves 0 and eq k Water :3 ford g point ::
         set k Air
       if ne k Air ::
         return -
@@ -149,6 +204,16 @@ decls :
     put s ++ id 12 dest; put s ++ id 1 bearing dest; put s ++ id 2 radial dest
     let gait ++ id 11; put s gait and ++ s.gait 1 31
     put s Roaming ++ s.Roaming 1; return +
+  fn crawl b s:m g:r id goal ::
+    let p get s ++ id 12; let d :2 nadir p
+    let x -- col goal col p; let y -- row goal row p
+    let cross -- ** -- col p C y ** -- row p C x
+    let dir select lt cross 0 2 neg 2
+    let across :3 neighbor p ++ d dir
+    let spot :5 foothold g across 2 2
+    if or eq spot 0 ne and Hot :2 bits material g spot 0 ::
+      return -
+    return walkTunnel s g id spot 3
   fn haunt v s:m g:r id j ::
     let k s.id
     if eq k 0 ::
@@ -159,9 +224,12 @@ decls :
       perish s id; ret
     let goal ++ id 13; let hop ++ id 9
     otherwise ge k Wyrm ::
+      if :6 footing s g id k bearing pos ::
+        ret
       let room get s ++ ++ den Rooms j; let w get s ++ ++ den Spans j
       let wave :2 sinq ++ seed >> s.Tick 1
       put s goal offsetAt room >> ** w wave 11 -- 3 >>> w 2
+      let walked crawl s g id s.goal; ret
     ::
       if le distanceTo pos s.goal 3 ::
         put s hop rem ++ s.hop 1 5

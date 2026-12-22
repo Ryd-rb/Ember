@@ -11,6 +11,8 @@ ArrowLife 49
 AlertTime 51
 Prepare 52
 Assault 53
+SurveyNext 54
+SurveyTime 55
 Guard 25
 Loose 26
 Joinery 28
@@ -67,12 +69,18 @@ decls :
       return neg 1
     if and eq get s ++ d Prepare 0 or lt get s ++ home 9 5 ne and r 7 0 ::
       return neg 1
-    for j 0 4 ::
+    let first ++ d SurveyNext; let until ++ d SurveyTime
+    if or gt s.Tick s.until lt s.Tick -- s.until 880 ::
+      put s first and ++ s.first select eq s.until 0 0 1 3
+      put s until ++ s.Tick 880
+    for i 0 4 ::
+      let j and ++ s.first i 3
       let site bastion d j
-      if eq s.site 0 ::
+      if and eq s.site 0 or lt j 2 ge get s ++ d Stonework 3 ::
         let b postAt s home j
         if gt abs arc b a 11 ::
           return b
+        put s first and ++ j 1 3; put s until ++ s.Tick 880
         if buildPost s g q bank home j ::
           put s ++ id 7 Joinery; put s ++ id 8 36; return a
         return neg 1

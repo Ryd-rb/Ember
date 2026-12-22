@@ -19,6 +19,8 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 14 ::
+      return ++ min 65535 s.Swimmers << min 32767 s.Drowned 16
     if eq mode 13 ::
       let posts ++ min 31 s.Walls << min 31 s.Towers 5
       let action ++ min 127 s.Parties << min 127 s.Repelled 7
@@ -80,7 +82,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 13 ::
+    if and ge mode 4 le mode 14 ::
       let delta sub observatory s mode s.Sample
       put s Sample add s.Sample delta; return delta
     return s.Active

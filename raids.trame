@@ -1,5 +1,5 @@
 !k2 uses goblin:2 paving:4 site:2 blockAt:3 walkTunnel:5 distanceTo:2 between:4
-  material:2 read:2 polar:2 elevation:2 bearing:1 radial:1 arc:2
+  material:2 read:2 polar:2 bearing:1 radial:1 arc:2
   citizen:2 dossier:1 hash:3 clamp:3
 (
 const (
@@ -48,22 +48,18 @@ decls :
   fn road b s:m g:r den id to ::
     let a get s ++ id 1; let delta arc to a
     let b and ++ a clamp delta neg 4 4 32767
-    let h elevation s b; let entry get s ++ den 1
-    if lt h -- Sea 2 ::
-      return -
-    let approach max 0 -- abs arc b entry 12
-    let next max ++ h 3 -- get s ++ den 2 approach
     let high get s ++ id 2
-    if gt abs -- next high 7 ::
+    let p :5 foothold g polar b high 5 6
+    if or eq p 0 gt distanceTo get s ++ id 12 p 7 ::
       return -
-    let p polar b next; let k material g p
-    if or eq k Water ne and Hot :2 bits k 0 ::
+    let k material g p
+    if or and eq k Water inv :3 ford g p ne and Hot :2 bits k 0 ::
       return -
-    let pass or eq k Air ne and :2 bits k :7 bits Smoke Ash Steam Grass Wood Leaves 0
+    let pass or eq k Water or eq k Air ne and :2 bits k :7 bits Smoke Ash Steam Grass Wood Leaves 0
     if inv pass ::
       return -
     put s ++ id 3 select lt delta 0 neg 1 1
-    put s ++ id 12 p; put s ++ id 1 b; put s ++ id 2 next
+    put s ++ id 12 p; put s ++ id 1 b; put s ++ id 2 radial p
     let gait ++ id 11; put s gait and ++ s.gait 1 31
     return +
   fn raidTarget i s:r den a kidnap:b ::
@@ -190,11 +186,16 @@ decls :
   fn corridor b s:m g:r den id goal ::
     let step ++ id 9
     let x ++ s.step clamp -- goal s.step neg 2 2
-    let target select eq x 0 get s ++ den Trail paving s den x 5
-    if inv walkTunnel s g id target 4 ::
+    let p paving s den x 3
+    let target :5 foothold g p 3 4
+    if eq x 0 ::
+      set target get s ++ den Trail
+    if or eq target 0 gt distanceTo target get s ++ id 12 5 ::
       return -
-    put s step select eq get s ++ id 12 target x s.step
-    return +
+    if inv walkTunnel s g id target 5 ::
+      if inv :5 clamber s g id target ::
+        return -
+    put s step x; return +
   fn secure v s:m g:r den id ::
     let person get s ++ den Hostage; let end blockAt s den 2
     let wait ++ den Chase
@@ -241,13 +242,18 @@ decls :
   fn held v s:m g:r den person ::
     let state ++ den Evacuation; let left ++ den Term; let p get s ++ person 12
     put s ++ person 14 p
+    if ne s.state 2 ::
+      if :6 footing s g person People get s ++ person 1 ::
+        if eq s.person 0 ::
+          put s ++ den Hostage 0; put s ++ den Evacuation 0
+        ret
     if eq s.state 0 ::
       let prison site den 2
       let barred and ne s.prison 0 eq read g s.prison get s ++ prison 3
       if and barred gt s.left 0 ::
         put s left -- s.left 1
         let d select eq and s.left 32 0 neg 2 2
-        let step walkTunnel s g person paving s den ++ blockAt s den 2 d 5 1
+        let step corridor s g den person ++ blockAt s den 2 d
         ret
       put s state 1
     put s ++ person 7 Fleeing
@@ -292,6 +298,12 @@ decls :
   fn patrol v s:m g:r den ::
     let hero get s ++ den Captain; let person get s ++ den Hostage
     if ne hero 0 ::
+      let state get s ++ hero 15
+      if and ne state Climbing ne state Descending ::
+        if :6 footing s g hero Goblin get s ++ hero 1 ::
+          if eq s.hero 0 ::
+            abandon s den hero
+          ret
       if inv intercept s g den hero ::
         travel s g den hero
       let captive get s ++ den Hostage
@@ -318,10 +330,11 @@ decls :
           ::
             otherwise eq get s ++ slot 15 0 ::
               put s ++ slot 14 pos
-              if inv :4 swim s g slot ::
+              if inv :6 footing s g slot Goblin get s ++ slot 1 ::
                 labor s g q bank den slot j
             ::
-              if eq material g pos Water ::
+              let trip get s ++ slot 15
+              if and eq material g pos Water or eq trip Climbing eq trip Descending ::
                 let afloat :4 swim s g slot
                 if eq s.slot 0 ::
                   abandon s den slot

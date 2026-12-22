@@ -11,7 +11,13 @@ decls :
     return ne and Hardpan :2 bits k 0
   fn stands b g:r p dir ::
     let k material g neighbor p dir
-    return or hard k and or eq k Wood eq k Thatch ne material g p k
+    return or hard k or eq k Wood eq k Thatch
+  fn ford b g:r p ::
+    let d nadir p
+    if inv stands g p d ::
+      return -
+    let k material g neighbor p ++ d 4
+    return or eq k Air ne and :2 bits k :6 bits Grass Steam Smoke Wood Leaves 0
   fn foothold i g:r p rise drop ::
     let d nadir p
     for j 0 rise ::

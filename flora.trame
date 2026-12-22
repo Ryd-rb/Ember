@@ -30,6 +30,8 @@ decls :
       let k select eq species Meadow Grass Wood
       place g q bank tip cell k seed
     remember s id species a tip 1 seed
+    if wet ::
+      put s ++ id 6 p
     put s Sprouts ++ s.Sprouts 1; return +
   fn flourish v s:m g:m q:m bank id ::
     let species s.id; let a get s ++ id 1; let h get s ++ id 2; let seed get s ++ id 5
@@ -86,7 +88,37 @@ decls :
     if eq and r 31 0 ::
       let born scatter s g q bank id r
     ret
+  fn floatKelp v s:m g:r id ::
+    if ne s.id Algae ::
+      ret
+    let hold ++ id 6
+    if ne s.hold 0 ::
+      if :2 soil material g s.hold ::
+        ret
+      put s hold 0
+    let place ++ id 3; let p s.place; let dir :2 nadir p
+    let k material g p
+    if or eq k Ice ne and Hot :2 bits k 0 ::
+      ret
+    let base :3 neighbor p dir; let below material g base
+    if and eq k Water :2 soil below ::
+      put s hold base; ret
+    let dest p
+    otherwise eq k Water ::
+      let a get s ++ id 1; let seed get s ++ id 5
+      let wave :3 tideHeight s ++ a 11
+      let sign select gt wave :3 tideHeight s a neg 2 2
+      let lift :3 neighbor p ++ dir 4
+      let drift :3 neighbor p ++ dir sign
+      let rise and eq material g lift Water ne and ++ seed >>> s.Tick 5 3 0
+      set dest select rise lift select eq material g drift Water drift p
+    ::
+      if or eq below Water ne and Breath :2 bits below 0 ::
+        set dest base
+    put s place dest; put s ++ id 1 :2 bearing dest; put s ++ id 2 radial dest; ret
   fn orchard v s:m g:m q:m bank ::
+    for j 0 64 ::
+      floatKelp s g herb and ++ << s.Tick 6 j 2047
     for j 0 8 ::
       let i and ++ << s.Tick 3 j 2047; tend s g q bank herb i hash i s.Tick s.Seed
     ret
