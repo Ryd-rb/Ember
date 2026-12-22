@@ -1,0 +1,145 @@
+!k2 uses zone:1 polar:2 radial:1 material:2 elevation:2 hash:3
+  sine:1 times:2 cell:2 col:1 row:1
+(
+const (
+QuarterArc 8192
+Charge 1200
+Cost 600
+)
+decls :
+  fn daylight i s:r a ::
+    return sine << ++ QuarterArc -- a s.Solar 7
+  fn temperature i s:r a height ::
+    let sun daylight s a
+    let summer sine */ s.Calendar Full Year
+    return -- ++ 13 ++ times 16 summer times 11 sun div -- height Sea 18
+  fn waterline i g:r a level ::
+    for j 0 29 ::
+      let p polar a -- ++ level 14 j; let k material g p
+      if eq k Water ::
+        return p
+      if ne and :2 bits k :5 bits Air Smoke Steam Fire 0 ::
+        set k Air
+      if ne k Air ::
+        return 0
+    return 0
+  fn seaLevel i s:r a ::
+    let lunar sine << ++ QuarterArc ** 2 -- a s.Moon 7
+    let solar sine << ++ QuarterArc ** 2 -- a s.Solar 7
+    let h ++ times 4 lunar times 2 solar
+    let d abs -- and ++ -- a s.SurgeAngle 16384 32767 16384
+    return ++ Sea ++ h max 0 -- div s.Surge 18 >>> d 2
+  fn tideHeight i s:r a ::
+    let wave sine << ++ ** 235 a ** 57 s.Calendar 7
+    return ++ seaLevel s a times 2 wave
+  fn current v s:r g:m q:m bank a span ::
+    let b and ++ a span 32767; let step >> span 4
+    for j 0 17 ::
+      let h and ++ a ** j step 32767
+      if or ge elevation s h -- Sea 3 ne material g polar h -- Sea 6 Water ::
+        ret
+    let p waterline g a Sea; let d waterline g b Sea
+    if or eq p 0 eq d 0 ::
+      ret
+    let excess -- radial p seaLevel s a; let deficit -- radial d seaLevel s b
+    if le abs -- excess deficit 1 ::
+      ret
+    let right gt excess deficit
+    let base select right d p; let angle select right b a
+    let dst polar angle ++ radial base 1
+    if ne material g dst Air ::
+      set dst polar angle ++ radial base 2
+    if eq material g dst Air ::
+      exchange g q bank select right p d dst
+    ret
+  fn swell v s:r g:m q:m bank a ::
+    let b and ++ a 11 32767; let p waterline g a Sea; let d waterline g b Sea
+    if or eq p 0 eq d 0 ::
+      ret
+    let high -- radial p tideHeight s a; let low -- radial d tideHeight s b
+    if le abs -- high low 1 ::
+      ret
+    let src select gt high low p d; let base select gt high low d p
+    let dst polar select gt high low b a ++ radial base 2
+    if and eq material g dst Air ne waterline g and ++ a 5 32767 Sea 0 ::
+      exchange g q bank src dst
+    ret
+  fn strike v s:m g:m q:m bank a p r ::
+    let z zone a; put s ++ z 3 28; put s ++ z 4 p; put s Lightning ++ s.Lightning 1
+    let x col p; let y row p
+    paint g q bank x y 4 Fire r
+    for i 0 8 ::
+      radiate g q bank p i 1210 0
+    ret
+  fn weatherDrop b s:m g:m q:m bank a k r ::
+    let h ++ max Sea elevation s a ++ 118 and r 63; let p polar a h
+    if ne material g p Air ::
+      return -
+    place g q bank p cell k r
+    let slot ++ zone a select eq k Ash 1 0; put s slot -- s.slot 1
+    let counter select eq k Ash Ashfall Rainfall; put s counter ++ s.counter 1; return +
+  fn coast v s:m g:m q:m bank a r ::
+    let z zone a; let level max Sea elevation s a
+    let t temperature s a level; let freeze gt get s ++ z 5 0
+    let w waterline g a level
+    if ne w 0 ::
+      if and gt t 7 and inv freeze lt and r 31 t ::
+        place g q bank w Air; put s z ++ s.z 1
+      if and or freeze lt t neg 3 eq and r 3 0 ::
+        place g q bank w Ice
+    if and gt t 1 inv freeze ::
+      for j 0 14 ::
+        let p polar a -- ++ level 6 j
+        if eq material g p Ice ::
+          place g q bank p Water; ret
+    ret
+  fn front v s:m g:m q:m bank region tick ::
+    let r hash region tick s.Seed; let a ++ << region 8 and r 255
+    let z zone a; let dust ++ z 1; let storm ++ z 2; let frost ++ z 5
+    coast s g q bank a >>> r 8
+    let burden ++ s.z min 18 s.dust
+    if and ge burden 48 eq s.storm 0 ::
+      put s storm ++ 14 and >>> r 9 15
+    if gt s.storm 0 ::
+      put s storm -- s.storm 1
+      if and ge burden 36 eq and >>> r 15 15 0 ::
+        let p polar a ++ 2 max Sea elevation s a
+        strike s g q bank a p r
+    if or gt s.storm 0 and gt burden 29 eq and r 7 0 ::
+      let drops select gt s.storm 0 5 1
+      for i 0 min drops s.z ::
+        let b hash a i r; let angle ++ << region 8 and b 255
+        let cold or gt s.frost 0 le temperature s angle max Sea elevation s angle 0
+        let made weatherDrop s g q bank angle select cold Snow Water >>> b 8
+    if and gt s.dust 0 or gt s.storm 0 eq and r 3 0 ::
+      let ash weatherDrop s g q bank a Ash r
+    put s frost max 0 -- s.frost 1
+    if and gt s.z 0 eq and >>> r 12 3 0 ::
+      let neighborSlot zone and ++ a 256 32767
+      put s z -- s.z 1; put s neighborSlot ++ s.neighborSlot 1
+    ret
+  fn clockwork v s:m g:m q:m bank ::
+    let time rem ++ s.Calendar 1 Year
+    put s Calendar time; put s Season div time 17280
+    put s Solar */ rem time Day OrbitSize Day; put s Moon and ++ 3800 */ time 65536 Year 32767
+    put s Surge max 0 -- s.Surge 1
+    for i 0 9 ::
+      let slot ++ Energy i; put s slot min Charge ++ s.slot 1
+    for i 0 Sectors ::
+      let flash ++ zone << i 8 3; put s flash max 0 -- s.flash 1
+    for i 0 2 ::
+      front s g q bank and ++ << time 1 i 127 s.Tick
+    for i 0 8 ::
+      let a and ++ ** 293 time ** i 4096 32767
+      if lt elevation s a Sea ::
+        swell s g q bank a
+        current s g q bank a 768
+    if gt s.Surge 0 ::
+      for j 0 8 ::
+        let a and ++ s.SurgeAngle -- and hash s.Tick j s.Seed 255 128 32767
+        swell s g q bank a
+        current s g q bank a select eq and j 1 0 160 neg 160
+    ret
+entry 'clockwork'
+name weather
+)
