@@ -15,9 +15,12 @@ decls :
   fn moved b q:r bank p ::
     let t block p; let a ++ bank >>> t 5
     return and ne and q.a << 1 and t 31 0 ne and get q flagWord p flagBit p 0
-  fn place v g:m q:m bank p v ::
+  fn stampCell v g:m q:m bank p v ::
     write g p v; wake q bank col p row p
     let a flagWord p; put q a or q.a flagBit p; ret
+  fn place v g:m q:m bank p v ::
+    unseat q p kind read g p kind v
+    stampCell g q bank p v; ret
   fn material i g:r p ::
     return kind read g p
   fn addCloud v s:m p k ::
@@ -122,6 +125,10 @@ decls :
       return +
     return and ne k Fire eq and >>> r 5 3 0
   fn transfer v g:m q:m bank p dest v w ::
+    if or eq kind v Sand eq kind v Snow ::
+      let top neighbor p ++ 4 direction -- C col p -- C row p -
+      if ne and Bound :2 bits material g top 0 ::
+        loosen q p
     let a :2 address p; let b :2 address dest
     let change xor v w
     put g a xor g.a << change :2 lane p; put g b xor g.b << change :2 lane dest

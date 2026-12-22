@@ -27,7 +27,21 @@ N 67108864
 Words 16777216
 Tiles 1048576
 BankSize 32768
-QueueSize 2162688
+QueueSize 4325376
+Ground bits Rock Soil
+Bound bits Rock Soil Ice Wood Thatch Leaves Grass
+LoadMap 2162688
+LoadPages 2195456
+LoadBooks 2196480
+Loads 2196512
+Survey 2196513
+Falling 2196514
+Sampled 2196516
+Stack 2196528
+Values 2200624
+Seen 2204720
+Limit 4096
+Shifting 4301872
 Compass hex '210489a6'
 )
 decls :
@@ -107,6 +121,22 @@ decls :
       if gt -- b a 1024 ::
         schedule q bank ++ a 1; schedule q bank -- b 1
     ret
+  fn raiseBit v q:m base i ::
+    let a ++ base >>> i 5
+    put q a or q.a << 1 and i 31; ret
+  fn loosen v q:m p ::
+    let t block p; let a ++ LoadMap >>> t 5; let bit << 1 and t 31
+    if eq and q.a bit 0 ::
+      put q a or q.a bit
+      raiseBit q LoadPages >>> t 5
+      raiseBit q LoadBooks >>> t 10
+      put q Loads or q.Loads << 1 >>> t 15
+    ret
+  fn unseat v q:m p old k ::
+    let listed ne and Bound :2 bits old 0
+    if and listed ne old k ::
+      loosen q p
+    ret
   fn deposit i v k r ::
     let old kind v
     if or eq k Air or eq k Wood or eq k Rock eq k Leaves ::
@@ -133,6 +163,7 @@ decls :
         if le ++ ** dx dx ** dy dy rr ::
           let p index i j; let r hash i j seed; let old read g p; let v deposit old k r
           if ne old v ::
+            unseat q p kind old kind v
             write g p v; wake q bank i j
     ret
   fn disk v g:m q:m bank x y radius k seed ::

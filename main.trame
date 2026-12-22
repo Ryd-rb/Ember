@@ -5,7 +5,7 @@ graphics optics
 images ::
   screen stars; texture field 1024 1024 7; texture chart 1024 1024 6; atlas letters
 init :7 call boot state view cells queue input
-kernels :21 planet orbit crust matter support weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws
+kernels :22 planet orbit crust matter support rubble weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws
 labels ::
   GodName 'God' 25 bold; SandboxName 'Sandbox' 25 bold
   SpringName Spring 19 bold; SummerName Summer 19 bold
@@ -54,7 +54,7 @@ loop ::
   draw vapor storm display 6 128 blend always
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
 memory ::
-  events input; words state 131072; words touches 96; words cells 16777216; words queue 2162688
+  events input; words state 131072; words touches 96; words cells 16777216; words queue 4325376
   words view 32; words shapes 16384; metrics type; words trial 6160
 name Ember
 proofs ::

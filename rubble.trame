@@ -1,0 +1,128 @@
+!k2 uses material:2 inside:2 col:1 row:1 neighbor:2
+  nadir:1 read:2 index:2 moved:3
+(
+const (
+Free bits Air Smoke Steam
+)
+decls :
+  fn pendingBit i mask from ::
+    for j 0 31 ::
+      let i and ++ j from 31
+      if ne and mask << 1 i 0 ::
+        return i
+    return and ++ from 31 31
+  fn unset v q:m base i ::
+    let a ++ base >>> i 5
+    put q a and q.a inv << 1 and i 31; ret
+  fn pickLoad i q:m ::
+    let first q.Survey; let a pendingBit q.Loads >>> first 15
+    let books ++ LoadBooks a; let b ++ << a 5 pendingBit q.books >>> first 10
+    let pages ++ LoadPages b; let c ++ << b 5 pendingBit q.pages >>> first 5
+    let slot ++ LoadMap c; let t ++ << c 5 pendingBit q.slot first
+    unset q LoadMap t
+    if eq q.slot 0 ::
+      unset q LoadPages c
+      if eq q.pages 0 ::
+        unset q LoadBooks b
+        if eq q.books 0 ::
+          put q Loads and q.Loads inv << 1 a
+    put q Survey and ++ t 32769 1048575
+    return t
+  fn tagged b q:r p ::
+    return ne and get q ++ Seen >>> p 5 << 1 and p 31 0
+  fn collect v g:r q:m i p ::
+    raiseBit q Seen p; put q ++ Stack i p; put q ++ Values i read g p; ret
+  fn substrate b g:r p dir ::
+    for i 0 80 ::
+      set p neighbor p dir
+      if eq and Ground :2 bits material g p 0 ::
+        return -
+    return +
+  fn cluster i g:r q:m bank seed start mask dir ::
+    collect g q start seed
+    let end ++ start 1
+    for i start Limit ::
+      if ge i end ::
+        return end
+      let p get q ++ Stack i
+      if moved q bank p ::
+        return neg end
+      if eq mask Ground ::
+        if eq and -- i start 15 0 ::
+          if substrate g p dir ::
+            return neg end
+      for j 0 8 ::
+        let d neighbor p j
+        if inv inside col d row d ::
+          return neg end
+        let k material g d; let bit :2 bits k
+        otherwise ne and mask bit 0 ::
+          if inv tagged q d ::
+            if ge end Limit ::
+              return neg end
+            collect g q end d; set end ++ end 1
+        ::
+          if and eq mask Fuel ne and Ground bit 0 ::
+            return neg end
+          if eq j dir ::
+            let sink and eq k Water eq mask Ground
+            if and inv sink eq and Free bit 0 ::
+              return neg end
+    return neg end
+  fn trailing i q:r p dir ::
+    let prev neighbor p ++ dir 4
+    while tagged q prev ::
+      set p prev; set prev neighbor p ++ dir 4
+    return p
+  fn tumble v g:m q:m bank start end dir ::
+    for i start end ::
+      let p get q ++ Stack i; let front neighbor p dir
+      if inv tagged q front ::
+        let rear trailing q p dir
+        let rest neighbor rear ++ dir 4
+        if ne and Bound :2 bits material g rest 0 ::
+          loosen q rest
+        stampCell g q bank rear read g front
+    for i start end ::
+      let dest neighbor get q ++ Stack i dir
+      stampCell g q bank dest get q ++ Values i
+    put q ++ Shifting q.Falling neighbor get q ++ Stack start dir
+    put q Falling ++ q.Falling 1
+    ret
+  fn tileContact i g:m q:m bank p mask left top ::
+    let dir nadir p
+    let n cluster g q bank p 0 mask dir
+    if gt n 0 ::
+      tumble g q bank 0 n dir
+    for i 0 abs n ::
+      let member get q ++ Stack i; unset q Seen member
+      let a ++ -- col member left 1; let b ++ -- row member top 1
+      if and and ge a 0 lt a 10 and ge b 0 lt b 10 ::
+        raiseBit q Sampled ++ a ** b 10
+    return abs n
+  fn checkTile i g:m q:m bank t ::
+    let left << and t 1023 3; let top << >>> t 10 3
+    let cost 0
+    for j 0 4 ::
+      put q ++ Sampled j 0
+    for y max 2 -- top 1 min 8190 ++ top 9 ::
+      for x max 2 -- left 1 min 8190 ++ left 9 ::
+        let p index x y; let k material g p; let bit :2 bits k
+        if ne and Bound bit 0 ::
+          let j ++ ++ -- x left 1 ** ++ -- y top 1 10
+          let seen ne and get q ++ Sampled >>> j 5 << 1 and j 31 0
+          if inv or seen moved q bank p ::
+            let mask select eq k Ice bit select ne and Fuel bit 0 Fuel Ground
+            set cost ++ cost tileContact g q bank p mask left top
+    return cost
+  fn collapse v g:m q:m bank ::
+    let budget 8192; let checked 0; put q Falling 0
+    while and ne q.Loads 0 and gt budget 0 lt checked 12 ::
+      let t pickLoad q
+      set budget -- budget checkTile g q bank t; set checked ++ checked 1
+    for i 0 q.Falling ::
+      loosen q get q ++ Shifting i
+    ret
+entry 'collapse'
+name rubble
+)

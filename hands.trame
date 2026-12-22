@@ -98,6 +98,8 @@ decls :
         sow s g q add ax */ i sub bx ax n add ay */ i sub by ay n size
     ::
       stroke g q :2 bank s ax ay bx by size k xor s.Seed s.Tick
+      if ne and Bound :2 bits k 0 ::
+        loosen q p
     put t add a 4 p; put t add a 5 k; ret
   fn press v s:m t:m v:r g:m q:m id x y erase ::
     release s t id
@@ -331,7 +333,10 @@ decls :
     if yes s Fresh ::
       clockwork s g q current; orchard s g q current; community s g q current; underground s g q current
       realms s g q current
-    put s Active :7 advance s g q current tick s.Seed; put s Tick nextTick tick
+    put s Active :7 advance s g q current tick s.Seed
+    if and yes s Fresh ne q.Loads 0 ::
+      collapse g q xor current BankSize
+    put s Tick nextTick tick
     put s Animate rem add s.Animate 1 491520; ret
   fn stepTime i pending dt slow:b ::
     return add pending mul dt select slow 30 120

@@ -95,6 +95,8 @@ decls :
       put g i 0
     for j 0 65536 ::
       put q j 0
+    for i LoadMap Stack ::
+      put q i 0
     ret
   fn terrainChecks i s:r g:r ::
     if or lt s.Trees 1 gt s.Trees 768 ::

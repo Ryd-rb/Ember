@@ -41,7 +41,7 @@ decls :
       put s ++ d TreeTarget 0; return -
     put s root p; put s ++ d CutStart 0; put s ++ d CutEnd 1; put s ++ d CutCount 1
     put s bundle town p; put s tree 0; put s ++ d TreeTarget 0
-    place g q bank p Air; put s Felled ++ s.Felled 1; return +
+    stampCell g q bank p Air; put s Felled ++ s.Felled 1; return +
   fn splitLogs v s:m g:m q:m bank town ::
     let d storehouse town; let base ++ d BaseCut
     if eq s.base 0 ::
@@ -52,7 +52,7 @@ decls :
     let tools get s ++ d Tools
     for i 0 select gt tools 0 42 23 ::
       if eq s.front s.back ::
-        put s base 0
+        loosen q origin; put s base 0
         put s stock min 80 ++ s.stock max 3 div s.logs 14
         put s Lumber ++ s.Lumber s.logs
         let soil ++ :2 zone a 6; put s soil ++ s.soil div s.leaf 8; put s leaf 0; ret
@@ -71,7 +71,7 @@ decls :
             if clear ::
               let slot select eq k Wood logs leaf
               put s slot ++ s.slot 1
-              place g q bank u Air
+              stampCell g q bank u Air
               put s ++ stack and s.back 511 u; put s back ++ s.back 1
     ret
   fn logging i s:m g:m q:m bank town id a ::

@@ -1351,6 +1351,12 @@ decls :
     resetContacts s t; put s Mode 0; put s Selected 5; put s Radius 6
     press s t v g q 6 800 430 0; drag s t v g q 6 801 431
     release s t 6
+    put s Selected 2; put s Erase 0
+    put t 1 800; put t 2 430; put t 3 0; put t 4 0
+    mark s t v g q 0 -
+    if ne material g :4 point v 800 430 Rock ::
+      return 843
+    put s Selected 5; resetContacts s t
     let h s.Planted
     stroke g q 0 C 740 C 751 0 Air 0
     let base index C 752; write g base Rock; write g sub base S Air
@@ -1997,6 +2003,83 @@ decls :
       return 816
     put s Tick old; put s id 0
     paint g q 0 :2 col p :2 row p 8 Air 0; return 0
+  fn detach i s:m g:m q:m ::
+    blank s g q 43
+    let x index C 622; let floor add x S; let crown sub x mul 3 S
+    let span add crown 1
+    write g floor Rock; write g add floor S Sand; write g x Wood
+    write g sub x S or Wood 32; write g sub x mul 2 S Thatch
+    write g crown or Leaves 48; write g span Grass
+    loosen q x; collapse g q 0
+    if or ne material g x Wood ne material g crown Leaves ::
+      return 825
+    paint g q 0 C 623 0 Air 1; write g add floor S Water
+    if eq q.Loads 0 ::
+      return 826
+    collapse g q BankSize
+    if or ne material g crown Air ne material g floor Wood ::
+      return 827
+    if or ne read g x or Wood 32 ne material g sub x S Thatch ::
+      return 828
+    if or ne read g add crown S or Leaves 48 ne material g add span S Grass ::
+      return 829
+    collapse g q 0
+    if or ne material g floor Wood ne material g add floor S Water ::
+      return 830
+    let stone add x 80; let base add stone S; let pool add stone mul 2 S
+    write g stone or Rock 128; write g base Soil; write g pool or Water 176
+    loosen q stone; collapse g q BankSize
+    if or ne read g stone or Water 176 ne read g base or Rock 128 ::
+      return 831
+    if or ne material g pool Soil :3 tagged q stone ::
+      return 832
+    let reach index 3070 1123
+    write g reach Ice; write g add reach S Smoke
+    loosen q reach; collapse g q 0
+    if or ne material g reach Smoke ne material g add reach S Ice ::
+      return 833
+    let trunk add reach 64; let plug add trunk S
+    write g trunk Wood; write g plug Sand
+    let sandBelow add plug S
+    exchange g q 0 plug sandBelow; collapse g q BankSize
+    if or ne material g plug Wood ne material g sandBelow Sand ::
+      return 834
+    let sink index 42 C; write g sink Rock
+    write g add sink 1 Steam; loosen q sink; collapse g q 0
+    if or ne material g sink Steam ne material g add sink 1 Rock ::
+      return 835
+    let side index 2 2
+    write g side Leaves; loosen q side; collapse g q BankSize
+    if ne material g side Leaves ::
+      return 836
+    let bed index C 1020
+    for i 0 96 ::
+      write g add bed mul i S Soil
+    loosen q bed; collapse g q 0
+    if ne material g bed Soil ::
+      return 837
+    let foot index C 1310; let tree sub foot S
+    write g foot Rock; write g tree Wood; loosen q foot; collapse g q 0
+    if or ne material g add foot S Rock ne material g foot Wood ::
+      return 841
+    let plank index C 1351
+    write g plank Wood; stampCell g q BankSize add plank 1 Wood
+    loosen q plank; collapse g q BankSize
+    if or ne material g plank Wood ne material g add plank 1 Wood ::
+      return 842
+    let log index C 1400
+    for j 0 64 ::
+      for k 0 64 ::
+        write g add add log k mul S j Wood
+    loosen q log; collapse g q BankSize
+    if or ne material g log Wood :3 tagged q log ::
+      return 838
+    write g sub log S Wood; loosen q log; collapse g q 0
+    if or ne material g sub log S Wood :3 tagged q log ::
+      return 839
+    if ne :3 pendingBit 1 1 0 ::
+      return 840
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2067,7 +2150,10 @@ decls :
     set code cycleTests s g q
     if ne code 0 ::
       return code
-    return modeTests s t v g q e
+    set code modeTests s t v g q e
+    if ne code 0 ::
+      return code
+    return detach s g q
 entry 'validate'
 name scenarios
 )

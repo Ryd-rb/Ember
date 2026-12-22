@@ -10,7 +10,7 @@ decls :
       for i 0 42 ::
         let p polar b -- ++ h 4 i; let dest polar b ++ -- ++ h 4 i lift
         if and ne material g p Air eq material g dest Air ::
-          exchange g q next p dest
+          loosen q p; loosen q dest; exchange g q next p dest
     ret
   fn eruption v s:r g:m q:m next a r ::
     let h elevation s a; let root polar a -- h 38; let vent polar a ++ h 12
