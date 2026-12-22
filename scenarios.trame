@@ -1274,6 +1274,7 @@ decls :
     press s t v g q 6 800 430 0; drag s t v g q 6 801 431
     release s t 6
     let h s.Planted
+    stroke g q 0 C 740 C 751 0 Air 0
     let base index C 752; write g base Rock; write g sub base S Air
     sow s g q C 746 3
     if or ne s.Planted add h 1 ne material g sub base S Wood ::
@@ -1304,6 +1305,104 @@ decls :
     put e 9 0; interact s t v g q e
     if ne s.Visiting 0 ::
       return 417
+    return 0
+  fn forestry i s:m g:m q:m ::
+    let house village 0; let d :2 storehouse house; let wood add house 3
+    for j 0 256 ::
+      put s add d j 0; put s add Houses j 0
+    put s house 0; put s wood 0; put s add house 4 0; put s add house 9 2
+    put s Huts 0; put s Families 0; put s Solar 0
+    stroke g q 0 sub C 100 714 add C 100 714 34 Air 0
+    stroke g q 0 sub C 100 746 add C 100 746 1 Soil 0
+    for j neg 160 161 ::
+      put s add Heights and j 32767 3350
+    for j 0 8 ::
+      put s :3 sapling house j 0; commons s g q 0 house
+    let tree :3 sapling house 0
+    let man animal 5; spawn s man People 0 3352 house 501 1
+    let goal :8 logging s g q 0 house man 0
+    if ne goal 0 ::
+      return 655
+    let root polar 96 3352; let top sub root mul 33 S
+    remember s tree Sapling 96 root 8 25
+    if :7 fell s g q 0 house tree ::
+      return 656
+    put s add tree 4 32; write g root Water
+    put s add d GrovePlan 0; commons s g q 0 house
+    if :7 fell s g q 0 house tree ::
+      return 657
+    stroke g q 0 :2 col root :2 row root :2 col top :2 row top 1 Wood 0
+    write g sub top mul 2 S Leaves
+    put s add d GrovePlan 0; commons s g q 0 house
+    if ne get s add d TreeTarget tree ::
+      return 658
+    let roof :3 lodge house 0
+    put s roof root; put s add roof 1 96; put s add roof 6 3350
+    set goal :8 logging s g q 0 house man 96
+    if ne goal 0 ::
+      return 690
+    if :5 sheltered s house 96 3380 ::
+      return 691
+    if :7 fell s g q 0 house tree ::
+      return 659
+    let r :4 hash house 1 s.Seed
+    let b and mul select eq and r 1 0 neg 1 1 add 68 and >>> r 8 63 32767
+    put s add roof 1 b; put s add d GrovePlan 1; put s :3 sapling house 1 0; commons s g q 0 house
+    if ne get s :3 sapling house 1 0 ::
+      return 692
+    put s roof 0; put s add d GrovePlan 0; commons s g q 0 house
+    set goal :8 decide s g q 0 man 0 1
+    if ne goal 96 ::
+      return 660
+    let count s.Felled; let total s.Lumber
+    set goal :8 decide s g q 0 man 96 1
+    if or ne s.Felled add count 1 ne s.tree 0 ::
+      return 661
+    if or ne s.wood 0 ne material g root Air ::
+      return 662
+    commons s g q 0 house
+    let lateral sub root mul 4 S
+    stroke g q 0 sub :2 col lateral 15 :2 row lateral add :2 col lateral 15 :2 row lateral 0 Wood 0
+    put s roof add lateral 8; put s add roof 1 117
+    for j 0 16 ::
+      splitLogs s g q 0 house
+    if or lt s.wood 3 or le s.Lumber add total 30 ne material g top Air ::
+      return 663
+    if or ne material g add lateral 8 Wood ne material g sub lateral 15 Wood ::
+      return 693
+    put s roof 0
+    let seam polar 32739 3354
+    put s add Heights 32739 3355; write g seam or Rock << Iron 4
+    write g add seam S Rock
+    let timber s.wood; let mined s.Mined
+    if inv :7 cottage s g q 0 house 1 ::
+      return 664
+    if or ne s.wood sub timber 3 ne s.Mined add mined 1 ::
+      return 665
+    if or ne get s add d MetalOre 1 ne get s add d Stonework 1 ::
+      return 666
+    let tick s.Tick; put s Tick 16
+    let epoch get s add d GrovePlan; community s g q 0; put s Tick tick
+    if ne epoch get s add d GrovePlan ::
+      return 694
+    let empty :3 lodge house 1
+    put s add empty 4 man; put s add empty 9 88
+    let pos s.Houses
+    redistribute s house
+    if or ne s.empty pos or ne get s add empty 9 88 ne get s add empty 4 man ::
+      return 695
+    put s add empty 4 0; put s add Houses 4 man
+    redistribute s house
+    if ne s.Houses pos ::
+      return 696
+    let worker animal 3; spawn s worker People 0 3352 house 501 1
+    put s add empty 4 worker; put s wood 4
+    for i 0 5 ::
+      redistribute s house
+    set goal :8 decide s g q 0 worker 0 1
+    if or eq s.empty 0 ne get s add worker 7 Build ::
+      return 697
+    redistribute s house
     return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
@@ -1349,6 +1448,9 @@ decls :
     if ne code 0 ::
       return code
     set code expedition s t v g q e d m
+    if ne code 0 ::
+      return code
+    set code forestry s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

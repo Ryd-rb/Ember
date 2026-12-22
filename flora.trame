@@ -5,6 +5,7 @@ const (
 Sapling 1
 Meadow 2
 Algae 3
+Woodlot 1408
 )
 decls :
   fn herb i i ::
@@ -50,7 +51,7 @@ decls :
     let distance ++ select eq s.id Sapling 52 5 and r 63
     let a and ++ get s ++ id 1 select eq and r 64 0 distance neg distance 32767
     for j 0 16 ::
-      let slot herb rem ++ >>> r 8 j 1536
+      let slot herb rem ++ >>> r 8 j Woodlot
       if eq s.slot 0 ::
         return sprout s g q bank slot s.id a r
     return -

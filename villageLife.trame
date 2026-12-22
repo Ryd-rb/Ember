@@ -9,8 +9,60 @@ Keepers 3
 Farmers 4
 Woodcutters 5
 Students 6
+Industry 69632
+Salvage 118784
+Stonework 0
+MetalOre 1
+Ingots 2
+Tools 3
+Bows 4
+Arrows 5
+Spears 6
+Fittings 7
+Alarm 8
+Danger 9
+Trash 10
+Enemy 11
+Company 12
+Furnace 13
+Stock 14
+Watch 15
+DigSite 16
+DigDepth 17
+TreeTarget 18
+BaseCut 19
+CutStart 20
+CutEnd 21
+CutCount 22
+GrovePlan 23
+Sticks 24
+Litter 25
+Kiln 26
+Gate 27
+AlarmTime 28
+ForgeTime 29
+Walk 0
+Talk 1
+Build 2
+Hunt 3
+Fish 4
+Kindle 5
+GatherWood 6
+Rest 7
+Harvest 8
+Teach 9
+Learn 10
+Sit 11
+Sow 12
+Swim 19
 )
 decls :
+  fn storehouse i town ::
+    return ++ Industry << -- town Villages 4
+  fn animal i i ::
+    return ++ Fauna << i 4
+  fn village i i ::
+    return ++ Villages << i 4
   fn arc i a b ::
     return -- and ++ -- a b 16384 32767 16384
   fn citizen i house j ::
@@ -86,6 +138,22 @@ decls :
     let population get s ++ house 9
     let reserve min Lots ++ 2 div population 2
     return select lt get s ++ house 4 reserve extra 0
+  fn redistribute v s:m house ::
+    let need 0; let spare 0; let delay ++ house 10
+    for j 0 Lots ::
+      let l lodge house j
+      let owners or get s ++ l 4 get s ++ l 5
+      if and eq s.l 0 ne owners 0 ::
+        set need l
+      if and ne s.l 0 eq owners 0 ::
+        set spare l
+    put s delay select eq need 0 0 min 255 ++ s.delay 1
+    if and ne need 0 ne spare 0 ::
+      for j 0 16 ::
+        if and ne j 9 or lt j 4 gt j 5 ::
+          let p ++ spare j; put s ++ need j s.p; put s p 0
+      put s delay 0
+    ret
   fn freePlot b s:r house a ::
     if lt abs arc a ++ s.house 14 23 ::
       return -
@@ -94,6 +162,28 @@ decls :
       if and ne s.l 0 lt abs arc a get s ++ l 1 34 ::
         return -
     return +
+  fn salvage v s:m town value ::
+    let d storehouse town; let k and value 15
+    let mineral >>> value 4
+    let metal and eq k Rock or eq mineral Iron or eq mineral Copper eq mineral Gold
+    let slot ++ d select metal MetalOre select eq k Rock Stonework Litter
+    put s slot min 512 ++ s.slot 1
+    put s Excavated ++ s.Excavated 1
+    if metal ::
+      put s Mined ++ s.Mined 1
+    ret
+  fn grade v s:m g:m q:m bank town a h width ::
+    for i neg width ++ width 1 ::
+      let angle and ++ a i 32767; let height ++ Heights angle
+      let level s.height
+      if and gt level h le level ++ h 10 ::
+        for j 1 ++ -- level h 2 ::
+          let p polar angle ++ h j
+          let k material g p
+          if or :2 soil k eq k Snow ::
+            salvage s town :3 read g p; place g q bank p Air
+        put s height h
+    ret
   fn cottage b s:m g:m q:m bank house r ::
     let l vacancy s house
     if eq l 0 ::
@@ -121,6 +211,7 @@ decls :
       let level elevation s b
       if or lt level Sea gt abs -- h level 9 ::
         return -
+    grade s g q bank house a h width
     for j 0 2 ::
       let b ++ a select eq j 0 neg width width
       let u polar b min elevation s b h; let v polar b ++ h 10

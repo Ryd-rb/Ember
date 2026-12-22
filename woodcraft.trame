@@ -1,0 +1,90 @@
+!k2 uses material:2 hash:3 radial:1 bearing:1
+  col:1 row:1 herb:1 lodge:2 arc:2 storehouse:1
+(
+const (
+)
+decls :
+  fn bundle i town ::
+    return ++ Salvage << -- town Villages 5
+  fn sapling i town j ::
+    return herb ++ Woodlot ++ >>> -- town Villages 1 j
+  fn sheltered b s:r town a height ::
+    for j 0 Lots ::
+      let l lodge town j
+      if and ne s.l 0 le abs arc a get s ++ l 1 16 ::
+        if le height ++ get s ++ l 6 16 ::
+          return +
+    return -
+  fn commons v s:m g:m q:m bank town ::
+    let d storehouse town
+    let tree ++ d TreeTarget; let roots ++ d BaseCut
+    if ne s.roots 0 ::
+      ret
+    let plan ++ d GrovePlan
+    let r hash town s.plan s.Seed; let slot sapling town and s.plan 7
+    put s plan and ++ s.plan 1 65535
+    if eq s.slot 0 ::
+      let side select eq and r 1 0 neg 1 1
+      let a and ++ s.town ** side ++ 68 and >>> r 8 63 32767
+      if :4 freePlot s town a ::
+        let planted :9 sprout s g q bank slot Sapling a r
+    if and eq s.slot Sapling ge get s ++ slot 4 25 ::
+      let p get s ++ slot 3
+      if eq material g p Wood ::
+        put s tree slot
+    ret
+  fn fell b s:m g:m q:m bank town tree ::
+    let d storehouse town; let root ++ d BaseCut; let p get s ++ tree 3
+    if or ne s.root 0 or ne s.tree Sapling lt get s ++ tree 4 25 ::
+      return -
+    if or ne material g p Wood sheltered s town get s ++ tree 1 radial p ::
+      put s ++ d TreeTarget 0; return -
+    put s root p; put s ++ d CutStart 0; put s ++ d CutEnd 1; put s ++ d CutCount 1
+    put s bundle town p; put s tree 0; put s ++ d TreeTarget 0
+    place g q bank p Air; put s Felled ++ s.Felled 1; return +
+  fn splitLogs v s:m g:m q:m bank town ::
+    let d storehouse town; let base ++ d BaseCut
+    if eq s.base 0 ::
+      ret
+    let front ++ d CutStart; let back ++ d CutEnd; let logs ++ d CutCount
+    let stack bundle town; let origin s.base; let r max 1 radial origin
+    let a bearing origin; let stock ++ town 3; let leaf ++ d Litter
+    let tools get s ++ d Tools
+    for i 0 select gt tools 0 42 23 ::
+      if eq s.front s.back ::
+        put s base 0
+        put s stock min 80 ++ s.stock max 3 div s.logs 14
+        put s Lumber ++ s.Lumber s.logs
+        let soil ++ :2 zone a 6; put s soil ++ s.soil div s.leaf 8; put s leaf 0; ret
+      let p get s ++ stack and s.front 511; put s front ++ s.front 1
+      for j 0 8 ::
+        let u :3 neighbor p j; let k material g u
+        if and or eq k Wood eq k Leaves lt -- s.back s.front 510 ::
+          let x -- col u col origin; let y -- row u row origin
+          let nx -- col origin C; let ny -- row origin C
+          let delta div -- ** nx y ** ny x r; let height div ++ ** nx x ** ny y r
+          let radius min 35 ++ 6 >>> max 0 height 1
+          if and ge height neg 2 and le height 90 le abs delta radius ::
+            let clear +
+            if le height 18 ::
+              set clear inv sheltered s town bearing u radial u
+            if clear ::
+              let slot select eq k Wood logs leaf
+              put s slot ++ s.slot 1
+              place g q bank u Air
+              put s ++ stack and s.back 511 u; put s back ++ s.back 1
+    ret
+  fn logging i s:m g:m q:m bank town id a ::
+    let d storehouse town; let tree get s ++ d TreeTarget
+    if eq tree 0 ::
+      return s.town
+    let goal get s ++ tree 1
+    if gt abs arc goal a 10 ::
+      return goal
+    if fell s g q bank town tree ::
+      put s ++ id 7 GatherWood; put s ++ id 8 select eq get s ++ d Tools 0 34 18
+      return a
+    return s.town
+entry 'splitLogs'
+name woodcraft
+)

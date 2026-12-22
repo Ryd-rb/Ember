@@ -1,27 +1,9 @@
 !k2 uses hash:3 polar:2 elevation:2 radial:1 surface:3 material:2
-  clamp:3 arc:2 dossier:1 citizen:2
+  clamp:3 arc:2 dossier:1 citizen:2 animal:1 village:1 storehouse:1
 (
 const (
-Walk 0
-Talk 1
-Build 2
-Hunt 3
-Fish 4
-Kindle 5
-GatherWood 6
-Rest 7
-Harvest 8
-Teach 9
-Learn 10
-Sit 11
-Sow 12
-Swim 19
 )
 decls :
-  fn animal i i ::
-    return ++ Fauna << i 4
-  fn village i i ::
-    return ++ Villages << i 4
   fn spawn v s:m id species a h house age r ::
     put s id species; put s ++ id 1 and a 32767; put s ++ id 2 h
     put s ++ id 3 select eq and r 1 0 1 neg 1
@@ -170,7 +152,7 @@ decls :
       if eq material g p Grass ::
         place g q bank p Air; set crop ++ crop 1
     put s stores min 64 ++ s.stores ** crop 2
-    let straw ++ house 3; put s straw min 64 ++ s.straw >>> crop 1
+    let straw ++ storehouse house Sticks; put s straw min 64 ++ s.straw >>> crop 1
     put s sprig 0; put s stage 0; occupy s id Harvest 16; ret
   fn forage v s:m g:m q:m bank id house a r ::
     let h elevation s a
@@ -178,7 +160,11 @@ decls :
       let p polar a ++ h ++ i 1; let k material g p
       let timber -
       if and eq k Wood gt abs arc a s.house 41 ::
-        set timber :4 freePlot s house a
+        let loose +
+        for j 0 8 ::
+          let near material g :3 neighbor p j
+          set loose and loose and ne near Wood ne near Leaves
+        set timber and loose :4 freePlot s house a
       if or timber or eq k Grass eq k Leaves ::
         place g q bank p Air; let slot ++ house select eq k Wood 3 2
         put s slot min 64 ++ s.slot select timber 3 1; occupy s id GatherWood 12; ret
@@ -288,7 +274,8 @@ decls :
     if and lt distance 21 eq and r 15 0 ::
       if meet s id house ::
         return a
-    if and eq role Builders lt distance 19 ::
+    let build or eq role Builders ge get s ++ house 10 5
+    if and build lt distance 19 ::
       if and lt get s ++ house 4 Lots ge get s ++ house 3 3 ::
         if :7 cottage s g q bank house r ::
           occupy s id Build -- 32 >>> get s ++ bio 1 2; return a
@@ -310,7 +297,11 @@ decls :
       if le abs arc a fieldAt 9 ::
         field s g q bank house; occupy s id Sow -- 18 >>> get s ++ bio 1 3; return a
       return fieldAt
-    if and eq role Woodcutters lt get s ++ house 3 28 ::
+    let d storehouse house; let wood get s ++ house 3
+    let need or and build lt wood 3 and eq role Woodcutters lt wood 38
+    if and need ne get s ++ d TreeTarget 0 ::
+      return :8 logging s g q bank house id a
+    if and eq role Woodcutters lt wood 28 ::
       forage s g q bank id house a r
       let turn select eq and get s ++ id 10 256 0 neg 1 1
       return select gt distance 122 home ++ home ** turn 132
@@ -511,9 +502,14 @@ decls :
         let id village j; let heatTime ++ id 5; let birth ++ id 7
         put s heatTime max 0 -- s.heatTime 1; put s birth max 0 -- s.birth 1
         if and gt get s ++ id 9 0 eq and >>> s.Tick 3 7 and j 7 ::
-          field s g q bank id
+          redistribute s id; field s g q bank id
         if gt get s ++ id 4 0 ::
           upkeep s g id
+    let town village and s.Tick 15
+    if gt get s ++ town 9 0 ::
+      splitLogs s g q bank town
+      if eq and s.Tick 112 0 ::
+        commons s g q bank town
     for j 0 >>> Animals 3 ::
       let i ++ << j 3 and s.Tick 7; let id animal i
       behave s g q bank id hash i s.Tick s.Seed
