@@ -648,6 +648,28 @@ decls :
       if and eq y zero le abs sub x add f5 swing one ::
         return v3 .969 .736 .274
     return vec3 zero
+  fn weapon f3 p:f2 k task tick:f32 ::
+    let x round p.x; let y round p.y; let arm round sin mul tick f9
+    if eq k 2 ::
+      let dy abs sub y f4
+      if and le dy f3 eq x round sub f5 mul .25 mul dy dy ::
+        return v3 .729 .405 .17
+      if and le dy f2 eq x select eq task 26 one f3 ::
+        return v3 .928 .845 .699
+      if and eq task 26 and eq y f4 and ge x one le x f6 ::
+        return v3 .921 .872 .63
+    if eq k 1 ::
+      let reach select eq task 25 add f6 arm f4
+      if and eq x reach eq y f4 ::
+        return v3 .831 .86 .894
+      if and eq y f3 and ge x one lt x reach ::
+        return v3 .684 .425 .199
+      if and le abs add x f2 one le abs sub y f3 one ::
+        return select eq y f3 v3 .886 .759 .413 v3 .457 .212 .161
+    if and eq task 28 and ge y f2 le y f5 ::
+      if eq x add f3 arm ::
+        return v3 .792 .609 .381
+    return vec3 zero
   fn actor f4 sv:f2 item ::
     let a ++ 73728 << item 4; let k get state a; let pos position item
     let time div val 2 f120; let tint div float and get state ++ a 10 255 f255
@@ -658,6 +680,10 @@ decls :
     let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y one
     let shade vec3 zero
     let job get state ++ a 7
+    if eq k 1 ::
+      let hand weapon v get state ++ 98313 << item 4 job tick
+      if gt length hand .01 ::
+        return vec4 hand one
     if or eq job 22 eq job 23 ::
       let hand round mul f2 sin mul tick f11
       let x round v.x; let y round v.y
@@ -759,6 +785,66 @@ decls :
   fn dyed f3 n ::
     let lapis v3 .174 .562 .629; let cinnabar v3 .861 .281 .143
     return select eq n 0 lapis select eq n 1 cinnabar select eq n 2 v3 .878 .641 .23 v3 .429 .343 .65
+  fn fieldPost i item ::
+    return ++ 69696 ++ << >>> item 2 8 << and item 3 3
+  fn fort f4 index item ::
+    let p get state fieldPost item
+    if or eq p 0 gt fixed 6 f4 ::
+      return v4 f-2 f-2 zero one
+    return quad index unpack p f29
+  fn guardPost f4 sv:f2 item ::
+    let slot fieldPost item; let p round relative sv unpack get state slot
+    let x p.x; let y p.y; let u abs x; let seed get state ++ slot 3
+    let dye dyed and seed 3; let bone v3 .936 .79 .53
+    let shade add .73 mul .24 hash p; let wood mul v3 .636 .374 .204 shade
+    let dark mul wood .52
+    if lt and item 3 2 ::
+      let plank floor mul add x f11 .3333
+      let grain round sub add x f10 mul f3 plank
+      let h round add f6 mul f3 hash v2 plank float and seed 127
+      if and le u f10 and ge y f-2 le y h ::
+        if or eq y f4 eq y one ::
+          return vec4 select eq grain zero bone dark one
+        if eq y h ::
+          return vec4 bone select eq grain zero one zero
+        return vec4 select lt grain zero dark wood one
+      return vec4 zero
+    if and ge y f-2 le y f15 ::
+      if and le u f4 lt abs sub u f4 one ::
+        return vec4 dark one
+      if eq u round abs sub mul .6 y f4 ::
+        return vec4 wood one
+      if and le u one eq fract mul y .5 zero ::
+        return vec4 bone one
+    if and le u f6 and ge y f13 le y f16 ::
+      return vec4 select eq y f16 dye select eq y f13 dark wood one
+    if and le u f4 and gt y f16 le y f20 ::
+      if eq u f4 ::
+        return vec4 wood one
+      if and le u one le y f19 ::
+        return vec4 select eq y f19 dark dye one
+    let roof sub f24 mul u .67
+    if and le u f7 and ge y f20 le y roof ::
+      return vec4 select eq y f20 dark mix wood bone mul .6 fract mul x .35 one
+    let flutter round sin add mul val 2 .066 mul x .7
+    if and eq x zero and ge y f22 le y f27 ::
+      return vec4 wood one
+    if and gt x zero and le x f5 le abs sub y add f26 flutter one ::
+      return vec4 dye one
+    return vec4 zero
+  fn arrow f4 index item ::
+    let p get state ++ 69678 << item 8
+    if or eq p 0 gt fixed 6 f4 ::
+      return v4 f-2 f-2 zero one
+    return quad index unpack p f7
+  fn shaft f4 sv:f2 item ::
+    let d ++ 69632 << item 8; let p sub world sv unpack get state ++ d 46
+    let dir sub unpack get state ++ d 48 unpack get state ++ d 47
+    let n div dir max length dir one
+    let x dot p n; let y abs dot p v2 neg n.y n.x
+    if and le y .65 le abs x f3 ::
+      return vec4 select gt x f2 v3 .947 .919 .784 v3 .816 .602 .348 one
+    return vec4 zero
   fn pit f4 p:f2 pos:f2 ::
     let x round p.x; let y round p.y; let u abs x; let time mul val 2 .087
     let lit eq kind at add pos f4096 5
@@ -1034,6 +1120,7 @@ entries ::
   vertex 'screen'; fragment 'sky'; fragment 'light'; fragment 'survey'; fragment 'scene'; vertex 'panel'
   fragment 'ink'; vertex 'life'; fragment 'actor'; vertex 'home'; fragment 'shelter'
   vertex 'tower'; fragment 'citadel'; vertex 'vapor'; fragment 'storm'
+  vertex 'fort'; fragment 'guardPost'; vertex 'arrow'; fragment 'shaft'
   vertex 'kelp'; fragment 'frond'; vertex 'industry'; fragment 'workshop'
 name optics
 )

@@ -27,11 +27,12 @@ build :
   'Use the compiler revision below for Trame source revision 2 headers !k2, !g2, !a2 and !b2.'
   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
-  'git -C Trame -c core.autocrlf=false checkout --detach fdf119d7f878139496b13db49570257673517aa3'
+  'git -C Trame -c core.autocrlf=false checkout --detach dae6fea4d93045f8c4a21dc4c8bf0ef02e93b31c'
   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
   './Ember.exe --check | Out-String'
   './Ember.exe'
+  'To check CPU gameplay paths before compiling, run cargo run --release --example surface-replay --manifest-path Trame/bootstrap/finite/Cargo.toml --target-dir Trame/.trame-build/surface-finite --locked --offline -- Ember'
   'Omit --portable to target the build computer. To tune for this CPU, install llvm-tools-preview for the active Rust toolchain and use this alternate build command.'
   'node Trame/tools/tramec-surface.mjs Ember Tuned.exe --tune Training 1819390545 0 480 -581397216 1 480 987363001 2 480 11733107 3 720'
 
@@ -53,6 +54,7 @@ notes :
   'villageLife.trame assigns a lodge to each family. Builders raise and replace timber frames for up to 12 families per village. Families can take over vacant homes and other adults help when a builder is away. Patterns, roof profiles and dyes vary by household.'
   'Timber and thatch can ignite. Adults interrupt work and rest to beat back flames and use rain barrels. Surviving roofs need replacement timber. Ash goes back into the soil.'
   'Miners prospect for buried ore and dig a shaft with a hoist. Settlements with little ore can make basic equipment from stone and timber. Water, heat and alarms cut trips short. Forges consume ore and wood to make ingots, tools, spears, bows, arrows and stone footings.'
+  'Watchtowers extend sight. Palisades hold up raids. Nearby adults form a party while others seek cover. A bow consumes real arrows and a successful interception can free a captive.'
   'Woodcutters grow groves and fell trees for building timber. Builders cut terraces into hills and recover stone, soil and ore from the site.'
   'Children learn from nearby adults and enter the trades their village needs. Look for the straw hats of the farmers and colorful headbands of the hunters, anglers, builders, woodcutters and fire keepers.'
   'Anglers cast from a dry bank. Families talk by the fire at dusk and return to their own lodges at night. Food, apprenticeships, old age and changing households shape each generation.'
@@ -73,6 +75,7 @@ notes :
   'Case 10 reports trees felled, timber cells collected and terrain excavated with weights of 1, 512 and 8388608. Counts saturate at 511, 16383 and 255.'
   'Case 11 counts fires put out, ash swept, repairs and collapsed homes in base 256, with at most 127 collapses counted.'
   'Case 12 packs shaft layers, ingots, upgrades and a four-bit mask for tools, bows, arrows and spears into 13, 8, 6 and 4 bits, low to high.'
+  'Case 13 packs palisades, towers, parties, threats repelled, shots and a delay at a wall into 5, 5, 7, 7, 6 and 1 bits, low to high.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -80,7 +83,7 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :21 main planet orbit crust matter weather flora villageLife woodcraft industry life depths underfolk raids powers hands interface checks scenarios laws optics
+sources :22 main planet orbit crust matter weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
   :4 6221105 0 720 1073788; :4 6221105 1 720 2768684; :4 6221105 2 720 135526

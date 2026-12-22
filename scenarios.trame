@@ -1662,6 +1662,154 @@ decls :
       return 730
     stroke g q 0 sub C 100 840 add C 100 840 99 Air 0
     return 0
+  fn watchDrill i s:m g:m q:m ::
+    let home village 0; let d :2 storehouse home
+    let food add home 2; let wood add home 3; let rock add d Stonework
+    let den s.Order; let hero :3 goblin den 4; let leader add den Captain
+    for i 0 256 ::
+      put s add d i 0; put s add Houses i 0
+    for i 0 16 ::
+      put s add home i 0
+    for j 0 Roster ::
+      put s animal j 0
+    let man animal 0; let bow animal 1; let child animal 4
+    for j 0 6 ::
+      spawn s animal j People mul j 2 3352 home select eq j 4 100 650 j
+    put s food 40; put s add home 4 2
+    stroke g q 0 sub C 100 716 add C 100 716 33 Air 0
+    stroke g q 0 sub C 100 746 add C 100 746 1 Soil 0
+    for j neg 180 181 ::
+      put s add Heights and j 32767 3350
+    put s add den 5 home
+    spawn s hero Goblin 100 3352 den 600 42
+    put s leader hero; put s add hero 15 Prowling
+    let enemy add d Enemy; let order add d Company
+    if :4 alarmed s home hero ::
+      return 750
+    put s add home 9 6
+    if :4 alarmed s home hero ::
+      return 751
+    if :7 buildPost s g q 0 home 2 ::
+      return 752
+    let duty :9 fortify s g q 0 home man 0 2
+    put s wood 40; put s rock 20
+    set duty :9 fortify s g q 0 home man 0 1
+    if ne duty neg 1 ::
+      return 753
+    let a :4 postAt s home 0
+    set duty :9 fortify s g q 0 home man 0 0
+    if ne duty a ::
+      return 754
+    let ground add Heights a; put s ground 3240
+    if :7 buildPost s g q 0 home 0 ::
+      return 755
+    put s ground 3350
+    let top polar a 3358; write g top Water
+    set duty :9 fortify s g q 0 home man a 0
+    write g top Air
+    if ne duty neg 1 ::
+      return 756
+    put s Solar 0; put s add home 4 Lots
+    set duty :8 decide s g q 0 man a 8
+    if or ne duty a ne get s add man 7 Joinery ::
+      return 757
+    for j 1 4 ::
+      if inv :7 buildPost s g q 0 home j ::
+        return 758
+    if or ne get s add d Stock 2 ne get s add d Watch 2 ::
+      return 759
+    set duty :9 fortify s g q 0 home man 0 0
+    if ne duty neg 1 ::
+      return 760
+    let base :3 bastion d 0; let tower :3 bastion d 2
+    inspect s g home; write g s.tower Fire; inspect s g home
+    if or ne get s add d Watch 1 ne s.tower 0 ::
+      return 761
+    put s add d Alarm 0
+    let arrows add d Arrows; put s arrows 4
+    put s add d Bows 2; put s add d Spears 2
+    let formed s.Parties
+    if inv :4 alarmed s home hero ::
+      return 762
+    if or ne s.order 5 ne s.Parties add formed 1 ::
+      return 763
+    if or ne get s add :2 dossier man 9 1 ne get s add :2 dossier bow 9 2 ::
+      return 764
+    set duty :8 decide s g q 0 child 50 0
+    if ne duty 0 ::
+      return 765
+    set duty :8 decide s g q 0 man 0 1
+    if le duty 60 ::
+      return 766
+    put s add hero 1 a; put s add hero 12 polar a 3352; put s add den Siege 0
+    let delays s.HeldLine
+    if inv :5 intercept s g den hero ::
+      return 767
+    patrol s g den
+    if or ne s.HeldLine add delays 2 ne get s add hero 15 Prowling ::
+      return 768
+    put s add den Siege 12
+    if :5 intercept s g den hero ::
+      return 769
+    write g s.base Air; inspect s g home
+    if ne get s add d Stock 1 ::
+      return 770
+    put s add hero 1 40; put s add hero 12 polar 40 3352
+    let shots s.Shots
+    set duty :8 decide s g q 0 bow 2 7
+    if or ne s.arrows 3 ne s.Shots add shots 1 ::
+      return 771
+    let arrow add d Volley
+    let first get s add d ArrowFrom
+    write g add first 1 Rock; flight s g home d hero; write g add first 1 Air
+    if or ne s.arrow 0 ne s.enemy hero ::
+      return 772
+    set duty :8 decide s g q 0 bow 2 7
+    put s add hero 12 polar 104 3352
+    for j 0 8 ::
+      standWatch s g home
+    if ne s.enemy hero ::
+      return 773
+    put s add hero 12 polar 40 3352
+    set duty :8 decide s g q 0 bow 2 7
+    let caught animal 3; tether s den hero caught
+    let saved s.Rescued
+    for j 0 8 ::
+      standWatch s g home
+    if or ne s.enemy 0 ne get s add d Retreat hero ::
+      return 774
+    if :5 intercept s g den hero ::
+      return 775
+    if or ne s.Rescued add saved 1 ne get s add den Hostage 0 ::
+      return 776
+    put s add hero 15 Prowling; put s add hero 1 6; put s add hero 12 polar 6 3352
+    let close :4 alarmed s home hero
+    set duty :8 decide s g q 0 animal 5 10 3
+    if or ne get s add d Assault 1 ne s.enemy hero ::
+      return 783
+    set duty :8 decide s g q 0 man 0 4
+    if ne get s add d Retreat hero ::
+      return 777
+    let turn :5 intercept s g den hero
+    if ne get s add hero 15 Returning ::
+      return 778
+    put s add hero 15 Descending
+    if :5 intercept s g den hero ::
+      return 779
+    put s add hero 15 Prowling; let test :4 alarmed s home hero
+    put s add d AlertTime 1; standWatch s g home
+    if ne s.enemy 0 ::
+      return 780
+    let t s.Tick; put s Tick 0
+    let fox animal Land; spawn s fox Fox 1 3352 0 440 0
+    standWatch s g home
+    if ne s.enemy fox ::
+      return 781
+    set duty :8 decide s g q 0 man 0 3
+    if or ne s.enemy 0 eq get s add fox 15 0 ::
+      return 782
+    put s fox 0; put s Tick t; put s leader 0; put s hero 0
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -1715,6 +1863,9 @@ decls :
     if ne code 0 ::
       return code
     set code mineDrill s g q
+    if ne code 0 ::
+      return code
+    set code watchDrill s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

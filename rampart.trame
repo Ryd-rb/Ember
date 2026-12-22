@@ -1,0 +1,192 @@
+!k2 uses storehouse:1 polar:2 radial:1 material:2 arc:2
+  citizen:2 dossier:1 surface:3 hash:3 col:1 row:1
+(
+const (
+Fort 64
+Retreat 45
+Volley 46
+ArrowFrom 47
+ArrowTo 48
+ArrowLife 49
+AlertTime 51
+Prepare 52
+Assault 53
+Guard 25
+Loose 26
+Joinery 28
+)
+decls :
+  fn bastion i d j ::
+    return ++ ++ d Fort << j 3
+  fn postAt i s:r home j ::
+    let side select eq and j 1 0 neg 1 1
+    let gap ++ select lt j 2 72 34 select lt side 0 16 0
+    return and ++ s.home ** side gap 32767
+  fn buildPost b s:m g:m q:m bank home j ::
+    let d storehouse home; let wood ++ home 3; let rock ++ d Stonework
+    let slot bastion d j; let tower ge j 2; let price select tower 5 3
+    if or ne s.slot 0 or lt s.wood price and tower lt s.rock 3 ::
+      return -
+    let a postAt s home j; let floor surface s g a
+    if or eq floor 0 lt radial floor Sea ::
+      return -
+    let h radial floor; let base polar a ++ h 1
+    let height select tower 19 7
+    let top polar a ++ h height
+    let k material g top
+    if and ne k Air and ne k Leaves ne k Wood ::
+      return -
+    let seed hash home s.Seed j
+    limb g q bank col base row base col top row top 0 0 seed
+    place g q bank base :3 cell Wood seed; place g q bank top :3 cell Wood seed
+    put s slot base; put s ++ slot 1 top; put s ++ slot 2 a
+    put s ++ slot 3 seed; put s ++ slot 4 0; put s ++ slot 5 height
+    put s wood -- s.wood price
+    let counter ++ d select tower Watch Stock
+    put s counter ++ s.counter 1
+    if tower ::
+      put s rock -- s.rock 3
+    let count select tower Towers Walls
+    put s count ++ s.count 1; return +
+  fn inspect v s:m g:r home ::
+    let d storehouse home
+    for j 0 4 ::
+      let l bastion d j
+      if ne s.l 0 ::
+        let head get s ++ l 1
+        let a material g s.l; let b material g head
+        if or eq a Fire eq b Fire ::
+          put s ++ d Alarm select eq a Fire s.l head
+        if or ne a Wood ne b Wood ::
+          let counter ++ d select lt j 2 Stock Watch
+          put s counter -- s.counter 1; put s l 0
+    ret
+  fn fortify i s:m g:m q:m bank home id a r ::
+    let d storehouse home
+    if or lt get s ++ home 4 2 or lt get s ++ home 3 6 ne get s ++ home 10 0 ::
+      return neg 1
+    if and eq get s ++ d Prepare 0 or lt get s ++ home 9 5 ne and r 7 0 ::
+      return neg 1
+    for j 0 4 ::
+      let site bastion d j
+      if eq s.site 0 ::
+        let b postAt s home j
+        if gt abs arc b a 11 ::
+          return b
+        if buildPost s g q bank home j ::
+          put s ++ id 7 Joinery; put s ++ id 8 36; return a
+        return neg 1
+    return neg 1
+  fn company v s:m home d ::
+    let count 0; let archers get s ++ d Bows; let spears get s ++ d Spears
+    for j 0 Roster ::
+      let id citizen home j; let bio dossier id
+      let role ++ bio 9; let order ++ bio 10
+      put s order 0; put s role 0
+      let adult and eq s.id People ge get s ++ id 4 Adult
+      let ready and eq get s ++ bio 6 0 ne get s ++ d Digger id
+      if and lt count 5 and adult ready ::
+        let armed and gt archers 0 gt get s ++ d Arrows 0
+        let bow and armed or ne count 0 eq s.bio Hunters
+        let weapon select bow 2 select gt spears 0 1 0
+        put s order ++ count 1; put s role weapon
+        set archers -- archers select bow 1 0
+        set spears -- spears select eq weapon 1 1 0
+        set count ++ count 1
+    put s ++ d Company count
+    put s Parties ++ s.Parties select ge count 2 1 0; ret
+  fn alarmed b s:m home foe ::
+    let d storehouse home; let enemy ++ d Enemy
+    if or ne s.enemy 0 eq get s ++ home 9 0 ::
+      return -
+    let a get s ++ foe 1; let gap abs arc a s.home
+    let range ++ 46 ** get s ++ d Watch 60
+    if gt gap range ::
+      return -
+    put s enemy foe; put s ++ d Prepare 1; put s ++ d Retreat 0
+    put s ++ d AlertTime 140; put s ++ d Volley 0; put s ++ d Assault 0
+    company s home d; return +
+  fn standDown v s:m home d ::
+    put s ++ d Enemy 0; put s ++ d Company 0; put s ++ d Volley 0
+    for j 0 Roster ::
+      let id citizen home j; let bio dossier id
+      if ne get s ++ bio 10 0 ::
+        put s ++ bio 9 0; put s ++ bio 10 0
+        put s ++ id 8 0; put s ++ id 7 Walk; put s ++ id 13 s.home
+    ret
+  fn breakOff v s:m home d foe ::
+    let goblin eq s.foe Goblin
+    otherwise goblin ::
+      put s ++ d Retreat foe
+    ::
+      let a get s ++ foe 1; let sign select lt arc a s.home 0 neg 1 1
+      put s ++ foe 15 180; put s ++ foe 9 and ++ a ** sign 196 32767
+    put s Repelled ++ s.Repelled 1; standDown s home d; ret
+  fn shaftPoint i p q i n ::
+    return :3 index ++ col p */ -- col q col p i n ++ row p */ -- row q row p i n
+  fn flight v s:m g:r home d foe ::
+    let arrow ++ d Volley; let from get s ++ d ArrowFrom
+    let to get s ++ d ArrowTo; let steps ++ d ArrowLife
+    let length max 1 max abs -- col from col to abs -- row from row to
+    for j 0 6 ::
+      put s steps ++ s.steps 1
+      let p shaftPoint from to s.steps length
+      if :2 soil material g p ::
+        put s arrow 0; ret
+      put s arrow p
+      if ge s.steps length ::
+        put s arrow 0
+        let target get s ++ foe 12
+        if and le abs -- col target col p 6 le abs -- row target row p 7 ::
+          breakOff s home d foe
+        ret
+    ret
+  fn defend i s:m home id a d ::
+    let enemy get s ++ d Enemy; let bio dossier id; let order get s ++ bio 10
+    let target get s ++ enemy 1
+    let x get s ++ id 12; let y get s ++ enemy 12
+    let distance max abs -- col x col y abs -- row x row y
+    if eq order 0 ::
+      let lot get s ++ bio 2
+      return select and ne lot 0 ne s.lot 0 get s ++ lot 1 s.home
+    let weapon get s ++ bio 9; let arrows ++ d Arrows
+    put s ++ id 3 select lt arc target a 0 neg 1 1
+    let shot ++ d Volley
+    if and eq weapon 2 and eq s.shot 0 and gt s.arrows 0 and gt distance 7 le distance 42 ::
+      put s ++ id 7 Loose; put s ++ id 8 9
+      put s shot polar a ++ get s ++ id 2 4
+      put s ++ d ArrowFrom s.shot; put s ++ d ArrowTo polar target ++ get s ++ enemy 2 3
+      put s ++ d ArrowLife 0; put s arrows -- s.arrows 1; put s Shots ++ s.Shots 1
+      return a
+    let reach select eq weapon 1 10 5
+    if le distance reach ::
+      let force ++ d Assault
+      put s force ++ s.force select eq weapon 1 4 1
+      put s ++ id 7 Guard; put s ++ id 8 5
+      if ge s.force 4 ::
+        breakOff s home d enemy
+      return a
+    let side select lt arc target s.home 0 neg 1 1
+    let formation ++ target ** side -- order 3
+    return and formation 32767
+  fn standWatch v s:m g:r home ::
+    let d storehouse home; let enemy ++ d Enemy; let cooldown ++ d AlertTime
+    inspect s g home
+    if eq s.enemy 0 ::
+      if eq and s.Tick 240 0 ::
+        let i ** 8 rem >>> s.Tick 8 24
+        let fox ++ Fauna << ++ Land i 4
+        if and eq s.fox Fox eq get s ++ fox 15 0 ::
+          let alarm alarmed s home fox
+      ret
+    let foe s.enemy; let k s.foe
+    let raid and eq k Goblin and ge get s ++ foe 15 Prowling le get s ++ foe 15 Returning
+    put s cooldown -- s.cooldown 1
+    if or le s.cooldown 0 or and inv raid ne k Fox gt abs arc s.home get s ++ foe 1 208 ::
+      standDown s home d; ret
+    if ne get s ++ d Volley 0 ::
+      flight s g home d foe
+    ret
+entry 'standWatch'
+name rampart
+)

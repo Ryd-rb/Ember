@@ -10,6 +10,7 @@ Spoils 147
 Sent 148
 Evacuation 149
 Chase 150
+Siege 156
 Mustering 1
 Climbing 2
 Prowling 3
@@ -95,7 +96,7 @@ decls :
       return -
     put s ++ den Captain hero; put s ++ den Mark target
     put s ++ den Party s.target; put s ++ den SearchTime 216
-    put s ++ den Spoils 0; put s ++ den Evacuation 0; put s ++ den Chase 0
+    put s ++ den Spoils 0; put s ++ den Evacuation 0; put s ++ den Chase 0; put s ++ den Siege 0
     put s ++ hero 7 Walk; put s ++ hero 8 0; put s ++ hero 15 Mustering
     put s raids ++ s.raids 1; put s RaidCount ++ s.RaidCount 1; return +
   fn campaign v s:m den ::
@@ -266,10 +267,33 @@ decls :
     if or gt abs arc a entry 22 inv moving ::
       free s den person
     ret
+  fn intercept b s:m g:r den id ::
+    let phase ++ id 15
+    if and ne s.phase Prowling ne s.phase Returning ::
+      return -
+    let home get s ++ den 5; let d :2 storehouse home
+    let retreat ++ d Retreat
+    if eq s.retreat id ::
+      put s retreat 0; put s phase Returning
+      let person get s ++ den Hostage
+      if ne person 0 ::
+        free s den person
+      put s ++ den Spoils 0; return -
+    let warned :4 alarmed s home id
+    if ne s.phase Prowling ::
+      return -
+    let a get s ++ id 1; let side select lt arc a s.home 0 0 1
+    let wall :3 bastion d side; let siege ++ den Siege
+    if and ne s.wall 0 le abs arc a get s ++ wall 2 7 ::
+      if and eq material g s.wall Wood lt s.siege 12 ::
+        put s siege ++ s.siege 1; put s ++ id 7 Guard
+        put s HeldLine ++ s.HeldLine 1; return +
+    put s ++ id 7 Walk; return -
   fn patrol v s:m g:r den ::
     let hero get s ++ den Captain; let person get s ++ den Hostage
     if ne hero 0 ::
-      travel s g den hero
+      if inv intercept s g den hero ::
+        travel s g den hero
       let captive get s ++ den Hostage
       if ne captive 0 ::
         follow s hero captive
