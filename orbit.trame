@@ -111,7 +111,11 @@ Villages 1536
 Towns 16
 Deep 65536
 Fauna 73728
-Animals 640
+Roster 24
+Land 384
+Birds 576
+Marine 704
+Animals 896
 Monsters 896
 Goblins 1024
 Actors 1280

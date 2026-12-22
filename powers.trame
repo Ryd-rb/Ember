@@ -30,10 +30,10 @@ decls :
           put s ++ id 4 9; flourish s g q bank s id
     ret
   fn migration v s:m g:r a seed ::
-    for i 128 Animals ::
+    for i Land Animals ::
       let id animal i; let r hash a i seed
       if eq s.id 0 ::
-        let k select lt i 320 Deer select lt i 448 Gull Minnow
+        let k select lt i Birds Deer select lt i Marine Gull Minnow
         if habitat s g id k and ++ a -- and r 127 64 32767 r ::
           put s Flocks ++ s.Flocks 1; ret
     ret
@@ -41,7 +41,7 @@ decls :
     let wet lt elevation s a Sea
     for j 0 10 ::
       let target 0; let gap 1400
-      for i 128 Animals ::
+      for i Land Animals ::
         let id animal i; let k s.id
         let suited or and ge k Gull le k Heron eq wet ge k Minnow
         if and ne k 0 and suited eq get s ++ id 15 0 ::

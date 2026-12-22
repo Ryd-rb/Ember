@@ -45,7 +45,8 @@ notes :
   'The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
   'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and rain, snow and ash return to the ground. Tides move water between connected coasts.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
-  'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements and 640 inhabitants including wild creatures. People farm, hunt, fish, share food, build and raise children.'
+  'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
+  'villageLife.trame assigns a lodge to each family. Builders raise and replace timber frames for up to 12 families per village. Patterns, roof profiles and dyes vary by household.'
   'depths.trame cuts 16 winding shafts with vaulted halls, paired passage loops and quartz ledges. Wisps and bats drift through the tunnels. Slimes and wyrms inhabit the chamber floors.'
   'These are bounded game models. Heights and ore depths use cell units. Tides, heat and weather are local approximations. God tools can replace material directly.'
   'powers.trame defines the nine Sandbox events. orbit.trame, hands.trame and interface.trame control the camera, input and tool layout.'
@@ -53,7 +54,8 @@ notes :
   'For timing and diagnostics, run ./Ember.exe --profile 720 --seed 6221105 --case 0 | Out-String. Each verify row gives the seed, case, steps and expected sum.'
   'Cases 0 to 3 sum active tiles. They mix materials, stress ten simultaneous pours, leave the world alone, or orbit at three scales while using every power.'
   'Case 4 reports the activity mask. A sum of 2047 covers rain, lightning, births, hunts, fishing, huts, fires, sprouts, meetings, tree growth and wildlife births.'
-  'Case 5 reports population counts as base-200 digits, starting with humans in the lowest digit, followed by land animals, birds and marine animals.'
+  'Case 5 counts living humans, land animals, birds and marine animals with weights of 1, 400, 80000 and 10400000 respectively.'
+  'Case 6 counts living households plus 200 times the number of standing huts plus 40000 times the number of households with a roof.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -61,11 +63,11 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :16 main planet orbit crust matter weather flora life depths powers hands interface checks scenarios laws optics
+sources :17 main planet orbit crust matter weather flora villageLife life depths powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1212109; :4 6221105 1 720 2903931; :4 6221105 2 720 273806
-  :4 20261222 0 720 1737343; :4 20261222 1 720 3095583; :4 20261222 2 720 610043
-  :4 neg 123456789 0 720 1761213; :4 neg 123456789 1 720 3369876; :4 neg 123456789 2 720 709793
-  :4 6221105 3 720 434905; :4 neg 123456789 4 960 2047
+  :4 6221105 0 720 1213119; :4 6221105 1 720 2905193; :4 6221105 2 720 274802
+  :4 20261222 0 720 1738060; :4 20261222 1 720 3098748; :4 20261222 2 720 612094
+  :4 neg 123456789 0 720 1768108; :4 neg 123456789 1 720 3375911; :4 neg 123456789 2 720 715718
+  :4 6221105 3 720 435901; :4 neg 123456789 4 960 2031
 )

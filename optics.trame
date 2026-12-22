@@ -531,28 +531,86 @@ decls :
     let alpha mul step .01 length shade sub one smooth 2.3 f4 fixed 6
     return vec4 mul shade add .67 mul .4 lit alpha
   fn roofPos f2 item ::
-    let a ++ 1536 << >>> item 2 4
-    return unpack get state ++ ++ a 10 and item 3
+    return unpack get state ++ 94208 << item 4
   fn home f4 index item ::
     let pos roofPos item
-    if or eq and item 3 3 gt length pos f4400 ::
+    if or ge and item 15 12 gt length pos f4400 ::
       return v4 f-2 f-2 zero one
-    return quad index pos f36
+    return quad index pos f24
+  fn dyed f3 n ::
+    let lapis v3 .174 .562 .629; let cinnabar v3 .861 .281 .143
+    return select eq n 0 lapis select eq n 1 cinnabar select eq n 2 v3 .878 .641 .23 v3 .429 .343 .65
   fn shelter f4 sv:f2 item ::
-    let pos roofPos item; let p floor relative sv pos; let u abs p.x; let h p.y
-    let lit smooth -.3 .5 dot div pos max one length pos solar
-    let glow mul sub one lit exp2 mul -.011 dot add p v2 zero f5 add p v2 zero f5
-    let timber mix v3 .341 .168 .098 v3 .677 .407 .201 lit
-    let eaves select eq get state 36 3 v3 .849 .912 .919 v3 .867 .326 .147
-    if and le u f9 and ge h f-2 le h sub f6 mul u .84 ::
-      return vec4 mul eaves add .61 mul .48 lit one
-    if and le u f6 and lt h f-2 ge h f-10 ::
-      if and eq u f4 and le h f-5 ge h f-7 ::
-        return v4 one .839 .372 one
-      if and lt u f2 lt h f-5 ::
-        return v4 .202 .115 .136 one
-      return vec4 timber one
-    return v4 one .603 .218 mul .43 glow
+    let a ++ 94208 << item 4; let seed get state ++ a 2; let pos roofPos item
+    let mirror select eq and seed 64 0 one f-1
+    let p round relative sv pos; let x mul mirror p.x; let u abs x; let y p.y
+    let lit smooth -.32 .37 dot div pos max one length pos solar
+    let time mul val 2 .022; let wind sin add time float and seed 31
+    let lamp add .914 mul .076 sin add mul f4 time float and seed 255
+    let shade add .54 mul .51 lit
+    let style and seed 3; let width add f2 mul .67 float get state ++ a 3
+    let ochre div float and >>> seed 8 15 f15
+    let dye dyed and >>> seed 12 3; let bone v3 .966 .867 .621
+    let straw mix v3 .658 .349 .155 v3 .929 .714 .376 ochre
+    let timber mix v3 .285 .15 .108 v3 .442 .241 .128 ochre
+    let ember mul v3 one .726 .269 lamp
+    let pitch add f5 float and >>> seed 16 3
+    let fraction div u width
+    let cap sub pitch mul add pitch f2 fraction
+    let base f-2
+    if eq style 1 ::
+      set base f-5
+      set cap sub add pitch f2 mul add pitch f7 fraction
+    if eq style 2 ::
+      set cap sub f5 mul f7 mul fraction fraction
+    if eq style 3 ::
+      set cap min f4 sub f10 mul f12 fraction
+    let top round cap; let streak fract mul add x mul y .31 .327
+    let grain add .892 mul .13 streak; let edge max zero sub u sub width f2
+    let crown select eq style 1 add pitch f2 select eq style 2 f5 select eq style 3 f4 pitch
+    if and ge y sub crown one le y add crown f4 ::
+      if eq u abs sub sub y crown one ::
+        return vec4 mul timber shade one
+    if ne and seed 4 0 ::
+      if and eq x zero and ge y crown le y add crown f6 ::
+        return vec4 mul bone shade one
+      let tail sub add crown f5 round add wind mul .16 x
+      if and ge x one and le x f5 and le y tail ge y sub tail select gt x f3 zero one ::
+        return vec4 mul dye shade one
+    if and le u width and ge y base le y top ::
+      let strawEdge mul straw mul grain sub one mul edge .11
+      if and eq get state 36 3 ge y sub top one ::
+        return vec4 mul v3 .847 .923 .968 shade one
+      if eq y base ::
+        return vec4 mul timber shade one
+      let motif round mul f2 abs sub mul f2 fract mul add u ochre .217 one
+      if eq y add add base one motif ::
+        return vec4 mul select eq motif f2 bone dye shade one
+      if and eq style 1 eq u round mul sub crown y .35 ::
+        return vec4 mul bone shade one
+      return vec4 mul strawEdge shade one
+    let wall sub width f2
+    if and le u wall and lt y base ge y f-10 ::
+      let door select eq and seed 8 0 zero one
+      if and le abs sub x door one le y f-5 ::
+        return vec4 mix v3 .192 .101 .112 ember mul .33 sub one lit one
+      if and eq u round sub wall one and ge y f-7 le y f-6 ::
+        return vec4 mix ember timber mul lit .71 one
+      if or ge u sub wall .83 eq y f-10 ::
+        return vec4 mul timber shade one
+      let timberBand eq fract mul y .5 zero
+      let weave select timberBand straw bone
+      if and eq y f-8 gt u f2 ::
+        set weave dye
+      return vec4 mul mix timber weave .58 shade one
+    if and eq x round add width one ne and seed 128 0 ::
+      if and le y zero ge y f-10 ::
+        return vec4 mul select lt y f-4 timber select eq fract mul y .5 zero bone dye shade one
+      if eq y one ::
+        return vec4 mul bone shade one
+    let d add p v2 zero f6
+    let glow mul mul .46 sub one lit exp2 mul -.017 dot d d
+    return vec4 ember glow
   fn weatherPos f2 item ::
     let a ++ << item 8 128; let h float max 3310 get state ++ 32768 a
     return mul unit a add h f167

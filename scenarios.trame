@@ -133,11 +133,16 @@ decls :
           set family get s add id 6
     if ne kinds 2046 ::
       return 331
-    let a s.family; let h elevation s a; let base add Fauna mul sub family Villages 8
+    let a s.family; let h elevation s a; let base :3 citizen family 0
     for i 0 2 ::
-      spawn s add base mul i 16 People a h family 530 i
+      let id add base mul i 16
+      put s add id 1 a; put s add id 2 h; put s add id 12 polar a h
     put s add family 2 14; put s add family 3 8
-    if inv :7 cottage s g q bank s family 455 ::
+    let made -
+    for j 0 20 ::
+      if inv made ::
+        set made :7 cottage s g q bank s family 455
+    if inv made ::
       return 332
     if inv :4 meet s base family ::
       return 333
@@ -145,12 +150,12 @@ decls :
       return 334
     if ne get s add family 4 1 ::
       return 335
-    let hut get s add family 10
+    let hut get s :3 lodge family 0
     write g hut Air; community s g q bank s
     if ne get s add family 4 0 ::
       return 336
     for i 0 2 ::
-      let slot select eq i 0 animal 128 animal 448
+      let slot select eq i 0 animal Land animal Marine
       spawn s slot select eq i 0 Deer Tuna a h 0 250 0
       put s add family 8 a
       let goal :7 pursue s base family a eq i 1 0
@@ -308,6 +313,9 @@ decls :
       put s add house j 0
     for j 0 Animals ::
       put s animal j 0
+    for j 0 256 ::
+      put s add Houses j 0
+    put s Huts 0; put s Families 0
     for j neg 256 257 ::
       put s add Heights and j 32767 3350
     let site polar 0 3350; let coast polar 32736 3350
@@ -319,6 +327,7 @@ decls :
       return 372
     let seedling herb 3; let wood polar a 3352
     put s add Heights 32736 3300; write g polar 32736 3300 Soil
+    put s add Houses 8 0
     if :7 cottage s g q 0 house 1 ::
       return 373
     put s add Heights 32736 3350
@@ -327,11 +336,13 @@ decls :
     let roof polar 32736 3360
     paint g q 0 :2 col roof :2 row roof 2 Water 0
     put s add house 3 6; put s add house 2 15
+    put s add Houses 8 0
     spawn s first People a 3352 house 501 1
     let goal :8 decide s g q 0 first a 16
     if ne get s add house 4 0 ::
       return 374
     paint g q 0 :2 col roof :2 row roof 3 Air 0
+    put s add Houses 8 0
     set goal :8 decide s g q 0 first a 1
     if ne get s add house 4 1 ::
       return 375
@@ -370,7 +381,7 @@ decls :
     set goal :8 decide s g q 0 friend a 3
     if ne goal a ::
       return 382
-    let deer animal 129; spawn s deer Deer 70 3353 0 500 1
+    let deer animal add Land 1; spawn s deer Deer 70 3353 0 500 1
     set goal :8 decide s g q 0 friend a 3
     if ne goal 70 ::
       return 383
@@ -385,11 +396,15 @@ decls :
     if or ne get s add friend 1 0 ne get s add friend 3 neg 1 ::
       return 405
     put s add Heights 2 3350
+    put s add friend 2 3370; migrate s g friend People 0 2 1
+    if ne get s add friend 1 0 ::
+      return 504
+    put s add friend 2 3352
     let log polar 96 3352; write g log Wood; forage s g q 0 keeper house 96 1
     if ne material g log Air ::
       return 385
     forage s g q 0 keeper house 170 1
-    let fox animal 152; spawn s fox Fox 70 3353 0 500 1
+    let fox animal add Land 24; spawn s fox Fox 70 3353 0 500 1
     put s add fox 5 0; set goal :5 wildlife s fox 70 1
     if or ne s.deer 0 ne get s add fox 5 480 ::
       return 406
@@ -445,19 +460,22 @@ decls :
     breed s g deer 70 50
     if ne s.Flocks add births 1 ::
       return 431
-    put s animal 448 Minnow; breed s g animal 448 0 0
-    put s animal 448 Minnow; breed s g animal 448 0 1
-    for i 128 Animals ::
+    behave s g q 0 deer 0
+    if ne s.Flocks add births 2 ::
+      return 505
+    put s animal Marine Minnow; breed s g animal Marine 0 0
+    put s animal Marine Minnow; breed s g animal Marine 0 1
+    for i Land Animals ::
       put s animal i Deer
     let before s.Flocks; migration s g 0 0
     if ne s.Flocks before ::
       return 388
-    let runner animal 160; spawn s runner Deer 4500 3352 0 500 1
+    let runner animal add Land 32; spawn s runner Deer 4500 3352 0 500 1
     callFlock s g 0 7
     if ne get s add runner 15 0 ::
       return 418
     put s add runner 1 36; put s add runner 15 0
-    for i 128 Animals ::
+    for i Land Animals ::
       put s add animal i 1 4200
     put s add runner 1 36
     callFlock s g 0 8
@@ -466,7 +484,7 @@ decls :
     set goal :5 wildlife s runner 2 9
     if ne get s add runner 7 Rest ::
       return 420
-    let lost animal 330; spawn s lost Deer 512 3510 0 510 42
+    let lost animal add Birds 10; spawn s lost Deer 512 3510 0 510 42
     behave s g q 0 lost 12
     if ne get s add lost 2 3507 ::
       return 435
@@ -494,6 +512,98 @@ decls :
     bloom s g q 32680 7
     put s seedling Algae; put s add seedling 3 wood; write g wood Kelp
     put s add seedling 4 48; tend s g q 0 seedling 1
+    return 0
+  fn hamlet i s:m g:m q:m ::
+    let house village 0
+    for j 0 16 ::
+      put s add house j 0
+    for j 0 256 ::
+      put s add Houses j 0
+    put s Huts 0; put s Families 0
+    put s add house 9 Roster; put s add house 3 48; put s add house 2 24
+    for j neg 500 501 ::
+      let a and j 32767; put s add Heights a 3350
+      for h 3349 3365 ::
+        write g polar a h select le h 3350 Soil Air
+    for i 0 Roster ::
+      let id :3 citizen house i
+      spawn s id People 0 3352 house 400 mul i 159
+    let x animal 0; let y animal 1
+    let p :2 dossier x; let b :2 dossier y
+    put s add p 5 7; put s add b 5 7
+    if :5 court s x y house ::
+      return 471
+    put s add b 5 9; put s add p 12 get s add b 4
+    if :5 court s x y house ::
+      return 472
+    put s add p 12 0
+    for i 0 Lots ::
+      let first :3 citizen house mul i 2
+      if inv :5 court s first add first 16 house ::
+        return 473
+    if :5 court s x y house ::
+      return 474
+    if or ne s.Families Lots ne :3 available s house 0 ::
+      return 475
+    let before s.Births
+    if inv :4 meet s x house ::
+      return 506
+    if ne s.Births before ::
+      return 507
+    if :4 freePlot s house 13 ::
+      return 476
+    let empty :3 citizen village 1 4; let other add empty 16
+    spawn s empty People 0 3352 village 1 400 123
+    spawn s other People 0 3352 village 1 400 211
+    if :5 court s empty other house ::
+      return 478
+    let terrace polar 32736 3360
+    put s add Heights 32729 3260; put s add Heights 32728 3260
+    put s add Heights 32727 3260; put s add Heights 32726 3260
+    if :7 cottage s g q 0 house 23 ::
+      return 477
+    for j 32726 32730 ::
+      put s add Heights j 3350
+    put s add Houses 8 0
+    for i 0 Lots ::
+      if inv :7 cottage s g q 0 house i ::
+        return add 480 i
+    if :7 cottage s g q 0 house 99 ::
+      return 492
+    if or ne get s add house 3 12 ne s.Huts Lots ::
+      return 493
+    for i 0 Lots ::
+      let lot :3 lodge house i
+      let owner :3 citizen house mul i 2
+      if or ne get s add :2 dossier owner 2 lot ne get s add lot 4 owner ::
+        return 494
+      if or ne material g s.lot Wood :4 freePlot s house get s add lot 1 ::
+        return 495
+    write g terrace Air
+    let lost :3 lodge house 5; write g s.lost Air
+    upkeep s g house
+    if or ne s.Huts 10 ne s.lost 0 ::
+      return 496
+    put s add Houses 8 1
+    if :7 cottage s g q 0 house 1 ::
+      return 501
+    put s add Houses 8 0
+    for i 0 2 ::
+      if inv :7 cottage s g q 0 house 1 ::
+        return 497
+    if or ne s.Huts Lots ne s.Houses terrace ::
+      return 498
+    perish s x
+    if or ne get s add b 3 0 ne s.Families Lots ::
+      return 499
+    if inv :5 court s y other house ::
+      return 502
+    if or ne get s add b 2 Houses ne s.Families Lots ::
+      return 503
+    perish s other
+    perish s y
+    if or ne s.Families 11 ne :3 available s house Houses ::
+      return 500
     return 0
   fn cycleTests i s:m g:m q:m ::
     let z zone 0; put s z 0; put s add z 5 3; put s Solar 0; put s Calendar 0
@@ -648,6 +758,9 @@ decls :
     if ne code 0 ::
       return code
     set code workshop s g q
+    if ne code 0 ::
+      return code
+    set code hamlet s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q
