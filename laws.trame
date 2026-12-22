@@ -17,6 +17,14 @@ decls :
     if or ne address a mul t 16 ne address b add mul t 16 15 ::
       return -
     return and ge address a 0 lt address b Words
+  fn compassLaw b turn ::
+    let d sub turn 32
+    let u and add d 1 7; let v and sub d 1 7
+    let x select lt u 3 1 select and ge u 4 le u 6 neg 1 0
+    let y select lt v 3 1 select and ge v 4 le v 6 neg 1 0
+    if or ne x :2 vx d ne y :2 vx sub d 2 ::
+      return -
+    return eq :3 neighbor 100000 d add 100000 add x mul S y
   fn downLaw b u v pick ::
     let a sub u 510; let b sub v 510; let d :4 direction a b eq pick 1; let dx :2 vx d
     let dy :2 vx sub d 2

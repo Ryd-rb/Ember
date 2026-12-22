@@ -1,4 +1,4 @@
-!k2 uses block:1 col:1 row:1 inside:2 kind:1 index:2 read:2 neighbor:2 vx:1
+!k2 uses block:1 col:1 row:1 inside:2 kind:1 index:2 read:2 neighbor:2
   direction:3 hash:3 mix:1 cell:2 bearing:1
 (
 const (
@@ -55,12 +55,13 @@ decls :
         ret
     ret
   fn reaction b g:m q:m bank p v r ::
-    let k kind v; let air -
-    for j 0 4 ::
-      let dest neighbor p << j 1; let other material g dest
-      if eq other Water ::
-        quench g q bank p dest k r; return +
-      set air or air ne and Breath :2 bits other 0
+    let k kind v
+    let e material g ++ p 1; let s material g ++ p S
+    let w material g -- p 1; let n material g -- p S
+    let wet select eq e Water ++ p 1 select eq s Water ++ p S select eq w Water -- p 1 select eq n Water -- p S 0
+    if ne wet 0 ::
+      quench g q bank p wet k r; return +
+    let air ne and Breath :5 bits e s w n 0
     let temp warmth k v
     if eq and r 3 0 ::
       radiate g q bank p and >>> r 3 7 temp >>> r 12
@@ -120,7 +121,7 @@ decls :
         return -
     if inv gas ::
       let a -- C col p; let b -- C row p; let force max abs a abs b
-      let drop ++ ** a vx dir ** b vx -- dir 2
+      let drop ++ ** a -- col dest col p ** b -- row dest row p
       if le drop select or eq k Sand or eq k Snow eq k Ash div ** force 2 5 1 ::
         return -
     if slow ::
@@ -163,15 +164,22 @@ decls :
       if plume s g q bank p v down r ::
         ret
     if eq k Water ::
-      for j 0 4 ::
-        let dest neighbor p << j 1; let hot material g dest
-        if or eq hot Fire eq hot Lava ::
-          quench g q bank dest p hot r; ret
+      let e and read g ++ p 1 14; let w and read g -- p 1 14
+      let u and read g -- p S 14; let bottom and read g ++ p S 14
+      let hot select eq e Lava ++ p 1 select eq bottom Lava ++ p S select eq w Lava -- p 1 select eq u Lava -- p S 0
+      if ne hot 0 ::
+        quench g q bank hot p material g hot r; ret
       if gt v 15 ::
         schedule q bank block p
         if eq and r 127 0 ::
-          write g p -- v 16
+          set v -- v 16; write g p v
     let slow and eq k Lava ne and >>> r 10 3 0
+    if and inv gas gt max abs a abs b 1 ::
+      let dest neighbor p down
+      if eq read g dest Air ::
+        if slow ::
+          schedule q bank block p; ret
+        transfer g q bank p dest v Air; ret
     let lead select and gas eq and >>> r 16 3 0 ++ down side down
     if slide g q bank p lead k gas slow ::
       ret

@@ -28,6 +28,7 @@ Words 16777216
 Tiles 1048576
 BankSize 32768
 QueueSize 2162688
+Compass hex '210489a6'
 )
 decls :
   fn mix i z ::
@@ -86,18 +87,14 @@ decls :
     let north lerp >> hash a b seed 24 >> hash c b seed 24 u
     let south lerp >> hash a d seed 24 >> hash c d seed 24 u; return lerp north south v
   fn direction i dx dy diagonal:b ::
-    let d select lt abs dx abs dy 2 0
-    if and diagonal and ne dx 0 ne dy 0 ::
-      set d 1
-    if lt dx 0 ::
-      set d -- 4 d
-    if lt dy 0 ::
-      set d -- 8 d
-    return and d 7
+    let d select and diagonal and ne dx 0 ne dy 0 1 select lt abs dx abs dy 2 0
+    let x select lt dx 0 -- 4 d d
+    return and select lt dy 0 -- 8 x x 7
   fn vx i dir ::
-    let d and ++ dir 1 7; return select lt d 3 1 select and ge d 4 le d 6 neg 1 0
+    return -- and >>> Compass << and dir 7 2 3 1
   fn neighbor i p dir ::
-    return ++ p index vx dir vx -- dir 2
+    let d >>> Compass << and dir 7 2
+    return ++ -- p 8193 or and d 3 << and d 12 11
   fn schedule v q:m bank t ::
     let a ++ bank >>> t 5; let bit << 1 and t 31
     if eq and q.a bit 0 ::
