@@ -25,11 +25,14 @@ decls :
     put s a ++ s.a 1; ret
   fn quench v g:m q:m bank hot wet k r ::
     otherwise eq k Lava ::
-      place g q bank hot or Rock << Basalt 4; place g q bank wet cell Steam r
+      let cooled select eq read g hot MoltenAlloy Metal or Rock << Basalt 4
+      place g q bank hot cooled; place g q bank wet cell Steam r
     ::
       place g q bank hot cell Smoke r; place g q bank wet read g wet
     ret
   fn warmth i k v ::
+    if eq v MoltenAlloy ::
+      return 4470
     if eq k Lava ::
       return ++ 710 ** 37 >>> v 4
     return ++ 330 ** 68 and >>> v 4 7
@@ -69,6 +72,10 @@ decls :
       if air ::
         schedule q bank block p
         if eq and >>> r 6 127 0 ::
+          if eq v MoltenAlloy ::
+            if gt :2 radial p ++ OuterCore 96 ::
+              place g q bank p Metal; return +
+            return -
           let crust select le v 31 or Rock << Basalt 4 -- v 16
           place g q bank p crust; return +
       return -

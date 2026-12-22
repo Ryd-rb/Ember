@@ -13,6 +13,13 @@ Copper 9
 Gold 10
 Diamond 11
 Quartz 12
+Ringwoodite 13
+Bridgmanite 14
+Ferronickel 15
+InnerCore 644
+OuterCore 1835
+MoltenAlloy 4
+Metal 243
 )
 decls :
   fn length i x y ::
@@ -80,17 +87,34 @@ decls :
     let e select lt abs center width ore stone; set center ++ center dx
     let f select lt abs center width ore stone
     return or or c << d 8 or << e 16 << f 24
+  fn corePhase i radius pressure ::
+    if lt radius ++ InnerCore >> pressure 4 ::
+      return Metal
+    if lt radius ++ OuterCore >> pressure 3 ::
+      return MoltenAlloy
+    return Air
+  fn mantleBed i depth radius band ::
+    let press ++ radius >> band 2
+    if lt press 3012 ::
+      return select gt band 89 Peridotite Bridgmanite
+    if and lt press 3144 gt depth 140 ::
+      return Ringwoodite
+    if gt depth 230 ::
+      return select gt band 41 Granite Peridotite
+    return mineral depth 127 band
   fn geology i g:m start x y seed depth radius ::
     let layer noise x y seed 8; let fold noise x y xor seed 1771 6
     let host ++ layer >> fold 1
-    if lt radius ++ 1130 ++ layer >> fold 1 ::
-      return or Lava 240
+    let core corePhase radius host
+    if ne core Air ::
+      return core
     if and gt depth 110 lt abs ++ fold >> layer 2 6 ::
-      if lt radius 1580 ::
-        return or Lava 224
-      return select and lt depth 680 lt layer neg 18 Water Air
+      if or lt radius 2020 and gt layer 47 lt radius 3130 ::
+        return or Lava 240
+      if lt depth 680 ::
+        return select lt layer neg 18 Water Air
     let band ++ host -- and >>> ++ depth fold 2 63 32
-    let bed or Rock << mineral depth 127 band 4
+    let bed or Rock << mantleBed depth radius band 4
     if gt depth 1370 ::
       return bed
     let vein seam x y seed layer fold

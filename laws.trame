@@ -117,6 +117,15 @@ decls :
     if and eq prior Fire eq brush Water ::
       return eq next Steam
     return eq out old
+  fn coreLaw b radius face ::
+    let phase :3 corePhase radius sub mul face 12 192
+    if lt radius sub InnerCore 12 ::
+      return eq phase Metal
+    if gt radius add OuterCore 24 ::
+      return eq phase Air
+    if and ge radius add InnerCore 12 lt radius sub OuterCore 24 ::
+      return eq phase MoltenAlloy
+    return or eq phase Air or eq phase Metal eq phase MoltenAlloy
   fn depthLaw b depth face j ::
     let rock :4 mineral depth sub mul j 7 7 sub mul face 24 96
     if eq rock Coal ::

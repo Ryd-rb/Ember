@@ -80,11 +80,19 @@ decls :
     let expected bits Air Soil Water Rock Lava Wood Leaves
     if ne and types expected expected ::
       return 104
-    let rocks bits Basalt Granite Peridotite Coal Iron Gold Copper Diamond
+    let rocks bits Basalt Granite Peridotite Coal Iron Gold Copper Diamond Ringwoodite Bridgmanite Ferronickel
     if ne and rockTypes rocks rocks ::
       return 105
     if or le high 3490 ge low Sea ::
       return 106
+    if or ne read g index C C Metal ne read g index sub C 1050 C MoltenAlloy ::
+      return 107
+    for i 0 128 ::
+      let a mul i 256
+      if ne read g :3 polar a sub InnerCore 32 Metal ::
+        return 108
+      if ne read g :3 polar a sub OuterCore 48 MoltenAlloy ::
+        return 109
     return 0
   fn poles i s:m g:m q:m ::
     blank s g q 42
@@ -119,6 +127,20 @@ decls :
     return 0
   fn reactions i s:m g:m q:m ::
     blank s g q 81
+    let lump index C 512; let deep index C sub C 1100
+    write g lump MoltenAlloy; write g deep MoltenAlloy
+    if le :3 warmth Lava MoltenAlloy :3 warmth Lava or Lava 240 ::
+      return 450
+    if :7 reaction g q 0 deep MoltenAlloy 0 ::
+      return 451
+    if inv :7 reaction g q 0 lump MoltenAlloy 0 ::
+      return 452
+    if or ne read g deep MoltenAlloy ne read g lump Metal ::
+      return 453
+    write g add deep 1 Water
+    quench g q 0 deep add deep 1 Lava 0
+    if or ne read g deep Metal ne kind read g add deep 1 Steam ::
+      return 454
     for i 0 32 ::
       for hot Lava 6 ::
         for side 0 2 ::
