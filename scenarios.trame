@@ -1520,6 +1520,148 @@ decls :
       return 683
     write g spark Air; surveyPlot s g q 0 house
     put s Tick tick; return 0
+  fn mineDrill i s:m g:m q:m ::
+    let house village 0; let d :2 storehouse house; let wood add house 3
+    let man animal 0; let worker add d Digger; let at add d DigSite
+    let iron add d MetalOre; let stone add d Stonework; let bars add d Ingots
+    for j 0 256 ::
+      put s add d j 0; put s add Houses j 0
+    for j neg 142 143 ::
+      put s add Heights and j 32767 3290
+    put s house 0; put s add house 1 3350; put s add house 4 0; put s wood 0
+    spawn s man People 0 3352 house 501 1
+    if :6 delving s g q 0 man ::
+      return 701
+    if :7 enterMine s g q 0 house man ::
+      return 702
+    if :7 forge s g q 0 house d ::
+      return 703
+    prospect s g house
+    if ne s.at 0 ::
+      return 704
+    put s add house 4 1; put s wood 44
+    let duty :9 tradeWork s g q 0 house man 0 0
+    if ne duty neg 1 ::
+      return 705
+    stroke g q 0 sub C 100 840 add C 100 840 99 Rock 0
+    stroke g q 0 sub C 96 728 add C 96 728 22 Air 0
+    stroke g q 0 sub C 96 748 add C 96 748 2 Soil 0
+    for j neg 136 137 ::
+      put s add Heights and j 32767 3350
+    for j 20 52 ::
+      for k 27 47 ::
+        write g polar j sub 3350 k or Rock << Iron 4
+    for j 68 123 ::
+      write g polar j 3332 Water
+    prospect s g house
+    let a get s add d PitAngle; let level get s add d PitLevel
+    if or lt a 20 gt a 51 ::
+      return 706
+    if inv :2 metal or Rock << Copper 4 ::
+      return 707
+    write g s.at Air
+    if :7 enterMine s g q 0 house man ::
+      return 708
+    set duty :9 tradeWork s g q 0 house man a 0
+    if ne s.at 0 ::
+      return 709
+    stroke g q 0 C 746 add C 38 746 1 Soil 0
+    set duty :9 tradeWork s g q 0 house man 0 0
+    if or lt duty 20 gt duty 51 ::
+      return 710
+    set a duty; write g s.at Soil
+    set duty :9 tradeWork s g q 0 house man a 0
+    if or ne s.worker man ne material g s.at Wood ::
+      return 711
+    let before s.Dug
+    for j 0 30 ::
+      behave s g q 0 man 0
+    if or le s.Dug before ge get s add man 2 3350 ::
+      return 712
+    put s add d Alarm 41
+    for i 0 20 ::
+      let retreat :6 delving s g q 0 man
+    if or ne s.worker 0 lt get s add man 2 3350 ::
+      return 713
+    put s add d Alarm 0
+    let grate read g s.at; write g s.at Air
+    if :7 enterMine s g q 0 house man ::
+      return 735
+    write g s.at grate
+    if inv :7 enterMine s g q 0 house man ::
+      return 714
+    for i 0 360 ::
+      let cutting :6 delving s g q 0 man
+    if or ne s.worker 0 or eq s.iron 0 eq s.stone 0 ::
+      return 715
+    let anvil add d Furnace; let pit polar 32762 3352
+    write g pit Water
+    if :7 forge s g q 0 house d ::
+      return 716
+    write g pit Air
+    if inv :7 forge s g q 0 house d ::
+      return 717
+    if or le s.bars 0 ne material g s.anvil Rock ::
+      return 718
+    put s wood 60; put s add house 4 0; put s Huts 0
+    if inv :7 cottage s g q 0 house 3 ::
+      return 719
+    put s add house 4 1; put s Crafted 0; let count s.Improved
+    for j 0 260 ::
+      foundry s g house
+      if eq rem j 5 0 ::
+        set duty :9 tradeWork s g q 0 house man 0 2
+    if or ne s.Crafted 15 lt get s add d Arrows 18 ::
+      return 720
+    if or le s.Improved count eq get s add Houses 13 0 ::
+      return 721
+    if :7 improve s g q 0 house d ::
+      return 722
+    put s bars 7; put s add d Tools 0
+    put s add house 9 2; put s add house 4 Lots
+    put s Solar 0; put s add house 15 0
+    set duty :8 decide s g q 0 man 0 2
+    if or ne get s add man 7 Hammer ne get s add d Tools 1 ::
+      return 736
+    put s add Houses 13 0; put s add Houses 6 3420
+    if :7 improve s g q 0 house d ::
+      return 737
+    put s bars 0; put s iron 0
+    if :7 smith s g q 0 house d ::
+      return 723
+    if :7 improve s g q 0 house d ::
+      return 724
+    put s add d Tools 0; put s stone 31; put s wood 0
+    if :7 smith s g q 0 house d ::
+      return 738
+    put s wood 5
+    if inv :7 smith s g q 0 house d ::
+      return 739
+    if or ne s.stone 25 ne get s add d Tools 1 ::
+      return 740
+    write g s.anvil Air; foundry s g house
+    if ne s.anvil 0 ::
+      return 725
+    put s at polar 70 3350; put s add d PitAngle 70; put s add d PitLevel 3350
+    put s add d TargetDepth 50; put s add d DigDepth 0
+    write g s.at Soil; write g polar 70 3349 Water
+    if inv :7 enterMine s g q 0 house man ::
+      return 726
+    put s add man 8 0; let cut :6 delving s g q 0 man
+    if eq get s add d Hoist 0 ::
+      return 727
+    write g s.at Air
+    if :6 delving s g q 0 man ::
+      return 728
+    put s at polar 70 3350; write g s.at Soil
+    put s add d DigDepth 0; put s add d TargetDepth 50; put s wood 4
+    if inv :7 enterMine s g q 0 house man ::
+      return 729
+    perish s man
+    if ne s.worker 0 ::
+      return 730
+    stroke g q 0 sub C 100 840 add C 100 840 99 Air 0
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -1570,6 +1712,9 @@ decls :
     if ne code 0 ::
       return code
     set code salvageDrill s g q
+    if ne code 0 ::
+      return code
+    set code mineDrill s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

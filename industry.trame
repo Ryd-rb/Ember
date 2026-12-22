@@ -1,0 +1,203 @@
+!k2 uses storehouse:1 polar:2 elevation:2 radial:1 material:2 read:2
+  arc:2 lodge:2 dossier:1 hash:3 surface:3 bearing:1
+(
+const (
+PitAngle 31
+PitLevel 32
+TargetDepth 33
+Digger 34
+Cable 35
+Hoist 36
+Prospects 37
+Tailings 38
+IngotTime 39
+Pick 22
+Hammer 23
+Climb 24
+)
+decls :
+  fn metal b v ::
+    let seam >>> v 4
+    return and eq and v 15 Rock or eq seam Copper or eq seam Iron eq seam Gold
+  fn prospect v s:m g:r house ::
+    let d storehouse house; let trial ++ d Prospects; let seed hash house s.trial s.Seed
+    let best 0; let high 0; let limit 301; let quality neg 2000
+    for j 0 16 ::
+      let side select eq and j 1 0 1 neg 1
+      let x ++ 26 ++ ** >>> j 1 11 and >>> seed and j 15 7
+      let a and ++ s.house ** x side 32767
+      let h elevation s a
+      if and gt h ++ Sea 4 inv :5 sheltered s house a h ::
+        let grade 0; let end 48; let safe +
+        for i 1 97 ::
+          let depth ** i 3
+          let v read g polar a -- h depth; let k and v 15
+          if or eq k Water ne and Hot :2 bits k 0 ::
+            set safe -
+          if and safe metal v ::
+            set grade ++ grade 1; set end ++ depth 2
+        let score -- -- ** grade 600 x select safe 0 180
+        if gt score quality ::
+          set best a; set high h; set limit end; set quality score
+    put s trial ++ s.trial 1
+    if eq high 0 ::
+      ret
+    put s ++ d PitAngle best; put s ++ d PitLevel high
+    put s ++ d TargetDepth limit; put s ++ d DigDepth 0
+    put s ++ d DigSite polar best high; ret
+  fn cutLayer b s:m g:m q:m bank house d depth ::
+    let a get s ++ d PitAngle; let h -- get s ++ d PitLevel depth
+    for j neg 2 3 ::
+      let k material g polar ++ a j h
+      if or eq k Water ne and Hot :2 bits k 0 ::
+        return -
+    for j neg 2 3 ::
+      let p polar ++ a j h; let v read g p; let k and v 15
+      if :2 soil k ::
+        salvage s house v; place g q bank p Air
+    put s ++ d DigDepth depth
+    put s Dug ++ s.Dug 1; return +
+  fn enterMine b s:m g:m q:m bank house id ::
+    let d storehouse house; let p get s ++ d DigSite
+    let a get s ++ d PitAngle; let h get s ++ d PitLevel
+    let active ++ d Digger; let wood ++ house 3
+    if or eq p 0 ne s.active 0 ::
+      return -
+    if eq get s ++ d DigDepth 0 ::
+      if or lt s.wood 1 inv :2 soil material g p ::
+        return -
+      place g q bank p :3 cell Wood id
+      put s wood -- s.wood 1
+    if ne material g p Wood ::
+      return -
+    put s active id; put s ++ d Cable 0; put s ++ d Hoist 0
+    put s ++ id 1 a; put s ++ id 2 ++ h 1; put s ++ id 12 polar a ++ h 1
+    put s ++ id 7 Climb; put s ++ id 8 1; return +
+  fn delving b s:m g:m q:m bank id ::
+    let house get s ++ id 6; let d storehouse house; let worker ++ d Digger
+    if ne s.worker id ::
+      return -
+    let level get s ++ d PitLevel; let a get s ++ d PitAngle
+    let rope ++ d Cable; let rising ++ d Hoist; let pause ++ id 8
+    let last get s ++ d DigDepth; let end get s ++ d TargetDepth
+    let p get s ++ id 12; let hatch get s ++ d DigSite
+    if or ne material g hatch Wood ne and Hot :2 bits material g p 0 ::
+      put s worker 0; put s ++ d DigSite 0; put s pause 0; return -
+    if or ge s.rope end or ne get s ++ d Alarm 0 or ne get s ++ d Enemy 0 eq material g p Water ::
+      put s rising 1
+    if and eq s.rising 0 gt s.pause 0 ::
+      put s pause -- s.pause 1; return +
+    let job ++ id 7; put s job Climb
+    otherwise ne s.rising 0 ::
+      put s rope max 0 -- s.rope 2
+      if eq s.rope 0 ::
+        put s worker 0; put s job Walk; put s pause 8
+        if ge last end ::
+          put s ++ d DigSite 0
+    ::
+      otherwise ge s.rope last ::
+        if inv cutLayer s g q bank house d ++ last 1 ::
+          put s rising 1; put s ++ d TargetDepth last; return +
+        put s job Pick; put s pause select eq get s ++ d Tools 0 3 1
+        put s rope ++ s.rope 1
+      ::
+        put s rope min last ++ s.rope 2
+    let height select eq s.rope 0 ++ level 1 -- level s.rope
+    put s ++ id 12 polar a height; put s ++ id 2 height
+    let stride ++ id 11; put s stride and ++ s.stride 1 31
+    return +
+  fn forge b s:m g:m q:m bank house d ::
+    let anvil ++ d Furnace; let rock ++ d Stonework; let iron ++ d MetalOre
+    let bars ++ d Ingots; let wood ++ house 3; let time ++ d ForgeTime
+    if eq s.anvil 0 ::
+      let a and -- s.house 6 32767; let floor surface s g a
+      if or lt s.rock 4 eq floor 0 ::
+        return -
+      let p polar a ++ radial floor 2
+      if ne material g p Air ::
+        return -
+      place g q bank p or Rock << Basalt 4
+      put s anvil p; put s rock -- s.rock 4
+    if or gt s.time 0 or eq s.iron 0 eq s.wood 0 ::
+      return -
+    let units min 4 s.iron
+    put s bars min 80 ++ s.bars units; put s iron -- s.iron units
+    put s wood -- s.wood 1; put s time 64
+    let embers polar bearing s.anvil ++ radial s.anvil 2
+    if eq material g embers Air ::
+      place g q bank embers :3 cell Smoke house
+    put s Smelted ++ s.Smelted units; return +
+  fn improve b s:m g:m q:m bank house d ::
+    let rock ++ d Stonework; let bars ++ d Ingots
+    if or lt s.rock 4 eq s.bars 0 ::
+      return -
+    for j 0 Lots ::
+      let l lodge house j; let level ++ l 13
+      if and ne s.l 0 eq s.level 0 ::
+        let a get s ++ l 1; let h get s ++ l 6; let w get s ++ l 3
+        let made 0
+        for i 0 2 ::
+          let x ++ a select eq i 0 neg w w
+          let p polar x ++ h 1
+          if eq material g p Wood ::
+            place g q bank p or Rock << Granite 4; set made ++ made 1
+        if gt made 0 ::
+          put s level 1; put s bars -- s.bars 1; put s rock -- s.rock 4
+          put s Improved ++ s.Improved 1; return +
+    return -
+  fn smith b s:m g:m q:m bank house d ::
+    let wood ++ house 3; let pick ++ d Tools; let arrows ++ d Arrows
+    let bows ++ d Bows; let spears ++ d Spears; let bars ++ d Ingots
+    if lt s.bars 6 ::
+      if forge s g q bank house d ::
+        return +
+    if eq s.wood 0 ::
+      return -
+    if eq s.bars 0 ::
+      let rock ++ d Stonework
+      let item select eq s.pick 0 pick select eq s.spears 0 spears select eq s.bows 0 bows select lt s.arrows 6 arrows 0
+      if or lt s.rock 6 eq item 0 ::
+        return -
+      put s rock -- s.rock 6; put s wood -- s.wood 1
+      put s item ++ s.item select eq item arrows 8 1
+      put s Crafted or s.Crafted bits -- -- item d Tools
+      return +
+    let extra select lt s.spears 5 spears select lt s.bows 3 bows select lt s.pick 3 pick 0
+    let item select eq s.pick 0 pick select eq s.spears 0 spears select eq s.bows 0 bows select lt s.arrows 18 arrows extra
+    if eq item 0 ::
+      return improve s g q bank house d
+    put s item ++ s.item select eq item arrows 12 1
+    put s wood -- s.wood 1; put s bars -- s.bars 1
+    put s Crafted or s.Crafted bits -- -- item d Tools; return +
+  fn tradeWork i s:m g:m q:m bank house id a r ::
+    let d storehouse house; let wood get s ++ house 3; let role get s dossier id
+    let distance abs arc a s.house
+    let onDuty or eq role Builders or eq role Keepers eq role Woodcutters
+    if or inv onDuty or lt wood 2 lt get s ++ house 4 1 ::
+      return neg 1
+    let rock get s ++ d Stonework; let iron get s ++ d MetalOre
+    let bars get s ++ d Ingots; let active get s ++ d Digger
+    if and lt distance 14 or gt bars 0 ge rock 4 ::
+      if smith s g q bank house d ::
+        put s ++ id 7 Hammer; put s ++ id 8 26; return a
+    if or ne active 0 or ge ++ iron bars 30 ne and r 3 0 ::
+      return neg 1
+    if eq get s ++ d DigSite 0 ::
+      prospect s g house
+    if eq get s ++ d DigSite 0 ::
+      return neg 1
+    let b get s ++ d PitAngle
+    if le abs arc b a 3 ::
+      if enterMine s g q bank house id ::
+        return a
+      put s ++ d DigSite 0; return neg 1
+    return b
+  fn foundry v s:m g:r house ::
+    let d storehouse house; let hot ++ d ForgeTime; let anvil ++ d Furnace
+    put s hot max 0 -- s.hot 1
+    if ne material g s.anvil Rock ::
+      put s anvil 0; put s hot 0
+    ret
+entry 'foundry'
+name industry
+)

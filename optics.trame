@@ -658,6 +658,18 @@ decls :
     let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y one
     let shade vec3 zero
     let job get state ++ a 7
+    if or eq job 22 eq job 23 ::
+      let hand round mul f2 sin mul tick f11
+      let x round v.x; let y round v.y
+      if and eq x f3 le abs sub y add f3 hand one ::
+        return v4 .547 .318 .174 one
+      let toolspan select eq job 22 f2 one
+      if and le abs sub x f3 toolspan eq y add f5 hand ::
+        return v4 .818 .843 .886 one
+      if and eq job 23 and eq x f5 eq y add f2 hand ::
+        return v4 one .641 .167 one
+    if and eq job 24 and eq round v.x f2 eq round v.y add f4 round gait ::
+      return v4 .759 .462 .243 one
     if or eq job 20 eq job 21 ::
       let work rescue v job tick
       if gt length work .01 ::
@@ -684,6 +696,57 @@ decls :
     let lit smooth -.32 .15 dot div pos max one length pos solar
     let alpha mul step .01 length shade sub one smooth 2.3 f4 fixed 6
     return vec4 mul shade add .67 mul .4 lit alpha
+  fn yard i item ::
+    return ++ 69632 << >>> item 1 8
+  fn sitePoint f2 item ::
+    let d yard item
+    let pos unpack get state ++ d select eq and item 1 0 13 16
+    let drop mul .5 float get state ++ d 17
+    return select eq and item 1 0 pos sub pos mul unit get state ++ d 31 drop
+  fn industry f4 index item ::
+    let d yard item; let forge eq and item 1 0
+    let p get state ++ d select forge 13 16
+    if or eq p 0 gt fixed 6 f4 ::
+      return v4 f-2 f-2 zero one
+    let h float get state ++ d 17
+    return quad index sitePoint item select forge f15 add f14 mul h .5
+  fn workshop f4 sv:f2 item ::
+    let d yard item; let pos sitePoint item
+    let p round relative sv pos; let x p.x; let u abs x; let y p.y
+    let rock mix v3 .208 .194 .205 v3 .487 .482 .521 hash p
+    let brass v3 .942 .663 .273; let wood v3 .503 .276 .133
+    let iron v3 .697 .722 .752
+    if eq and item 1 0 ::
+      let hot gt get state ++ d 29 0
+      if and eq y f-2 le u f5 ::
+        return vec4 rock one
+      if and le u f4 and ge y f-1 le y f3 ::
+        if and le u f2 le y one ::
+          let fire mix v3 .995 .321 .086 v3 one .896 .353 hash add p floor mul val 2 .12
+          return vec4 select hot fire v3 .128 .105 .142 one
+        return vec4 rock one
+      if and le u f2 and ge y f4 le y f7 ::
+        return vec4 select eq y f6 brass rock one
+      if and eq y one le abs sub x f7 f2 ::
+        return vec4 iron one
+      if and eq y zero eq x f7 ::
+        return vec4 rock one
+      return v4 one .413 .176 select hot mul .49 exp2 mul -.037 dot p p zero
+    let depth float get state ++ d 17; let z round sub y mul depth .5
+    if and le u f2 and ge z neg depth le z f3 ::
+      if eq u f2 ::
+        return vec4 wood one
+      if eq fract mul z .25 zero ::
+        return vec4 brass one
+    if and le u f4 and ge z zero le z f7 ::
+      if or eq u f4 eq z f7 ::
+        return vec4 wood one
+      if and le u one ge z f5 ::
+        return vec4 iron one
+    let lift float get state ++ d 35
+    if and eq x f3 and le z f7 ge z sub f4 lift ::
+      return vec4 brass one
+    return vec4 zero
   fn roofPos f2 item ::
     if eq and item 15 12 ::
       return unpack get state ++ 1550 << >>> item 4 4
@@ -769,7 +832,7 @@ decls :
       if and eq get state 36 3 ge y sub top one ::
         return vec4 mul v3 .847 .923 .968 shade one
       if eq y base ::
-        return vec4 mul timber shade one
+        return vec4 mul select eq get state ++ a 13 0 timber v3 .908 .547 .223 shade one
       let motif round mul f2 abs sub mul f2 fract mul add u ochre .217 one
       if eq y add add base one motif ::
         return vec4 mul select eq motif f2 bone dye shade one
@@ -777,6 +840,10 @@ decls :
         return vec4 mul bone shade one
       return vec4 mul strawEdge shade one
     let wall sub width f2
+    if and ne get state ++ a 13 0 and le u add wall one and ge y f-10 le y f-8 ::
+      if gt u f2 ::
+        let stone mix v3 .262 .235 .292 v3 .586 .594 .629 hash floor mul p v2 .33 .5
+        return vec4 mul stone shade one
     if and le u wall and lt y base ge y f-10 ::
       let door select eq and seed 8 0 zero one
       if and le abs sub x door one le y f-5 ::
@@ -967,6 +1034,6 @@ entries ::
   vertex 'screen'; fragment 'sky'; fragment 'light'; fragment 'survey'; fragment 'scene'; vertex 'panel'
   fragment 'ink'; vertex 'life'; fragment 'actor'; vertex 'home'; fragment 'shelter'
   vertex 'tower'; fragment 'citadel'; vertex 'vapor'; fragment 'storm'
-  vertex 'kelp'; fragment 'frond'
+  vertex 'kelp'; fragment 'frond'; vertex 'industry'; fragment 'workshop'
 name optics
 )

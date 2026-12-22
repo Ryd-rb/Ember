@@ -313,6 +313,9 @@ decls :
       if le abs arc a fieldAt 9 ::
         field s g q bank house; occupy s id Sow -- 18 >>> get s ++ bio 1 3; return a
       return fieldAt
+    let assignment :9 tradeWork s g q bank house id a r
+    if ge assignment 0 ::
+      return assignment
     let wood get s ++ house 3
     let need or and build lt wood 3 and eq role Woodcutters lt wood 38
     if and need ne get s ++ d TreeTarget 0 ::
@@ -357,6 +360,9 @@ decls :
     ret
   fn perish v s:m id ::
     if eq s.id People ::
+      let miner ++ storehouse get s ++ id 6 Digger
+      if eq s.miner id ::
+        put s miner 0
       leave s id
       let count ++ get s ++ id 6 9; put s count max 0 -- s.count 1
     if eq s.id Goblin ::
@@ -492,6 +498,9 @@ decls :
     let age ++ id 4; let wait ++ id 8; let task ++ id 7; let a get s ++ id 1
     put s ++ id 14 get s ++ id 12
     put s age ++ s.age 1
+    if eq k People ::
+      if :6 delving s g q bank id ::
+        ret
     if footing s g id k a ::
       ret
     if eq k People ::
@@ -525,7 +534,7 @@ decls :
           upkeep s g q bank id
     let town village and s.Tick 15
     if gt get s ++ town 9 0 ::
-      surveyPlot s g q bank town
+      foundry s g town; surveyPlot s g q bank town
       splitLogs s g q bank town
       if eq and s.Tick 112 0 ::
         commons s g q bank town
