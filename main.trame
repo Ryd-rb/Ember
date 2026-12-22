@@ -5,7 +5,7 @@ graphics optics
 images ::
   screen stars; texture field 1024 1024 7; texture chart 1024 1024 6; atlas letters
 init :7 call boot state view cells queue input
-kernels :13 planet orbit crust matter weather flora life powers hands interface checks scenarios laws
+kernels :14 planet orbit crust matter weather flora life depths powers hands interface checks scenarios laws
 labels ::
   GodName 'God' 25 bold; SandboxName 'Sandbox' 25 bold
   SpringName Spring 19 bold; SummerName Summer 19 bold
@@ -17,11 +17,11 @@ labels ::
   LeftLabel L 19 bold; RightLabel R 19 bold; BackLabel B 19 bold; OrbitLabel Orbit 21 regular
   ZoomLabel Zoom 21 regular; EraseLabel Erase 21 regular
   TouchLabel 'G  /  A     Mode' 19 regular; VisitLabel 'Tab  /  LT    Village' 19 regular
-  PauseTitle Paused 40 bold
+  CaveLabel 'C   Caves' 19 regular; PauseTitle Paused 40 bold
   ResumeLabel Resume 25 bold; ResetLabel 'Reset view' 25 bold; NewLabel 'New planet' 25 bold
   QuitLabel Quit 25 bold; ReplaceLabel 'Replace this planet?' 25 bold
   ConfirmQuit 'Quit without saving?' 25 bold
-  GuideA 'G  /  A   Mode       Tab  /  LT   Village' 21 regular
+  GuideA 'G  Mode      Tab  Village      C  Caves' 21 regular
   GuideB 'L  Orbit     R  Zoom     RT  Use' 21 regular
   GuideC 'X  Cycle     B  Erase     Y  Slow' 21 regular
   GuideD 'Tap   /   A   /   Enter' 17 bold; NameEraser Eraser 27 bold
@@ -44,11 +44,11 @@ loop ::
   call compose state touches view shapes type; draw screen sky stars 3 1 opaque :2 view 8
   draw screen light field 3 1 opaque always; draw screen survey chart 3 1 opaque always
   draw screen scene display 3 1 opaque always
-  draw home shelter display 6 64 blend always; draw life actor display 6 640 blend always
+  draw home shelter display 6 64 blend always; draw life actor display 6 1280 blend always
   draw vapor storm display 6 128 blend always
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
 memory ::
-  events input; words state 65536; words touches 96; words cells 16777216; words queue 2162688
+  events input; words state 131072; words touches 96; words cells 16777216; words queue 2162688
   words view 32; words shapes 16384; metrics type; words trial 6160
 name Ember
 proofs ::

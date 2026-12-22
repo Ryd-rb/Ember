@@ -139,12 +139,16 @@ decls :
     panel s d 493 74 68 64 28
     box s d 493 80 25 19 2 White 255; box s d 493 84 7 11 1 Panel 255
     segment s d 476 74 493 60 65 Accent 255; segment s d 493 60 510 74 65 Accent 255
+    panel s d 579 74 68 64 28
+    segment s d 566 77 581 57 51 hex '98dbfa' 255; segment s d 581 57 592 75 54 hex b9a5ff 255
+    segment s d 566 77 578 91 56 hex '81a0ea' 255; segment s d 592 75 578 91 58 hex d7abff 255
+    segment s d 581 57 578 91 45 White 255
     let speed sub w 180; let slow yes s Slow; panel s d speed 74 100 62 31
     label s d m select slow SlowLabel FastLabel speed 73 select slow Accent White 255
     if yes s Hint ::
       let a min 255 */ s.Hint 255 500000
       label s d m TouchLabel 150 139 Soft a
-      label s d m VisitLabel 493 139 Soft a
+      label s d m VisitLabel 462 139 Soft a; label s d m CaveLabel 600 139 Soft a
     ret
   fn powerTint i k ::
     if eq k Rain ::

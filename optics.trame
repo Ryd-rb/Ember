@@ -1,6 +1,6 @@
 !g2 (
 bindings ::
-  words view 32; words cells 16777216; words shapes 16384; words state 65536
+  words view 32; words cells 16777216; words shapes 16384; words state 131072
   image stars; image field; image chart; image letters
 decls :
   fn screen f4 index item ::
@@ -220,6 +220,8 @@ decls :
     if eq k 3 ::
       if eq v 243 ::
         return alloy p r time grain 1
+      if and eq v 195 and lt r f3120 gt edge .44 ::
+        return mix v3 .296 .607 .839 v3 .772 one .959 grain
       let col geology p r grain >>> v 4 sun facing shade farRock detail; set col add col mul v3 .04 .087 .134 local.z
       let emission add .71 mul .28 noise sub mul p .065 mul time .13
       return add col add mul glow emission near
@@ -283,6 +285,9 @@ decls :
     let cover mul sub one smooth f3110 f3450 r sub one smooth .15 .55 far.y
     let ground max sub one smooth f2980 f3220 r cover
     let caves add v3 .04 .038 .079 mul v3 .028 .029 .047 noise mul p .008
+    let seams noise add mul spin p .026 mul f2 noise mul p .008
+    let cavernShade add mul seams .18 mul local.y .58
+    set caves add caves mul v3 .055 .071 .128 mul cavernShade mid.y
     set air mix air caves ground; let flicker add .59 mul .20 sin add mul time f3 mul pos.y .036
     set air add air add mul glow flicker near
     let soot add mul local.w .91 add mul mid.w 1.12 mul far.w .16
@@ -328,10 +333,10 @@ decls :
     let d sub world sv pos; let up div pos max one length pos
     return v2 dot d v2 neg up.y up.x dot d up
   fn position f2 item ::
-    let a ++ 2048 << item 4; let age and -- get state 1 item 7
+    let a ++ 73728 << item 4; let age and -- get state 1 item 7
     return mix unpack get state ++ a 14 unpack get state ++ a 12 div float age f8
   fn life f4 index item ::
-    let a ++ 2048 << item 4
+    let a ++ 73728 << item 4
     if or eq get state a 0 gt fixed 6 f4 ::
       return v4 f-2 f-2 zero one
     return quad index position item mul f15 max one mul .5 fixed 6
@@ -452,8 +457,56 @@ decls :
     if and big and eq b f2 eq a f-1 ::
       return fin
     return vec3 zero
+  fn lurker f3 p:f2 k time:f32 gait:f32 tint:f32 ::
+    let a round p.x; let b round p.y; let q abs a
+    let sheen mix v3 .272 .954 .858 v3 .546 .573 one tint
+    let dusk v3 .216 .171 .314
+    if eq k 11 ::
+      let y sub b round mul f2 sin mul time 3.2
+      if le add q abs y f2 ::
+        return select lt add q abs y f2 v3 .835 one .934 sheen
+      if and le y f-2 ge y f-5 ::
+        if eq a round mul 1.4 sin add y mul time 5.2 ::
+          return mul sheen .71
+      return vec3 zero
+    if eq k 12 ::
+      let flap sin mul time f14
+      if and le q one le abs b f2 ::
+        return select eq b f-1 mul sheen .67 dusk
+      if and eq q one eq b f3 ::
+        return v3 .655 .349 .669
+      if and ge q f2 le q f6 ::
+        let h round mul flap mul q .67
+        if eq b h ::
+          return v3 .656 .439 .794
+        if and lt b h ge b sub h select eq q f4 one f2 ::
+          return v3 .312 .226 .498
+      return vec3 zero
+    if eq k 13 ::
+      let spine round add f2 sin add mul p.x .7 mul time f5
+      if and ge a f-6 le a f3 ::
+        if eq b spine ::
+          return v3 .657 .345 .552
+        if and gt a f-4 eq b sub spine one ::
+          return v3 .946 .496 .254
+        if and eq b add spine one eq fract mul a .5 zero ::
+          return sheen
+      if and ge a f3 le a f6 ::
+        if and ge b one le b f3 ::
+          return select eq b one v3 one .719 .364 v3 .598 .303 .453
+        if and eq a f3 eq b f4 ::
+          return sheen
+      if and le q f3 and eq b zero eq q add f2 round gait ::
+        return dusk
+      return vec3 zero
+    let hop max zero sin mul time 5.3
+    let v sub b round mul f2 hop
+    let height sub add f3 round hop floor mul .36 mul q q
+    if and ge v zero le v height ::
+      return select eq v height sheen mix v3 .108 .284 .316 sheen .32
+    return vec3 zero
   fn actor f4 sv:f2 item ::
-    let a ++ 2048 << item 4; let k get state a; let pos position item
+    let a ++ 73728 << item 4; let k get state a; let pos position item
     let time div val 2 f120; let tint div float and get state ++ a 10 255 f255
     let tick add time mul tint f24
     let young lt get state ++ a 4 220; let face float get state ++ a 3
@@ -467,8 +520,13 @@ decls :
       set shade mammal sub v v2 zero max zero gait k gait
     if and ge k 5 le k 7 ::
       set shade bird add v v2 zero bob k sin mul tick select eq k 7 6.7 12.5
-    if ge k 8 ::
+    if and ge k 8 le k 10 ::
       set shade marine add v v2 zero bob k sin mul tick 14.3
+    if ge k 11 ::
+      set shade lurker add v v2 zero bob k tick gait tint
+      let shine select eq k 11 v3 .163 .897 .785 v3 .474 .262 .703
+      let halo mul select eq k 11 .26 .11 exp2 mul -.029 dot v v
+      return vec4 mix shine shade step .01 length shade max halo step .01 length shade
     let lit smooth -.32 .15 dot div pos max one length pos solar
     let alpha mul step .01 length shade sub one smooth 2.3 f4 fixed 6
     return vec4 mul shade add .67 mul .4 lit alpha

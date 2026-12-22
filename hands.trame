@@ -33,6 +33,8 @@ decls :
     put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
     for i Season Heights ::
       put s i 0
+    for i Deep Records ::
+      put s i 0
     generate s g q seed; awaken s g q; home s; ret
   fn accept v s:m t:m g:m q:m opt ::
     if ne opt s.Choice ::
@@ -110,6 +112,8 @@ decls :
       flip s Mode; put s Erase 0; resetContacts s t
     if eq action 8 ::
       visit s t
+    if eq action 9 ::
+      resetContacts s t; descend s
     if eq action 2 ::
       pause s t
     if eq action 3 ::
@@ -157,6 +161,8 @@ decls :
       flip s Mode; put s Erase 0; resetContacts s t
     if eq key 9 ::
       visit s t
+    if eq key 67 ::
+      resetContacts s t; descend s
     if eq key 88 ::
       change s 1
     if eq key 89 ::
@@ -285,9 +291,12 @@ decls :
       ret
     let leftTrigger gt input.9 88
     if and leftTrigger inv yes s Visiting ::
-      visit s t
+      otherwise flag pad LB ::
+        resetContacts s t; descend s
+      ::
+        visit s t
     put s Visiting select leftTrigger 1 0
-    let dt clamp input.2 0 50000; hold s dt pad; let keys s.Keys
+    let dt clamp input.2 0 50000; hold s dt select leftTrigger and pad inv LB pad; let keys s.Keys
     drift s dt stick keys 1 4 input.5 stick keys 32 16 input.6 input.7 stick keys 8 2 input.8
     project s v w h; trigger s t v g q input.10; put s Hint max 0 sub s.Hint dt; ret
   fn nextTick i tick ::
@@ -295,7 +304,7 @@ decls :
   fn step v s:m g:m q:m ::
     let tick s.Tick; let current :2 bank s
     if yes s Fresh ::
-      clockwork s g q current; orchard s g q current; community s g q current
+      clockwork s g q current; orchard s g q current; community s g q current; underground s g q current
     put s Active :7 advance s g q current tick s.Seed; put s Tick nextTick tick
     put s Animate rem add s.Animate 1 491520; ret
   fn stepTime i pending dt slow:b ::

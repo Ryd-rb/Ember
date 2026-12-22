@@ -5,6 +5,7 @@ play :
   'EMBER   /   A little living world built in Trame'
   'Open Ember.exe. Use --windowed for a window or --seed 6221105 to revisit a starting planet.'
   'Try the house button, Tab or LT to visit a village. Watch the hearth after dark. The next press jumps to another settlement.'
+  'The crystal, C or LB with LT takes you into the caves, starting with the largest halls. Tab brings you back to a village.'
   'Use the wheel to zoom, left and right to orbit, W and S to pan. Up and down also zoom. R resets the view.'
   'Tap God or press G or A to switch modes. Tap a tool, press 1 through 9 or cycle with X.'
   'In God mode, drag to draw. Right mouse erases. E locks the eraser. Use + or - to resize the brush.'
@@ -45,6 +46,7 @@ notes :
   'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and rain, snow and ash return to the ground. Tides move water between connected coasts.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements and 640 inhabitants including wild creatures. People farm, hunt, fish, share food, build and raise children.'
+  'depths.trame cuts 16 winding shafts with vaulted halls, paired passage loops and quartz ledges. Wisps and bats drift through the tunnels. Slimes and wyrms inhabit the chamber floors.'
   'These are bounded game models. Heights and ore depths use cell units. Tides, heat and weather are local approximations. God tools can replace material directly.'
   'powers.trame defines the nine Sandbox events. orbit.trame, hands.trame and interface.trame control the camera, input and tool layout.'
   'Use --check for the finite laws in laws.trame and gameplay scenarios in checks.trame and scenarios.trame. Build verification also compares installed code with the source replay.'
@@ -59,11 +61,11 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :15 main planet orbit crust matter weather flora life powers hands interface checks scenarios laws optics
+sources :16 main planet orbit crust matter weather flora life depths powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1192769; :4 6221105 1 720 2880975; :4 6221105 2 720 258624
-  :4 20261222 0 720 1624221; :4 20261222 1 720 3022084; :4 20261222 2 720 536544
-  :4 neg 123456789 0 720 1756379; :4 neg 123456789 1 720 3354449; :4 neg 123456789 2 720 708661
-  :4 6221105 3 720 419723; :4 neg 123456789 4 960 2047
+  :4 6221105 0 720 1212109; :4 6221105 1 720 2903931; :4 6221105 2 720 273806
+  :4 20261222 0 720 1737343; :4 20261222 1 720 3095583; :4 20261222 2 720 610043
+  :4 neg 123456789 0 720 1761213; :4 neg 123456789 1 720 3369876; :4 neg 123456789 2 720 709793
+  :4 6221105 3 720 434905; :4 neg 123456789 4 960 2047
 )

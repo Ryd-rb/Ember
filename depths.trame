@@ -1,0 +1,180 @@
+!k2 uses index:2 col:1 row:1 hash:3 mix:1 material:2 polar:2 radial:1 bearing:1
+  elevation:2 animal:1 village:1
+(
+const (
+Trail 16
+Rooms 32
+Spans 48
+Passes 12
+)
+decls :
+  fn cavern i i ::
+    return ++ Deep << i 8
+  fn offsetAt i p across up ::
+    let x -- col p C; let y -- row p C; let r max 1 radial p
+    let u ++ col p div -- ** x up ** y across r
+    let v ++ row p div ++ ** y up ** x across r
+    return index u v
+  fn distanceTo i p d ::
+    return max abs -- col p col d abs -- row p row d
+  fn between i p d i n ::
+    let x ++ col p */ -- col d col p i n; let y ++ row p */ -- row d row p i n
+    return index x y
+  fn bore v g:m p d wide seed ::
+    let length max 1 distanceTo p d; let n ++ 1 div length wide
+    for i 0 ++ n 1 ::
+      let mote between p d i n
+      let x col mote; let y row mote; let radius ++ wide and mix ++ i seed 1
+      for j neg radius ++ radius 1 ::
+        let side -- radius div ** j j ++ radius radius
+        let first index -- x side ++ y j
+        for u first ++ first ++ << side 1 1 ::
+          write g u Air
+    ret
+  fn chamber v g:m center width seed ::
+    let x col center; let y row center; let h max 1 radial center
+    let nx div << -- x C 10 h; let ny div << -- y C 10 h
+    let floor neg >>> width 2; let crown >>> width 1; let pigment or Rock << Quartz 4
+    let stride ++ width 9
+    for j neg stride ++ stride 1 ::
+      let across ++ ** ny stride ** nx j
+      let height -- ** ny j ** nx stride
+      let first index -- x stride ++ y j
+      for i first ++ first ++ << stride 1 1 ::
+        let u >> across 10; let v >> height 10; let edge abs u
+        if lt edge width ::
+          let foot ++ floor >> max 0 -- edge >>> ** width 3 2 1
+          let tooth and hash >> u 2 seed 31 7
+          let roof -- ++ crown tooth div ** u u << width 1
+          if and gt v foot le v roof ::
+            write g i Air
+          if and eq v foot eq and tooth 3 0 ::
+            if eq material g i Rock ::
+              write g i pigment
+        set across -- across ny; set height ++ height nx
+    ret
+  fn mouth i s:r home sector seed ::
+    let angle select gt get s ++ home 9 0 s.home ++ << sector 11 1024
+    let b angle; let score neg 2000
+    for i 0 32 ::
+      let side select eq and ++ seed i 1 0 1 neg 1
+      let a and ++ angle ** side ++ 88 << i 2 32767
+      let rise -- elevation s a Sea
+      let quality -- min rise 42 >> i 1
+      if gt quality score ::
+        set score quality; set b a
+    return b
+  fn shaft v s:m g:m q:m id ::
+    let a get s ++ id 1; let h get s ++ id 2; let start get s ++ id 3
+    let high get s ++ id 4; let seed get s ++ id 8
+    let first ++ id Trail; let root get s ++ id 12
+    put s first offsetAt root 0 -- 3 >>> s.id 2
+    let delta :3 arc a start
+    for i 1 ++ Passes 1 ::
+      let r hash id i seed; let bend select eq i Passes 0 -- and r 127 64
+      let angle ++ ++ start */ i delta Passes bend
+      let level ++ high */ i -- h high Passes
+      let p polar angle level; let last get s -- ++ first i 1
+      bore g last p ++ 6 and >>> r 10 3 r
+      put s ++ first i p
+    let exitPos get s ++ first Passes
+    if gt h Sea ::
+      wake q 0 col exitPos row exitPos
+    ret
+  fn wings v s:m g:m id ::
+    let root get s ++ id 12; let seed get s ++ id 8
+    for side 0 2 ::
+      let dir select eq side 0 neg 1 1; let last root
+      for j 0 4 ::
+        let n ++ << side 2 j; let r hash n id seed
+        let wing select eq j 0 197 select eq j 1 333 select eq j 2 287 148
+        let drop select eq j 0 neg 96 select eq j 1 neg 21 select eq j 2 114 172
+        let across ** dir ++ wing -- and r 63 32
+        let pos offsetAt root across ++ drop -- and >>> r 8 63 32
+        let width ++ 28 and >>> r 16 31
+        put s ++ ++ id Rooms n pos; put s ++ ++ id Spans n width
+        bore g last pos ++ 5 and >>> r 12 3 r; chamber g pos width r
+        set last pos
+      bore g last root 7 ++ seed side
+    ret
+  fn hollow v s:m g:m q:m i ::
+    let id cavern i; let seed hash i 517 s.Seed; let home village i
+    let entrance mouth s home i seed; let h elevation s entrance
+    let high select gt h ++ Sea 5 ++ h 9 -- h 70
+    let a and ++ entrance -- and >>> seed 6 255 128 32767
+    let level ++ 2400 and >>> seed 14 255; let root polar a level
+    let size ++ select gt get s ++ home 9 0 108 55 and seed 47
+    put s id size; put s ++ id 1 entrance; put s ++ id 2 high
+    put s ++ id 3 a; put s ++ id 4 level; put s ++ id 5 home
+    put s ++ id 8 seed; put s ++ id 12 root
+    chamber g root size seed; shaft s g q id; wings s g id
+    put s Burrows ++ s.Burrows 9; ret
+  fn bySize v s:m ::
+    for i 0 Towns ::
+      let id cavern i; let rank 0
+      for j 0 Towns ::
+        let b cavern j; let before or gt s.b s.id and eq s.id s.b lt j i
+        set rank ++ rank select before 1 0
+      put s ++ Order rank id; put s ++ id 6 rank
+    ret
+  fn descend v s:m ::
+    let id get s ++ Order s.CaveFocus
+    put s Angle << get s ++ id 3 7; put s Altitude :2 whole get s ++ id 4
+    put s Zoom 458752; put s CaveFocus and ++ s.CaveFocus 1 15; ret
+  fn beast v s:m id i j ::
+    let pos get s ++ ++ id Rooms j; let seed hash j i s.Seed
+    let k ++ Wisp and j 3; let slot animal ++ Monsters ++ << i 3 j
+    spawn s slot k bearing pos radial pos id 450 seed
+    put s ++ slot 12 pos; put s ++ slot 14 pos; put s ++ slot 13 pos
+    put s ++ slot 9 and j 3; put s ++ slot 15 and j 4; ret
+  fn excavate v s:m g:m q:m ::
+    for i 0 Towns ::
+      hollow s g q i
+      for j 0 8 ::
+        beast s cavern i i j
+    bySize s; ret
+  fn walkTunnel b s:m g:r id target speed ::
+    let p get s ++ id 12; let n max 1 distanceTo p target
+    let dest between p target min speed n n
+    for j 1 ++ min speed n 1 ::
+      let k material g between p target j n
+      if ne and :2 bits k :5 bits Air Smoke Steam Ash 0 ::
+        set k Air
+      if ne k Air ::
+        return -
+    let x -- col dest col p; let y -- row dest row p
+    let face ++ id 3; let cross -- ** -- col p C y ** -- row p C x
+    put s face select lt cross 0 neg 1 1
+    put s ++ id 12 dest; put s ++ id 1 bearing dest; put s ++ id 2 radial dest
+    let gait ++ id 11; put s gait and ++ s.gait 1 31
+    put s Roaming ++ s.Roaming 1; return +
+  fn haunt v s:m g:r id j ::
+    let k s.id
+    if eq k 0 ::
+      ret
+    let pos get s ++ id 12; let den get s ++ id 6; let seed get s ++ id 10
+    put s ++ id 14 pos
+    if ne and Hot :2 bits material g pos 0 ::
+      perish s id; ret
+    let goal ++ id 13; let hop ++ id 9
+    otherwise ge k Wyrm ::
+      let room get s ++ ++ den Rooms j; let w get s ++ ++ den Spans j
+      let wave :2 sinq ++ seed >> s.Tick 1
+      put s goal offsetAt room >> ** w wave 11 -- 3 >>> w 2
+    ::
+      if le distanceTo pos s.goal 3 ::
+        put s hop rem ++ s.hop 1 5
+        let n ++ ++ den Rooms get s ++ id 15
+        put s goal select eq s.hop 4 get s ++ den 12 get s ++ n s.hop
+    let moved walkTunnel s g id s.goal select eq k Bat 3 select eq k Wisp 2 1
+    if inv moved ::
+      put s goal pos; put s hop rem ++ s.hop 3 5
+    ret
+  fn underground v s:m g:m q:m bank ::
+    let j and s.Tick 7
+    for i 0 Towns ::
+      haunt s g animal ++ Monsters ++ << i 3 j j
+    ret
+entry 'underground'
+name depths
+)

@@ -198,6 +198,80 @@ decls :
     if ne s.oak 0 ::
       return 354
     return 0
+  fn clearWay b g:r p dest ::
+    let n max 1 :3 distanceTo p dest
+    for i 0 add n 1 ::
+      if ne material g :5 between p dest i n Air ::
+        return -
+    return +
+  fn caveChecks i s:m t:m v:m g:m q:m e:m ::
+    if ne s.Burrows 144 ::
+      return 451
+    let size 200; let kinds 0
+    for i 0 Towns ::
+      let den get s add Order i
+      if or gt s.den size ne get s add den 6 i ::
+        return 452
+      set size s.den
+      let root get s add den 12
+      let last get s add den Trail
+      if inv clearWay g root last ::
+        return 453
+      for j 1 add Passes 1 ::
+        let dest get s add add den Trail j
+        if inv clearWay g last dest ::
+          return 454
+        set last dest
+      for side 0 2 ::
+        set last root
+        for j 0 4 ::
+          let room get s add add den Rooms add mul side 4 j
+          if inv clearWay g last room ::
+            return 455
+          set last room
+        if inv clearWay g last root ::
+          return 456
+      for j 0 8 ::
+        let id animal add Monsters add mul i 8 j
+        if ne get s add id 6 :2 cavern i ::
+          return 457
+        set kinds or kinds bits s.id
+    if ne kinds 30720 ::
+      return 458
+    let actor animal Monsters; let p get s add actor 12
+    let target add p 8
+    for i 0 2 ::
+      write g add p 1 select eq i 0 Rock Water
+      if :6 walkTunnel s g actor target 3 ::
+        return 459
+    put s add actor 13 target; haunt s g actor 0
+    if ne get s add actor 12 p ::
+      return 460
+    write g add p 1 Steam
+    if inv :6 walkTunnel s g actor target 3 ::
+      return 461
+    write g add p 1 Air; let before s.Roaming
+    let prior s.Tick
+    for j 0 24 ::
+      put s Tick j; underground s g q bank s
+    put s Tick prior
+    if lt sub s.Roaming before 256 ::
+      return 462
+    let spot get s add actor 12; write g spot Fire
+    haunt s g actor 0; haunt s g actor 0; write g spot Air
+    if ne s.actor 0 ::
+      return 463
+    let top s.Order; put s CaveFocus 0
+    press s t v g q Mouse 579 74 0
+    if or ne s.Angle << get s add top 3 7 ne s.Zoom 458752 ::
+      return 464
+    keyboard s t g q 67 +
+    put e 4 LB; put e 9 100; interact s t v g q e; interact s t v g q e
+    put e 4 0; put e 9 0; interact s t v g q e
+    if or ne s.CaveFocus 3 ne s.Visiting 0 ::
+      return 465
+    home s; project s v e.0 e.1
+    return 0
   fn powersCheck i s:m t:m v:m g:m q:m d:m m:r ::
     put s Mode 1; put s Hidden 0; put s Paused 0; put s Slow 0
     put s Hover 1; put s PointerX 870; put s PointerY 280
@@ -562,6 +636,9 @@ decls :
     if ne code 0 ::
       return code
     set code greenery s g q
+    if ne code 0 ::
+      return code
+    set code caveChecks s t v g q e
     if ne code 0 ::
       return code
     set code powersCheck s t v g q d m

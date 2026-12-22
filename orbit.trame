@@ -82,7 +82,26 @@ Fresh 59
 Planted 60
 Destination 61
 Visiting 62
+CaveFocus 63
 Energy 64
+Burrows 73
+Roaming 74
+RaidCount 75
+Taken 76
+Rescued 77
+GameKills 78
+Forges 79
+Lessons 80
+Gatherings 81
+Families 82
+UnderHunt 83
+Recruits 84
+Castles 85
+Quarries 86
+Grain 87
+Waves 88
+Lost 89
+Order 96
 Day 8640
 Year 69120
 OrbitSize 32768
@@ -90,8 +109,15 @@ Sky 256
 Sectors 128
 Villages 1536
 Towns 16
-Fauna 2048
+Deep 65536
+Fauna 73728
 Animals 640
+Monsters 896
+Goblins 1024
+Actors 1280
+Houses 94208
+Careers 98304
+Records 131072
 Botany 14336
 Plants 2048
 Heights 32768
@@ -105,6 +131,11 @@ Heron 7
 Minnow 8
 Tuna 9
 Crab 10
+Wisp 11
+Bat 12
+Wyrm 13
+Slime 14
+Goblin 15
 Rain 0
 Storm 1
 Volcano 2
@@ -221,6 +252,8 @@ decls :
       return 7
     if near sub x 493 sub y 74 41 41 ::
       return 8
+    if near sub x 579 sub y 74 41 41 ::
+      return 9
     if near sub x 172 dy 150 58 ::
       return 4
     if and yes s Mode near sub right 150 dy 126 48 ::
