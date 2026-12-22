@@ -1,6 +1,7 @@
 !g2 (
 bindings ::
-  words view 32; words cells 1048576; words shapes 16384; image stars; image field; image letters
+  words view 32; words cells 16777216; words shapes 16384; words state 65536
+  image stars; image field; image chart; image letters
 decls :
   fn screen f4 index item ::
     let p v2 float and << index 1 2 float and index 2; return vec4 sub mul p f2 one zero one
@@ -50,56 +51,114 @@ decls :
     set col add col mul v3 .006 .01 .035 cloud add mul q f50 seed; let grid add sv mul seed f74
     set col add col mul starlight grid f17 .24 .68 add .19 mul mist .6
     set col add col mul starlight add grid f43 f57 .48 .96 .72
-    set col add col starlight add grid 105.7 f126 .38 1.51; let m mul sub uv v2 .823 .225 aspect
-    let d length m; set col add col mul v3 .09 .17 .255 exp2 mul d f-18
-    if lt d .0415 ::
-      let a div m .04; let n vec3 a sqrt sat sub one dot a a; let sun sat dot n v3 -.84 -.42 -.33
-      let dust cloud add mul a f3 seed
-      let stone mix v3 .084 .138 .235 v3 .77 .85 .85 smooth zero .35 sun
-      set stone mul stone add .73 mul .4 dust
-      set stone add stone mul v3 .24 .38 .53 mul pow sat div d .04 f12 add .2 sun
-      set col mix stone col smooth .039 .041 d
+    set col add col starlight add grid 105.7 f126 .38 1.51
     return vec4 mul col sub one mul .26 smooth .35 1.2 length p one
+  fn unit f2 phase ::
+    let a mul float phase .0001917476; return v2 sin a neg cos a
+  fn solar f2 ::
+    return unit get state 37
+  fn camera f2 ::
+    return v2 fixed 4 fixed 5
+  fn world f2 sv:f2 ::
+    let cs camera; let d sub mul sub sv mul bounds .5 fixed 6 v2 zero fixed 7
+    return v2 dot d v2 cs.x neg cs.y dot d cs.yx
+  fn localSpace f2 pos:f2 ::
+    let cs camera; return v2 dot pos cs dot pos v2 neg cs.y cs.x
+  fn moonlight f3 skyCol:f3 pos:f2 ::
+    let moon unit get state 38; let d sub pos mul moon f4380
+    let r length d; let blue mul v3 .17 .31 .46 exp2 mul r -.004
+    let col add skyCol blue
+    if lt r f218 ::
+      let a div d f214; let n sqrt sat sub one dot a a
+      let light smooth -.15 .18 sub dot a solar mul n dot moon solar
+      let dust cloud add mul a 3.8 salt
+      let stone mix v3 .103 .147 .238 v3 .9 .91 .8 light
+      set stone mul stone add .65 mul .55 dust
+      set stone add stone mul blue pow sat div r f214 f8
+      set col mix stone col smooth f209 f217 r
+    return col
   fn at i p:f2 ::
-    let a clamp p zero f1023; return get cells ++ int a.x << int a.y 10
+    let a clamp p zero f8191; let u int a.x; let v int a.y
+    let t or >>> u 3 << >>> v 3 10; let j or << and v 7 1 and >>> u 2 1
+    let q get cells or << t 4 j
+    return and >>> q << and u 3 3 255
   fn kind i v ::
     return and v 15
   fn exposed f32 p:f2 ::
-    let k kind at p; return select or eq k 0 or eq k 8 eq k 5 one zero
+    let k kind at p; return select or eq k 0 or eq k 8 or eq k 10 eq k 5 one zero
   fn light f4 sv:f2 item ::
-    let start mul floor sv f4; let sum vec4 zero
-    for j 0 4 ::
-      for i 0 4 ::
-        let v at add start v2 float i float j; let k kind v
-        let hot select or eq k 4 eq k 5 one zero; let open select or eq k 0 eq k 8 one zero
+    let start mul floor sv f8; let sum vec4 zero
+    for j 0 2 ::
+      for i 0 2 ::
+        let v at add start add f2 mul f4 v2 float i float j; let k kind v
+        let hot select or eq k 4 eq k 5 one zero
+        let open select or eq k 0 or eq k 8 eq k 10 one zero
         let wet select eq k 2 one zero
-        let opacity select eq k 8 sat mul float and >>> v 9 127 .026 zero
+        let opacity select or eq k 8 eq k 10 mul float >>> v 4 .065 zero
         set sum add sum v4 hot open wet opacity
-    return div sum f16
+    return mul sum .25
+  fn lode f3 ore ::
+    let base v3 .32 .294 .36
+    if eq ore 1 ::
+      return v3 .22 .205 .298
+    if eq ore 2 ::
+      return v3 .515 .396 .399
+    if eq ore 3 ::
+      return v3 .606 .577 .485
+    if eq ore 4 ::
+      return v3 .287 .325 .39
+    if eq ore 5 ::
+      return v3 .628 .39 .284
+    if eq ore 6 ::
+      return v3 .251 .285 .282
+    if eq ore 7 ::
+      return v3 .109 .118 .172
+    if eq ore 8 ::
+      return v3 .719 .296 .132
+    if eq ore 9 ::
+      return v3 .157 .663 .532
+    if eq ore 10 ::
+      return v3 .98 .691 .168
+    if eq ore 11 ::
+      return v3 .49 .885 .998
+    if eq ore 12 ::
+      return v3 .817 .696 .897
+    return base
+  fn survey f4 sv:f2 item ::
+    let p mul floor sv f8; let total vec4 zero
+    for j 0 2 ::
+      for i 0 2 ::
+        let v at add p add f2 mul f4 v2 float i float j
+        if eq kind v 3 ::
+          set total add total vec4 lode >>> v 4 one
+    return mul total .25
   fn magma f3 p:f2 r:f32 time:f32 grain:f32 edge:f32 ::
     let a v2 add p.x mul p.y .23 sub p.y mul p.x .23
     let swirl noise add mul a .041 mul v2 .33 -.28 time
     let f noise add add mul a .079 mul swirl 1.6 mul v2 -.42 .82 time
     let hot add mul .37 swirl mul .45 f
     set hot add hot add mul .18 noise add mul a .17 mul time .6 mul .075 grain
-    set hot add hot mul .18 sub one smooth zero f125 r
+    set hot add hot mul .18 sub one smooth zero f1250 r
     let seam sub one smooth .01 .058 abs sub f .51
     let col mix v3 .65 .063 .029 v3 one .34 .038 smooth .16 .53 hot
     set col mix col v3 one .86 .27 smooth .48 .88 hot
     set col add col mul v3 .22 .19 .085 mul seam swirl; return add col mul v3 .23 .29 .16 edge
-  fn geology f3 p:f2 r:f32 grain:f32 mineral:f32 sun:f32 facing:f32 shadow:f32 ::
-    let w noise mul p .026; let cracks noise add mul p .086 mul .75 w
-    let band fract div add add r mul f19 w mul f4 cracks f37
-    let shelf sub smooth .32 .33 band smooth .44 .45 band
-    let seam sub one smooth .006 .026 abs sub cracks .53
-    let slate mix v3 .155 .135 .223 v3 .267 .299 .397 smooth f132 f336 r
-    let basalt mix v3 .196 .118 .168 v3 .377 .277 .322 smooth f130 f342 r
-    let mixin add .31 add mul .63 sub mineral .36 mul .81 sub w .58
-    let rock mix slate basalt sat mixin
-    let sediment add add .72 mul .35 w add mul .22 grain mul .13 band
-    set rock mul rock sub sediment add mul .15 shelf mul .16 seam
-    set rock mul rock add .68 add mul .22 sun mul .21 shadow
-    return add rock mul v3 .115 .121 .156 facing
+  fn geology f3 p:f2 r:f32 grain:f32 ore sun:f32 facing:f32 shadow:f32 farRock:f4 detail:f32 ::
+    let w noise mul p .0037; let fold noise add mul p .009 mul w 1.3
+    let band add .5 mul .5 sin mul .019 add add r mul f177 w mul f41 fold
+    let cracks noise add mul p .086 mul .75 w
+    let seam sub one smooth .012 .046 abs sub cracks .53
+    let host lode ore; let mottled div farRock.xyz max .01 farRock.w
+    let close sub one smooth .58 4.7 fixed 6
+    let rock mix host mottled mul sub one close sat mul farRock.w f4
+    let base mix v3 .174 .122 .185 rock add .52 mul .48 smooth f1170 f3320 r
+    let sediment add add .66 mul .3 w add mul .15 grain mul .135 band
+    set base mul base sub sediment mul .19 mul detail seam
+    if ge ore 7 ::
+      let crystal mul detail smooth .69 .88 grain
+      set base add base mul mul host crystal .46
+    set base mul base add .82 add mul .12 sun mul .17 shadow
+    return add base mul v3 .126 .117 .146 facing
   fn ocean f3 p:f2 time:f32 grain:f32 sun:f32 edge:f32 local:f4 mid:f4 far:f4 ::
     let clear sat add mul .6 local.y add mul .58 mid.y mul .24 far.y
     let depth sat add mul .58 mid.z mul .42 far.z
@@ -121,8 +180,13 @@ decls :
     let tip select lt group one v3 .21 .64 .44 v3 .63 .809 .238
     if gt group f2 ::
       set deep v3 .13 .239 .103; set tip v3 .86 .82 .253
+    let season get state 36
+    if and eq season 2 ge group one ::
+      set deep v3 .353 .126 .092; set tip mix v3 .905 .274 .067 v3 one .743 .15 t
+    if eq season 3 ::
+      set deep v3 .105 .232 .246; set tip v3 .78 .902 .905
     return add mix deep tip a mul v3 .12 .15 .076 mul edge sun
-  fn paint f3 k v p:f2 pos:f2 r:f32 normal:f2 time:f32 t:f32 grain:f32 life:f32 edge:f32 sun:f32 facing:f32 shade:f32 local:f4 mid:f4 far:f4 glow:f3 near:f3 air:f3 ::
+  fn paint f3 k v p:f2 pos:f2 r:f32 normal:f2 time:f32 t:f32 grain:f32 life:f32 edge:f32 sun:f32 facing:f32 shade:f32 local:f4 mid:f4 far:f4 glow:f3 near:f3 air:f3 farRock:f4 detail:f32 ::
     if eq k 1 ::
       let dune add .5 mul .5 sin add mul r .84 mul noise mul p .035 f7
       let tone add add .22 mul .39 t add mul .30 dune mul .09 grain
@@ -132,14 +196,14 @@ decls :
     if eq k 2 ::
       return ocean p time grain sun edge local mid far
     if eq k 3 ::
-      let col geology p r grain t sun facing shade; set col add col mul v3 .04 .087 .134 local.z
+      let col geology p r grain >>> v 4 sun facing shade farRock detail; set col add col mul v3 .04 .087 .134 local.z
       let emission add .71 mul .28 noise sub mul p .065 mul time .13
       return add col add mul glow emission near
     if eq k 4 ::
       return magma p r time grain edge
     if eq k 5 ::
       let plume noise sub mul pos .136 mul normal mul time 5.2
-      let fuel select ne and v 256 0 min div life f47 .77 div life f32
+      let fuel select ne and v 128 0 min div life f15 .92 div life f7
       let hot sat add sub fuel .26 add mul .48 plume mul .15 grain
       let flame mix v3 .99 .16 .03 v3 one .89 .41 hot; return add flame mul v3 .18 .13 .06 hot
     if eq k 6 ::
@@ -149,51 +213,309 @@ decls :
       return add mul wood amount glow
     if eq k 7 ::
       return add foliage p time t grain sun facing shade mid edge glow
-    let density mul sat div life f39 add .14 mul .15 t
+    if eq k 11 ::
+      return mix v3 .16 .138 .185 v3 .451 .371 .338 grain
+    if eq k 12 ::
+      let dirt mix v3 .27 .137 .084 v3 .586 .334 .184 add mul t .63 mul grain .34
+      let sod select eq get state 36 3 v3 .81 .925 .964 v3 .468 .714 .22
+      return mix dirt sod edge
+    if or eq k 13 eq k 9 ::
+      return add mix v3 .491 .723 .86 v3 .85 .956 one grain mul .18 edge
+    if eq k 14 ::
+      let grass select or eq >>> v 4 11 ge get state 36 2 v3 .88 .633 .169 v3 .495 .753 .178
+      return mul grass add .73 mul .46 grain
+    if eq k 15 ::
+      return mix v3 .043 .323 .266 v3 .27 .755 .374 add mul .48 t mul .45 grain
+    if eq k 10 ::
+      return mix air v3 .71 .883 .943 mul .52 sat div life f12
+    let density mul sat div life f12 add .14 mul .15 t
     let factor add mul .39 t add mul .39 sun mul .22 shade
     let fleck mix v3 .19 .196 .269 v3 .59 .62 .67 factor
     return mix air add fleck mul glow .52 density
   fn scene f4 sv:f2 item ::
-    let size bounds; let time div val 2 f120; let uv div sv size; let cs v2 fixed 4 fixed 5
-    let camera sub mul sub sv mul size .5 fixed 6 v2 zero fixed 7
-    let pos v2 dot camera v2 cs.x neg cs.y dot camera cs.yx; let coord add pos f512
-    let r length pos; let normal div pos max one r
-    let dir v2 dot cs v2 -.73 .68 dot cs v2 -.68 -.73; let sun sat add .58 mul .62 dot normal dir
+    let size bounds; let time div val 2 f120; let uv div sv size; let cs camera
+    let pos world sv; let coord add pos f4096; let r length pos; let normal div pos max one r
+    let dir solar; let facingSun dot normal dir; let sun smooth -.29 .55 facingSun
+    let twilight sub one smooth zero .36 abs facingSun
     let skyUV add add mul sub uv .5 .961 .5 mul cs.yx v2 .017 .009
-    let air :2 xyz sample stars skyUV zero; let fog exp2 mul max zero sub r f345 -.020
-    let rim exp2 mul abs sub r f344 -.030; let atmosphere mix v3 .041 .094 .23 v3 .12 .49 .59 sun
-    let fade mul add mul .17 fog mul .60 rim add .87 mul .13 sin mul time .27
-    set air add air mul atmosphere fade
-    set air add air mul v3 .025 .079 .13 exp2 mul abs sub r f382 -.017
-    if or lt min coord.x coord.y zero ge max coord.x coord.y f1024 ::
+    let air :2 xyz sample stars skyUV zero
+    let fog exp2 mul max zero sub r f3350 -.0038; let rim exp2 mul abs sub r f3380 -.0072
+    let atmosphere mix v3 .053 .122 .271 v3 .179 .53 .727 sun
+    set atmosphere mix atmosphere v3 .925 .426 .259 mul twilight .75
+    let fade mul add mul .29 fog mul .65 rim add .93 mul .07 sin mul time .27
+    set air moonlight add air mul atmosphere fade pos
+    set air add air mul v3 .035 .09 .145 exp2 mul abs sub r f3700 -.004
+    if or lt min coord.x coord.y zero ge max coord.x coord.y f8192 ::
       return vec4 air one
-    let cell floor coord; let v at cell; let k kind v; let p sub cell 511.5
-    let t div float and >>> v 4 31 f31; let life float and >>> v 9 127
-    let grain hash add cell mul salt f17; let tc div coord f1024; let local sample field tc .25
-    let mid sample field tc 1.8; let far sample field tc 3.8
+    let cell floor coord; let v at cell; let k kind v
+    let detail sub one smooth .57 2.45 fixed 6
+    let p mix pos sub cell 4095.5 detail; let t div float >>> v 4 f15; let life float >>> v 4
+    let grain mix .5 hash add cell mul salt f17 detail; let tc div coord f8192
+    let local sample field tc zero; let mid sample field tc 1.4; let far sample field tc 3.4
     let heat sat add mul .9 local.x add mul .62 mid.x mul .38 far.x
     let glow mul v3 one .268 .044 heat; let near mul v3 .10 .033 .014 far.x
-    let cover mul sub one smooth f315 f362 r sub one smooth .15 .55 far.y
-    let ground max sub one smooth f297 f329 r cover
-    let caves add v3 .045 .047 .085 mul v3 .028 .029 .047 noise mul p .064
+    let cover mul sub one smooth f3110 f3450 r sub one smooth .15 .55 far.y
+    let ground max sub one smooth f2980 f3220 r cover
+    let caves add v3 .04 .038 .079 mul v3 .028 .029 .047 noise mul p .008
     set air mix air caves ground; let flicker add .59 mul .20 sin add mul time f3 mul pos.y .036
     set air add air add mul glow flicker near
     let soot add mul local.w .91 add mul mid.w 1.12 mul far.w .16
-    if and gt soot .001 or eq k 0 eq k 8 ::
+    if and gt soot .001 or eq k 0 or eq k 8 eq k 10 ::
       let plume noise sub mul pos .088 mul normal mul time 3.7
       let haze sub one exp2 mul neg soot add 1.15 mul 1.5 plume
       let level add mul .21 sun add mul .34 mid.y mul .45 plume
       let ash mix v3 .107 .129 .19 v3 .56 .60 .675 level
       set air mix air add ash add mul glow .53 near haze
-    if eq k 0 ::
+    let farRock sample chart tc mul .11 max zero sub fixed 6 f5
+    let resolve smooth 1.15 f6 fixed 6
+    let empty eq k 0
+    if and empty le mul resolve farRock.w .001 ::
       return vec4 air one
-    let side sample field add tc mul dir div 3.7 f1024 .15
-    let facing exposed add cell round mul dir 1.58; let shade add mul .68 side.y mul .32 mid.y
-    let edge exposed add cell round mul normal 1.24
-    let col paint k v p pos r normal time t grain life edge sun facing shade local mid far glow near air
-    let f fract coord; let bevel smooth f3 f9 fixed 3; let lower step .89 max .x .y
+    let side sample field add tc mul dir div f7 f8192 .15
+    let facing mix side.y exposed add cell round mul dir 1.58 detail
+    let shade add mul .68 side.y mul .32 mid.y
+    let edge mix local.y exposed add cell round mul normal 1.24 detail
+    let visible select empty 3 k
+    let col paint visible v p pos r normal time t grain life edge sun facing shade local mid far glow near air farRock detail
+    if and ne k 4 ne k 5 ::
+      let dark mix v3 .34 .471 .647 v3 one .985 .964 sun
+      let sunlight mix v3 .916 .874 .917 dark smooth f2600 f3300 r
+      set col mul col mix sunlight v3 one .87 .69 heat
+    if eq visible 3 ::
+      let total add farRock.w local.y
+      let area div farRock.w max .001 total
+      let blend mul resolve smooth .19 .75 total
+      set col mix air col mix select empty zero one area blend
+    let f fract coord; let bevel sub one smooth .12 .36 fixed 6; let lower step .89 max .x .y
     let upper sub one step .09 min .x .y
     let amount add one mul bevel sub mul upper .069 mul lower .10; return vec4 mul col amount one
+  fn vertexOffset f2 index ::
+    let corner select lt index 3 index select eq index 3 2 select eq index 4 1 3
+    return sub mul f2 v2 float and corner 1 float >>> corner 1 one
+  fn quad f4 index pos:f2 radius:f32 ::
+    let d add localSpace pos v2 zero fixed 7
+    let xy div add d mul vertexOffset index radius fixed 6
+    return vec4 div mul xy f2 bounds zero one
+  fn unpack f2 p ::
+    return sub v2 float and p 8191 float >>> p 13 4095.5
+  fn relative f2 sv:f2 pos:f2 ::
+    let d sub world sv pos; let up div pos max one length pos
+    return v2 dot d v2 neg up.y up.x dot d up
+  fn position f2 item ::
+    let a ++ 2048 << item 4; let age and -- get state 1 item 7
+    return mix unpack get state ++ a 14 unpack get state ++ a 12 div float age f8
+  fn life f4 index item ::
+    let a ++ 2048 << item 4
+    if or eq get state a 0 gt fixed 6 f4 ::
+      return v4 f-2 f-2 zero one
+    return quad index position item mul f15 max one mul .5 fixed 6
+  fn person f3 u:f2 gait:f32 tick:f32 job tint:f32 ::
+    let hair mix v3 .214 .117 .093 v3 .514 .302 .118 tint
+    let skin mix v3 .934 .721 .484 v3 .673 .39 .231 tint
+    let coat mix v3 .153 .681 .744 v3 .981 .353 .175 step .5 tint
+    let boot v3 .182 .134 .208
+    let swing round mul f2 gait; let arm round sin mul tick f6
+    let stride select eq job 0 swing zero
+    let a round sub u.x mul .08 stride; let b floor u.y
+    if eq job 7 ::
+      if and eq b zero le abs a f3 ::
+        return boot
+      if and le abs a f2 and ge b one le b f2 ::
+        return coat
+      if and eq a f-3 and ge b one le b f3 ::
+        return select eq b f2 skin hair
+      return vec3 zero
+    if and eq job 1 and eq a f2 eq b add f5 arm ::
+      return skin
+    if and eq job 4 and gt a one lt a f11 ::
+      let line sub add f3 mul .68 a mul .055 mul a a
+      if eq b round add line mul .26 arm ::
+        return v3 .855 .716 .437
+      if and eq a f10 and ge b one lt b f5 ::
+        return v3 .73 .871 .93
+    if and eq job 3 and gt a zero lt a f9 ::
+      if eq b round add f3 mul a mul .21 arm ::
+        return select gt a f6 v3 .879 .893 .81 hair
+    if and or eq job 2 or eq job 6 eq job 8 and eq a f2 eq b add f4 arm ::
+      if eq job 8 ::
+        return v3 .985 .733 .235
+      return v3 .848 .84 .764
+    if and eq job 5 and eq a f2 eq b f4 ::
+      return v3 one .73 .22
+    if and ge b f7 le b f8 ::
+      if le abs a select eq b f8 one f2 ::
+        return hair
+    if and eq b f6 le abs a one ::
+      return select lt a zero hair skin
+    if and eq b f5 le abs a one ::
+      return v3 .997 .841 .428
+    if and ge b f2 le b f4 ::
+      if le abs a one ::
+        return select eq b f2 mul coat .67 coat
+      if and eq abs a f2 eq b add f3 round mul .25 mul stride a ::
+        return skin
+    if and ge b zero lt b f2 ::
+      let feet max one abs stride
+      if eq abs a feet ::
+        return boot
+    return vec3 zero
+  fn mammal f3 p:f2 k gait:f32 ::
+    let a round p.x; let b floor p.y; let swing round gait; let deer eq k 2; let fox eq k 3
+    let chest select deer v3 .751 .405 .168 select fox v3 .91 .287 .093 v3 .721 .587 .453
+    let cream v3 .992 .858 .611; let dark v3 .206 .133 .161
+    if eq k 4 ::
+      if and gt b f3 and le b add f5 max zero swing or eq a one eq a neg swing ::
+        return chest
+      if and eq a f-2 eq b f2 ::
+        return cream
+      if or and le abs a one and ge b one le b f2 and eq a one eq b f3 ::
+        return chest
+      if and eq b zero eq a swing ::
+        return dark
+      return vec3 zero
+    if and deer and gt b f6 le b f9 ::
+      if or eq a f2 and eq a f4 ne b f7 ::
+        return cream
+    if and ge a f2 le a f4 ::
+      let h select deer f6 f4
+      if and eq a f2 and ge b f3 le b add h one ::
+        return chest
+      if and eq b h ge a f3 ::
+        return select eq a f4 dark cream
+      if and eq a f3 eq b sub h one ::
+        return chest
+    if and le abs a f2 and ge b f2 le b f4 ::
+      return select eq b f2 cream chest
+    if and le a f-3 and ge a select fox f-6 f-3 eq b add f4 swing ::
+      return select lt a f-5 cream chest
+    if and ge b zero lt b f2 ::
+      if or eq a add f-2 swing eq a sub f2 swing ::
+        return dark
+    return vec3 zero
+  fn bird f3 p:f2 k beat:f32 ::
+    let a round p.x; let b round p.y; let wing abs a
+    let feather select eq k 5 v3 .952 .953 .923 select eq k 6 v3 .243 .179 .326 v3 .518 .723 .798
+    let span select eq k 7 f6 f4
+    if and ge a f2 and le a select eq k 7 f5 f3 eq b zero ::
+      return v3 .986 .628 .197
+    if and le wing one and ge b f-1 le b zero ::
+      return feather
+    if and lt a f-1 and gt a f-5 eq b f-1 ::
+      return mul .71 feather
+    if and le wing span gt wing zero ::
+      let height round mul beat sub mul wing 1.07 mul .062 mul wing wing
+      if or eq b height and lt wing f3 eq b add height one ::
+        return select gt wing sub span one v3 .155 .168 .247 feather
+    return vec3 zero
+  fn marine f3 p:f2 k wave:f32 ::
+    let a round p.x; let b round p.y; let q abs a
+    if eq k 10 ::
+      if and le q f2 and ge b one le b f2 ::
+        return v3 .976 .261 .107
+      if and eq q f3 eq b add f3 round wave ::
+        return v3 one .526 .204
+      if and eq b zero eq q add f2 round wave ::
+        return v3 .789 .217 .132
+      return vec3 zero
+    let big eq k 9; let fin select big v3 .187 .415 .553 v3 one .585 .188
+    let span select big f3 f2
+    if and le q span le abs b select lt q span one zero ::
+      return select le b zero v3 .693 .92 .867 fin
+    if and eq a neg add span one le abs sub b round wave one ::
+      return fin
+    if and big and eq b f2 eq a f-1 ::
+      return fin
+    return vec3 zero
+  fn actor f4 sv:f2 item ::
+    let a ++ 2048 << item 4; let k get state a; let pos position item
+    let time div val 2 f120; let tint div float and get state ++ a 10 255 f255
+    let tick add time mul tint f24
+    let young lt get state ++ a 4 220; let face float get state ++ a 3
+    let scale mul select young .72 one max one mul fixed 6 .5
+    let u div relative sv pos scale; let gait sin add mul float get state ++ a 11 .785398 mul tick 2.4
+    let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y one
+    let shade vec3 zero
+    if eq k 1 ::
+      set shade person add v v2 zero mul bob .48 gait tick get state ++ a 7 tint
+    if and gt k 1 le k 4 ::
+      set shade mammal sub v v2 zero max zero gait k gait
+    if and ge k 5 le k 7 ::
+      set shade bird add v v2 zero bob k sin mul tick select eq k 7 6.7 12.5
+    if ge k 8 ::
+      set shade marine add v v2 zero bob k sin mul tick 14.3
+    let lit smooth -.32 .15 dot div pos max one length pos solar
+    let alpha mul step .01 length shade sub one smooth 2.3 f4 fixed 6
+    return vec4 mul shade add .67 mul .4 lit alpha
+  fn roofPos f2 item ::
+    let a ++ 1536 << >>> item 2 4
+    return unpack get state ++ ++ a 10 and item 3
+  fn home f4 index item ::
+    let pos roofPos item
+    if or eq and item 3 3 gt length pos f4400 ::
+      return v4 f-2 f-2 zero one
+    return quad index pos f36
+  fn shelter f4 sv:f2 item ::
+    let pos roofPos item; let p floor relative sv pos; let u abs p.x; let h p.y
+    let lit smooth -.3 .5 dot div pos max one length pos solar
+    let glow mul sub one lit exp2 mul -.011 dot add p v2 zero f5 add p v2 zero f5
+    let timber mix v3 .341 .168 .098 v3 .677 .407 .201 lit
+    let eaves select eq get state 36 3 v3 .849 .912 .919 v3 .867 .326 .147
+    if and le u f9 and ge h f-2 le h sub f6 mul u .84 ::
+      return vec4 mul eaves add .61 mul .48 lit one
+    if and le u f6 and lt h f-2 ge h f-10 ::
+      if and eq u f4 and le h f-5 ge h f-7 ::
+        return v4 one .839 .372 one
+      if and lt u f2 lt h f-5 ::
+        return v4 .202 .115 .136 one
+      return vec4 timber one
+    return v4 one .603 .218 mul .43 glow
+  fn weatherPos f2 item ::
+    let a ++ << item 8 128; let h float max 3310 get state ++ 32768 a
+    return mul unit a add h f167
+  fn vapor f4 index item ::
+    let z ++ 256 << item 3
+    if lt ++ get state z get state ++ z 1 4 ::
+      return v4 f-2 f-2 zero one
+    return quad index weatherPos item f228
+  fn storm f4 sv:f2 item ::
+    let z ++ 256 << item 3; let time div val 2 f120
+    let pos weatherPos item; let p relative sv pos; let n div pos max length pos one
+    let amount float get state z; let ash float get state ++ z 1
+    let wet sat div add amount ash f42; let charged gt get state ++ z 2 0
+    let night smooth -.27 .53 dot n solar
+    let cold or eq get state 36 3 gt get state ++ z 5 0
+    let flash sat div float get state ++ z 3 f22
+    if gt flash zero ::
+      let strike unpack get state ++ z 4
+      let q relative sv strike
+      if and gt q.y zero lt q.y f172 ::
+        let noiseAt v2 mul q.y .041 floor mul time f17
+        let jag add mul f29 sub noise noiseAt .5 mul f9 sub noise mul noiseAt 3.8 .5
+        let width abs sub q.x jag
+        let spark add sub one smooth one f4 width mul .49 exp2 mul -.05 width
+        return v4 .805 .912 one mul flash spark
+    let gust add mul f23 sin add mul time .48 float item mul f12 sin mul time .19
+    let d sub p v2 gust mul f7 sin add float item mul .26 time
+    let uv div d v2 add f28 mul wet f62 add f11 mul wet f21
+    let norm length uv
+    if lt norm 1.65 ::
+      let billow cloud add add mul uv v2 3.8 1.64 float item mul time v2 -.14 .034
+      let bowl sub norm mul .94 sub billow .42
+      let cover sub one smooth .61 1.13 bowl
+      let grey mix v3 .177 .231 .378 v3 .796 .874 .939 night
+      let soot sat div ash max one add amount ash
+      let shadow add .55 mul .41 smooth -.93 .64 add uv.y billow
+      let cloudCol mul grey mul shadow select charged .66 sub one mul .4 soot
+      return vec4 add cloudCol mul flash .67 mul cover mul wet .91
+    if and charged and lt abs d.x f74 and lt d.y f-22 gt d.y f-169 ::
+      let rate select cold f38 f114
+      let fall add d v2 mul .19 d.y mul time rate
+      let streak div fall select cold v2 f9 f13 v2 f7 f24
+      let dust hash add floor streak float item
+      let spot abs sub fract streak .5
+      if and gt dust .69 and lt spot.x .092 lt spot.y select cold .067 .23 ::
+        return v4 .726 .878 one .67
+    return vec4 zero
   fn shape i base slot ::
     return get shapes ++ base slot
   fn measure f32 base slot ::
@@ -232,7 +554,8 @@ decls :
       set dist sub length sub point mul d k mul weight .5
     return vec4 rgb mul alpha sat sub .5 mul dist scale
 entries ::
-  vertex 'screen'; fragment 'sky'; fragment 'light'; fragment 'scene'; vertex 'panel'
-  fragment 'ink'
+  vertex 'screen'; fragment 'sky'; fragment 'light'; fragment 'survey'; fragment 'scene'; vertex 'panel'
+  fragment 'ink'; vertex 'life'; fragment 'actor'; vertex 'home'; fragment 'shelter'
+  vertex 'vapor'; fragment 'storm'
 name optics
 )

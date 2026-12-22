@@ -1,26 +1,22 @@
-!k2 uses axis:2 sine:1 tile:2
+!k2 uses axis:2 sine:1 tile:2 address:1 block:1 lane:1
 (
 const (
 )
 decls :
   fn addressLaw b x y ::
-    let p :3 index x y
-    if ne p add mul 1024 y x ::
+    let t add x mul y 1024; let u mul x 8; let v mul y 8
+    let a :3 index u v; let b :3 index add u 7 add v 7
+    if ne a add u mul v S ::
       return -
-    if or lt p 0 ge p N ::
+    if or lt a 0 ge b N ::
       return -
-    let t tile x y
-    if ne t add mul div y 8 128 div x 8 ::
+    if or ne tile u v t ne tile add u 7 add v 7 t ::
       return -
-    if or lt t 0 ge t Tiles ::
+    if or ne block a t ne block b t ::
       return -
-    if :3 inside x y ::
-      if or lt sub p 1025 0 ge add p 1025 N ::
-        return -
-      let a tile sub x 1 sub y 1; let b tile add x 1 add y 1
-      if or lt a 0 or gt a b ge add b Tiles 32768 ::
-        return -
-    return +
+    if or ne address a mul t 16 ne address b add mul t 16 15 ::
+      return -
+    return and ge address a 0 lt address b Words
   fn downLaw b u v pick ::
     let a sub u 510; let b sub v 510; let d :4 direction a b eq pick 1; let dx :2 vx d
     let dy :2 vx sub d 2
@@ -74,57 +70,60 @@ decls :
     if and lt count 5 eq carry 1000000 ::
       return -
     return eq add mul 1000000 count carry min exact 6000000
-  fn stampLaw b phase last ::
-    let t add phase mul last 2147385345; let u :2 nextTick t
-    if ne rem t 65535 phase ::
+  fn stampLaw b i j ::
+    let p :3 index add 8 rem i 8 add 8 div i 8
+    let d :3 index add 8 rem j 8 add 8 div j 8
+    let same and eq :2 flagWord p :2 flagWord d eq :2 flagBit p :2 flagBit d
+    if ne same eq i j ::
       return -
-    if ne rem u 65535 rem add phase 1 65535 ::
+    let overlap and eq address p address d eq lane p lane d
+    if ne overlap same ::
       return -
-    if eq and t 1 and u 1 ::
-      return -
-    if or lt u 1 gt u 2147450879 ::
-      return -
-    let stamp :2 stampFor phase
-    if ne >>> stamp 16 add phase 1 ::
-      return -
-    return eq and stamp 65535 0
+    return and eq lane p mul 8 rem i 4 eq address p add mul block p 16 div i 4
   fn packingLaw b k grain life ::
     let r add grain mul life 256; let v :3 cell k r
-    if ne :2 kind v k ::
+    if or ne :2 kind v k gt v 255 ::
       return -
-    if ne >>> v 16 0 ::
-      return -
-    if eq k Air ::
-      return eq v 0
+    if or eq k Air or eq k Water eq k Rock ::
+      return eq v k
     if eq k Fire ::
-      if ne and >>> v 4 31 rem grain 16 ::
-        return -
-      return eq >>> v 9 add 15 rem life 16
-    if ne and >>> v 4 31 grain ::
-      return -
-    if eq k Smoke ::
-      return eq >>> v 9 add 55 life
-    return eq >>> v 9 0
+      return eq >>> v 4 add 4 rem grain 4
+    if or eq k Steam or eq k Smoke eq k Lava ::
+      return eq >>> v 4 add 12 rem grain 4
+    return eq >>> v 4 rem grain 16
   fn materialsLaw b prior brush grain life ::
-    let r add grain mul life 256; let old or :2 stampFor 39293 :3 cell prior inv r
+    let r add grain mul life 256; let old :3 cell prior inv r
     let out :4 deposit old brush r; let next :2 kind out
     if eq brush Air ::
       return eq out 0
     if or eq brush Leaves or eq brush Wood eq brush Rock ::
       return eq next brush
-    if or eq prior Smoke eq prior Air ::
+    if or eq prior Steam or eq prior Smoke eq prior Air ::
       return eq next brush
     if and eq prior Water eq brush Sand ::
       return eq next Sand
     if or and eq prior Water eq brush Lava and eq prior Lava eq brush Water ::
-      return eq next Rock
-    if and or eq prior Wood eq prior Leaves or eq brush Lava eq brush Fire ::
-      if ne and out 271 261 ::
-        return -
-      return eq >>> out 9 add select eq prior Wood 62 19 rem grain 16
+      return and eq next Rock eq >>> out 4 Basalt
+    if and ne and Fuel :2 bits prior 0 or eq brush Lava eq brush Fire ::
+      return and eq next Fire eq >>> out 4 add select eq prior Wood 14 11 rem grain 2
     if and eq prior Fire eq brush Water ::
-      return eq next Smoke
+      return eq next Steam
     return eq out old
+  fn depthLaw b depth face j ::
+    let rock :4 mineral depth sub mul j 7 7 sub mul face 24 96
+    if eq rock Coal ::
+      return and gt depth 24 lt depth 190
+    if eq rock Iron ::
+      return and gt depth 24 lt depth 435
+    if eq rock Copper ::
+      return and gt depth 115 lt depth 560
+    if eq rock Gold ::
+      return and gt depth 420 lt depth 975
+    if eq rock Diamond ::
+      return and gt depth 830 lt depth 1370
+    if eq rock Quartz ::
+      return and gt depth 24 lt depth 900
+    return and ge rock Basalt le rock Peridotite
   fn paletteLaw b i j ::
     let a :2 palette i; let b :2 palette j
     if or lt a 0 gt a Tree ::

@@ -1,0 +1,160 @@
+!k2 uses index:2 col:1 row:1 hash:3 mix:1 noise:4 sine:1 times:2 kind:1 read:2
+(
+const (
+Basalt 1
+Granite 2
+Limestone 3
+Slate 4
+Sandstone 5
+Peridotite 6
+Coal 7
+Iron 8
+Copper 9
+Gold 10
+Diamond 11
+Quartz 12
+)
+decls :
+  fn length i x y ::
+    let d ++ ** x x ** y y; let r :3 norm x y
+    set r max 1 >>> ++ r div d r 1; set r max 1 >>> ++ r div d r 1
+    return >>> ++ r div d r 1
+  fn radial i p ::
+    return length -- col p C -- row p C
+  fn polar i angle height ::
+    let a << and angle 32767 7
+    let x >> ++ 32768 ** height sine a 16
+    let y >> ++ 32768 ** height sine ++ a Quarter 16
+    return index ++ C x -- C y
+  fn bearing i p ::
+    let x -- col p C; let y -- C row p; let a abs x; let b abs y
+    let t div << min a b 16 max 1 max a b; let z times t t
+    let n ++ 11806 times z ++ neg 5579 times z 1365
+    let w ++ 65527 times z ++ neg 21647 times z n
+    let d */ times w t 5215 One
+    if gt a b ::
+      set d -- 8192 d
+    if lt y 0 ::
+      set d -- 16384 d
+    return and select lt x 0 neg d d 32767
+  fn elevation i s:r angle ::
+    return get s ++ Heights and angle 32767
+  fn belt i a seed shift ::
+    let span << 1 shift; let x >>> a shift; let mask -- div OrbitSize span 1
+    let t :2 fade div << and a -- span 1 8 span
+    return :4 lerp >> mix ++ seed x 24 >> mix ++ seed and ++ x 1 mask 24 t
+  fn relief i a seed ::
+    let base belt a seed 11; let hills belt a xor seed 985 9
+    let spur belt a xor seed 15671 7; let fine belt a xor seed 818 5
+    let range max 0 ++ 12 belt a xor seed 6974 10
+    let ridge max 0 -- 126 abs ++ hills >> spur 1
+    let peak >>> ** range ridge 6
+    let height ++ ++ base >> base 1 ++ >> hills 1 ++ >> spur 3 >> fine 5
+    return :4 clamp ++ World ++ height peak 3040 3780
+  fn mineral i depth vein host ::
+    if and lt abs vein 7 gt depth 24 ::
+      if and lt depth 190 lt host 0 ::
+        return Coal
+      if and lt depth 435 gt host 28 ::
+        return Iron
+      if and gt depth 115 lt depth 560 ::
+        return Copper
+      if and gt depth 420 and lt depth 975 lt host 18 ::
+        return Gold
+      if and gt depth 830 and lt depth 1370 gt host 59 ::
+        return Diamond
+      if lt depth 900 ::
+        return Quartz
+    if gt depth 1180 ::
+      return Peridotite
+    if lt depth 215 ::
+      return select gt host 12 Limestone Sandstone
+    if lt host neg 40 ::
+      return Slate
+    return select gt host 30 Granite Basalt
+  fn seam i x y seed layer fold ::
+    return ++ noise ++ x >> layer 1 ++ y >> fold 2 xor seed 279 5 >> fold 2
+  fn streak i center dx width ore stone ::
+    let c select lt abs center width ore stone; set center ++ center dx
+    let d select lt abs center width ore stone; set center ++ center dx
+    let e select lt abs center width ore stone; set center ++ center dx
+    let f select lt abs center width ore stone
+    return or or c << d 8 or << e 16 << f 24
+  fn geology i g:m start x y seed depth radius ::
+    let layer noise x y seed 8; let fold noise x y xor seed 1771 6
+    let host ++ layer >> fold 1
+    if lt radius ++ 1130 ++ layer >> fold 1 ::
+      return or Lava 240
+    if and gt depth 110 lt abs ++ fold >> layer 2 6 ::
+      if lt radius 1580 ::
+        return or Lava 224
+      return select and lt depth 680 lt layer neg 18 Water Air
+    let band ++ host -- and >>> ++ depth fold 2 63 32
+    let bed or Rock << mineral depth 127 band 4
+    if gt depth 1370 ::
+      return bed
+    let vein seam x y seed layer fold
+    if ge abs vein 36 ::
+      return bed
+    let ore mineral depth 0 band
+    if lt ore Coal ::
+      return bed
+    let dx -- seam ++ x 4 y seed layer fold seam -- x 4 y seed layer fold
+    let dy -- seam x ++ y 4 seed layer fold seam x -- y 4 seed layer fold
+    let width select or eq ore Gold eq ore Diamond 23 select eq ore Coal 69 44
+    let metal or Rock << ore 4; let u -- << vein 3 << ++ dx dy 2
+    for j 0 8 ::
+      let word ++ start << j 1
+      put g word streak u dx width metal bed
+      put g ++ word 1 streak ++ u << dx 2 dx width metal bed
+      set u ++ u dy
+    return neg 1
+  fn shoreline i s:r p seed ::
+    let h elevation s bearing p; let r radial p; let depth -- h r
+    if lt depth 0 ::
+      return select le r Sea Water Air
+    let tint and hash col p row p seed 15
+    if and lt depth 12 lt h 3480 ::
+      return or select le h ++ Sea 9 Sand Soil << tint 4
+    if and gt h 3590 lt depth 6 ::
+      return or Ice << tint 4
+    return or Rock << select gt h 3490 Granite select gt h Sea Sandstone Limestone 4
+  fn strata v s:r g:m q:m t seed ::
+    let x ++ 4 << and t 1023 3; let y ++ 4 << >>> t 10 3; let p index x y
+    let r radial p; let h elevation s bearing p; let depth -- h r; let a << t 4
+    if or le abs -- r Sea 8 and ge depth neg 38 lt depth 48 ::
+      for j 0 16 ::
+        let pos index ++ -- x 4 << and j 1 2 ++ -- y 4 >>> j 1
+        let lo or shoreline s pos seed << shoreline s ++ pos 1 seed 8
+        let hi or shoreline s ++ pos 2 seed << shoreline s ++ pos 3 seed 8
+        put g ++ a j or lo << hi 16
+      if and le abs -- r Sea 8 le depth 15 ::
+        schedule q 0 t
+      ret
+    let k select le r Sea Water Air
+    if gt depth 0 ::
+      set k geology g a x y seed depth r
+      if lt k 0 ::
+        ret
+    let pack ** k 16843009
+    for j 0 16 ::
+      put g ++ a j pack
+    ret
+  fn surface i s:r g:r a ::
+    let h elevation s a
+    for j neg 8 33 ::
+      let p polar a -- h j; let k kind read g p
+      if or :2 soil k eq k Ice ::
+        return p
+    return 0
+  fn generate v s:m g:m q:m seed ::
+    for i 0 65536 ::
+      put q i 0
+    for i 0 OrbitSize ::
+      put s ++ Heights i relief i seed
+    for i 0 Tiles ::
+      strata s g q i seed
+    ret
+entry 'generate'
+name crust
+)

@@ -1,0 +1,94 @@
+!k2 uses zone:1 polar:2 bearing:1 col:1 row:1 hash:3 elevation:2 material:2
+  animal:1 herb:1 sprout:8 habitat:6 bank:1
+(
+const (
+)
+decls :
+  fn fault v s:r g:m q:m next a seed ::
+    for j neg 32 33 ::
+      let b ++ a j; let h elevation s b; let lift ++ 2 >>> -- 32 abs j 1
+      for i 0 42 ::
+        let p polar b -- ++ h 4 i; let dest polar b ++ -- ++ h 4 i lift
+        if and ne material g p Air eq material g dest Air ::
+          exchange g q next p dest
+    ret
+  fn eruption v s:r g:m q:m next a r ::
+    let h elevation s a; let root polar a -- h 38; let vent polar a ++ h 12
+    stroke g q next col root row root col vent row vent 6 Air r
+    stroke g q next col root row root col vent row vent 5 Lava r
+    for i 0 12 ::
+      let t hash i a r; let p polar ++ a -- and t 63 32 ++ h ++ 20 and >>> t 8 63
+      paint g q next col p row p 3 select eq and t 1 0 Lava Fire t
+    ret
+  fn bloom v s:m g:m q:m a seed ::
+    for j 0 36 ::
+      let r hash j a seed; let id herb and ++ 768 and r 255 1023
+      let angle and ++ a -- and >>> r 8 255 128 32767
+      let k select lt elevation s angle Sea Algae select eq and j 3 0 Sapling Meadow
+      if eq s.id 0 ::
+        if sprout s g q bank s id k angle r ::
+          put s ++ id 4 9; flourish s g q bank s id
+    ret
+  fn migration v s:m g:r a seed ::
+    for i 128 Animals ::
+      let id animal i; let r hash a i seed
+      if eq s.id 0 ::
+        let k select lt i 320 Deer select lt i 448 Gull Minnow
+        if habitat s g id k and ++ a -- and r 127 64 32767 r ::
+          put s Flocks ++ s.Flocks 1; ret
+    ret
+  fn callFlock v s:m g:r a seed ::
+    let wet lt elevation s a Sea
+    for j 0 10 ::
+      let target 0; let gap 1400
+      for i 128 Animals ::
+        let id animal i; let k s.id
+        let suited or and ge k Gull le k Heron eq wet ge k Minnow
+        if and ne k 0 and suited eq get s ++ id 15 0 ::
+          let distance abs :3 arc get s ++ id 1 a
+          if lt distance gap ::
+            set gap distance; set target id
+      if ne target 0 ::
+        put s ++ target 9 a; put s ++ target 15 720
+      migration s g a ++ seed j
+    ret
+  fn cast v s:m g:m q:m p ::
+    let power s.Selected; let charge ++ Energy power
+    if lt s.charge Cost ::
+      ret
+    let a bearing p; let z zone a; let r hash a s.Tick s.Seed; let next bank s
+    let shore polar a ++ 2 max Sea elevation s a
+    if or eq power Rain or eq power Storm eq power Blizzard ::
+      for j neg 1 2 ::
+        let slot zone and ++ a ** j 256 32767; put s slot ++ s.slot 110
+        put s ++ slot 2 24
+        if eq power Blizzard ::
+          put s ++ slot 5 64
+      if eq power Storm ::
+        strike s g q next a shore r
+    if eq power Volcano ::
+      eruption s g q next a r
+    if eq power Forest ::
+      bloom s g q a r
+    if eq power Gather ::
+      callFlock s g a r
+    if eq power Quake ::
+      fault s g q next a r
+    if eq power Tide ::
+      put s Surge 620; put s SurgeAngle a
+    if eq power Meteor ::
+      let x col shore; let y row shore
+      paint g q next x y 28 Air r; paint g q next x y 16 Lava r
+      paint g q next x y 22 Fire r; put s ++ z 1 ++ get s ++ z 1 140
+    put s charge -- s.charge Cost; put s LastCast ++ 1 s.Tick; ret
+  fn awaken v s:m g:m q:m ::
+    for i 0 9 ::
+      put s ++ Energy i Charge
+    for j 0 Sectors ::
+      let z zone << j 8; let r hash j 3 s.Seed
+      put s z ++ select eq and >>> r 6 31 0 38 6 and r 31
+    put s Moon 3800; put s Fresh 1
+    garden s g q; populate s g; ret
+entry 'cast'
+name powers
+)

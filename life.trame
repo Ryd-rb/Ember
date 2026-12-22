@@ -1,0 +1,357 @@
+!k2 uses hash:3 polar:2 elevation:2 radial:1 surface:3 material:2
+  col:1 row:1 clamp:3
+(
+const (
+Walk 0
+Talk 1
+Build 2
+Hunt 3
+Fish 4
+Kindle 5
+GatherWood 6
+Rest 7
+Harvest 8
+)
+decls :
+  fn animal i i ::
+    return ++ Fauna << i 4
+  fn village i i ::
+    return ++ Villages << i 4
+  fn arc i a b ::
+    return -- and ++ -- a b 16384 32767 16384
+  fn spawn v s:m id species a h house age r ::
+    put s id species; put s ++ id 1 and a 32767; put s ++ id 2 h
+    put s ++ id 3 select eq and r 1 0 1 neg 1
+    put s ++ id 4 age; put s ++ id 5 5; put s ++ id 6 house
+    put s ++ id 7 Walk; put s ++ id 8 0; put s ++ id 9 0
+    put s ++ id 10 r; put s ++ id 11 0; put s ++ id 12 polar a h
+    put s ++ id 13 a; put s ++ id 14 polar a h; put s ++ id 15 0; ret
+  fn fishery i s:r a ::
+    for j 1 81 ::
+      let side select eq and j 1 0 1 neg 1; let b and ++ a ** side ** j 3 32767
+      if le elevation s b -- Sea 10 ::
+        return b
+    return neg 1
+  fn habitat b s:m g:r id species a r ::
+    let h elevation s a; let water ge species Minnow
+    let bird and ge species Gull le species Heron
+    if and inv bird ne water lt h -- Sea 6 ::
+      return -
+    let high ++ h 1
+    if bird ::
+      set high ++ max Sea h ++ 31 and >>> r 6 63
+    if water ::
+      set high select eq species Crab ++ h 3 ++ h max 3 */ -- Sea h ++ 2 and r 7 11
+      if ne material g polar a high Water ::
+        return -
+    if and inv bird and inv water lt h ++ Sea 2 ::
+      return -
+    spawn s id species a high 0 ++ 260 and r 255 r; return +
+  fn settle v s:m g:r town a r ::
+    let h elevation s a; let id village town; let coast fishery s a
+    put s id a; put s ++ id 1 h; put s ++ id 2 12; put s ++ id 3 6
+    put s ++ id 8 coast; put s ++ id 9 4; put s ++ id 13 and -- a 17 32767
+    if eq s.FocusHeight 0 ::
+      put s FocusAngle << a 7; put s FocusHeight ++ h 9
+    for j 0 4 ::
+      let b and ++ a -- ** j 9 12 32767
+      spawn s animal ++ ** town 8 j People b ++ 2 elevation s b id ++ 500 ** j 21 hash a j r
+    let land habitat s g animal ++ 128 town Hare ++ a 39 r
+    if ge coast 0 ::
+      let seaLife habitat s g animal ++ 448 town Minnow coast r
+    ret
+  fn populate v s:m g:r ::
+    for town 0 Towns ::
+      let base << town 11; let site neg 1; let score 1000
+      for j 0 128 ::
+        let a ++ base << j 4; let h -- elevation s a Sea
+        let cost ++ abs -- h 19 abs -- elevation s ++ a 25 elevation s -- a 25
+        if and gt h 5 lt cost score ::
+          set site a; set score cost
+      if ge site 0 ::
+        settle s g town site hash town site s.Seed
+    for i 144 Animals ::
+      let id animal i; let r hash i 7 s.Seed
+      let land select eq and i 7 0 Fox select eq and i 1 0 Deer Hare
+      let bird ++ Gull rem i 3; let swimmer select eq and i 3 0 Crab select eq and i 1 0 Tuna Minnow
+      let species select lt i 320 land select lt i 448 bird swimmer
+      for j 0 9 ::
+        if eq s.id 0 ::
+          let a and hash i j r 32767; let ok habitat s g id species a r
+    ret
+  fn prey i s:r a marine:b ::
+    let start select marine 448 128; let best 0; let gap 261
+    for i start ++ start 192 ::
+      let id animal i; let k s.id
+      if or or eq k Deer eq k Hare or eq k Minnow eq k Tuna ::
+        let d abs arc a get s ++ id 1
+        if lt d gap ::
+          set gap d; set best id
+    return best
+  fn occupy v s:m id task ticks ::
+    put s ++ id 7 task; put s ++ id 8 ticks; ret
+  fn meet b s:m id house ::
+    let start ++ Fauna << -- house Villages 3
+    let mate 0; let child 0; let a get s ++ id 1
+    for i 0 8 ::
+      let other ++ start << i 4
+      if eq s.other 0 ::
+        set child other
+      if and ne id other and eq s.other People gt get s ++ other 4 220 ::
+        if le abs arc a get s ++ other 1 13 ::
+          set mate other
+    if eq mate 0 ::
+      return -
+    put s Meetings ++ s.Meetings 1; occupy s id Talk 14; occupy s mate Talk 14
+    let stores ++ house 2; let cooldown ++ house 7
+    if and ne child 0 and gt get s ++ house 4 0 and ge s.stores 5 eq s.cooldown 0 ::
+      let seed hash id mate s.Tick
+      spawn s child People a get s ++ id 2 house 0 seed
+      put s Births ++ s.Births 1; put s stores -- s.stores 4; put s cooldown 380
+      let n ++ house 9; put s n ++ s.n 1
+    return +
+  fn cottage b s:m g:m q:m bank house r ::
+    let count ++ house 4; let a and ++ s.house -- ** s.count 31 32 32767
+    let base surface s g a
+    if eq base 0 ::
+      return -
+    let h radial base
+    if lt h Sea ::
+      return -
+    for j 0 2 ::
+      let b ++ a select eq j 0 neg 8 8
+      let u polar b min elevation s b h; let v polar b ++ h 10
+      limb g q bank col u row u col v row v 1 0 r
+    let p polar a ++ h 10
+    let left polar -- a 9 ++ h 10; let right polar ++ a 9 ++ h 10
+    limb g q bank col left row left col right row right 1 1 r
+    if ne material g p Wood ::
+      return -
+    put s ++ ++ house 10 s.count p; put s count ++ s.count 1
+    let timber ++ house 3; put s timber -- s.timber 3; put s Huts ++ s.Huts 1; return +
+  fn hearth b s:m g:m q:m bank house r ::
+    let a and ++ s.house 14 32767; let p surface s g a
+    if eq p 0 ::
+      return -
+    let pos polar a ++ radial p 2
+    if ne material g pos Air ::
+      return -
+    place g q bank pos :3 heat Wood r; put s ++ house 5 240; put s ++ house 14 pos
+    put s Fires ++ s.Fires 1; return +
+  fn field v s:m g:m q:m bank house ::
+    let plot ++ house 13; let sprig ++ house 6; let stage ++ house 15
+    let a s.plot
+    if ne s.sprig 0 ::
+      if ne material g s.sprig Grass ::
+        put s sprig 0; put s stage 0
+    if or ge s.stage 4 or lt :3 daylight s a 0 lt :4 temperature s a get s ++ house 1 1 ::
+      ret
+    let base surface s g a
+    let ground select eq base 0 0 radial base; let p polar a ++ ++ ground 2 s.stage
+    if eq p s.sprig ::
+      set p polar a ++ ++ ground 3 s.stage
+    if or or eq base 0 lt ground Sea ne material g p Air ::
+      put s plot and ++ s.house -- and hash house s.Tick s.Seed 63 32 32767
+      put s sprig 0; put s stage 0; ret
+    place g q bank p or Grass << ++ 8 s.stage 4
+    put s sprig p; put s stage ++ s.stage 1; ret
+  fn reap v s:m g:m q:m bank id house ::
+    let plot ++ house 13; let sprig ++ house 6; let stage ++ house 15
+    let stores ++ house 2; let base radial s.sprig
+    let crop 0
+    for i neg 1 5 ::
+      let p polar s.plot -- base i
+      if eq material g p Grass ::
+        place g q bank p Air; set crop ++ crop 1
+    put s stores min 64 ++ s.stores ** crop 2
+    put s sprig 0; put s stage 0; occupy s id Harvest 16; ret
+  fn forage v s:m g:m q:m bank id house a r ::
+    let h elevation s a
+    for i 0 8 ::
+      let p polar a ++ h ++ i 1; let k material g p
+      let timber and eq k Wood gt abs arc a s.house 41
+      if or timber or eq k Grass eq k Leaves ::
+        place g q bank p Air; let slot ++ house select eq k Wood 3 2
+        put s slot min 64 ++ s.slot select timber 3 1; occupy s id GatherWood 12; ret
+    ret
+  fn pursue i s:m id house a marine:b r ::
+    let fishAt get s ++ house 8
+    let center select marine fishAt a; let target prey s center marine
+    if eq target 0 ::
+      return s.house
+    let b get s ++ target 1
+    let range select marine 62 12; let gap abs arc b a
+    if le gap range ::
+      put s ++ id 3 select lt arc b a 0 neg 1 1
+      occupy s id select marine Fish Hunt select marine 38 14
+      put s ++ id 9 target
+      if eq and r 3 0 ::
+        put s target 0; let slot ++ house 2
+        put s slot min 64 ++ s.slot select marine 3 5
+        let counter select marine Catch Hunts; put s counter ++ s.counter 1
+      return a
+    return select marine fishAt b
+  fn decide i s:m g:m q:m bank id a r ::
+    let house get s ++ id 6; let home s.house; let distance abs arc home a
+    let role and >>> id 4 3; let age get s ++ id 4; let stores ++ house 2
+    if lt age 220 ::
+      return ++ home -- and >>> r 9 63 32
+    if and lt distance 21 eq and r 15 0 ::
+      if meet s id house ::
+        return a
+    if and eq role 0 lt distance 19 ::
+      if and lt get s ++ house 4 3 ge get s ++ house 3 3 ::
+        if cottage s g q bank house r ::
+          occupy s id Build 32; return a
+    if and eq role 3 lt distance 25 ::
+      if eq get s ++ house 5 0 ::
+        if hearth s g q bank house r ::
+          occupy s id Kindle 12; return a
+    if lt :3 daylight s a neg 16000 ::
+      if lt distance 12 ::
+        occupy s id Rest 28
+      return home
+    if and ge get s ++ house 15 4 and lt s.stores 54 or eq role 0 eq role 3 ::
+      let fieldAt get s ++ house 13
+      if le abs arc a fieldAt 9 ::
+        reap s g q bank id house; return a
+      return fieldAt
+    if and le distance 250 lt s.stores 18 ::
+      if or eq role 2 and eq role 1 ge get s ++ house 8 0 ::
+        return pursue s id house a eq role 1 r
+    if gt distance 88 ::
+      return home
+    if eq and r 7 0 ::
+      forage s g q bank id house a r
+    return ++ home -- and >>> r 9 127 64
+  fn wildlife i s:m id a r ::
+    let k s.id
+    let beckon ++ id 15
+    if gt s.beckon 0 ::
+      let destination get s ++ id 9
+      put s beckon -- s.beckon 1
+      if lt abs arc destination a 8 ::
+        put s beckon 0; occupy s id Rest 30
+      return destination
+    let full ++ id 5
+    if and eq k Fox le s.full 0 ::
+      let target prey s a -
+      if ne target 0 ::
+        let b get s ++ target 1
+        if lt abs arc a b 6 ::
+          put s target 0; occupy s id Hunt 18; put s full 480
+        return b
+    put s full max 0 -- s.full 1
+    return ++ a ** get s ++ id 3 60
+  fn breed v s:m g:r id a r ::
+    let k s.id; let start select lt k Gull 128 select lt k Minnow 320 448
+    let stride select eq k Fox 8 select eq k Crab 4 1
+    let n div select eq start 320 128 192 stride; let offset rem and :2 mix r 65535 n
+    for i 0 10 ::
+      let slot animal ++ start ** stride rem ++ offset i n
+      if eq s.slot 0 ::
+        if habitat s g slot k a r ::
+          put s ++ slot 4 0; put s Flocks ++ s.Flocks 1; ret
+    ret
+  fn perish v s:m id ::
+    if eq s.id People ::
+      let count ++ get s ++ id 6 9; put s count max 0 -- s.count 1
+    put s id 0; put s Deaths ++ s.Deaths 1; ret
+  fn footing b s:m g:r id k a ::
+    let pos ++ id 12; let high ++ id 2; let here material g s.pos
+    if or le s.high 4 or eq here Fire eq here Lava ::
+      perish s id; return +
+    if and ge k Gull le k Heron ::
+      return -
+    if ge k Minnow ::
+      if eq here Water ::
+        return -
+      for i 1 7 ::
+        let h -- s.high i; let p polar a h
+        if eq material g p Water ::
+          put s high h; put s pos p; return +
+      perish s id; return +
+    for j 1 5 ::
+      let floor material g polar a -- s.high j
+      if or :2 soil floor or eq floor Ice or eq floor Wood eq floor Snow ::
+        return -
+    put s high -- s.high 3; put s pos polar a s.high; return +
+  fn migrate v s:m g:r id k a goal r ::
+    let face ++ id 3; let height ++ id 2; let bird and ge k Gull le k Heron
+    let marine ge k Minnow; let speed select bird 4 select eq k Crab 1 2
+    let direction select lt arc goal a 0 neg 1 1
+    if and ne k People eq and r 63 0 ::
+      set direction neg direction
+    let b and ++ a ** direction speed 32767; let h elevation s b
+    let next ++ h 2
+    if bird ::
+      let base ++ max Sea h ++ 38 and >>> get s ++ id 10 5 31
+      set next ++ s.height clamp -- base s.height neg 2 4
+      set next max next ++ max h Sea 3
+    if marine ::
+      set next select eq k Crab ++ h 3 clamp ++ s.height -- and r 3 1 ++ h 3 -- Sea 2
+      if ne material g polar b next Water ::
+        put s face neg direction; ret
+    if and inv marine inv bird ::
+      let p surface s g b
+      if or eq p 0 lt h Sea ::
+        put s face neg direction; ret
+      set next ++ radial p 2
+      if gt abs -- next s.height 6 ::
+        put s face neg direction; ret
+    let pos polar b next; let k2 material g pos
+    if or eq k2 Lava eq k2 Fire ::
+      perish s id; ret
+    put s face direction; put s ++ id 1 b; put s height next; put s ++ id 12 pos
+    let gait ++ id 11; put s gait and ++ s.gait 1 31; ret
+  fn behave v s:m g:m q:m bank id r ::
+    let k s.id
+    if eq k 0 ::
+      ret
+    let age ++ id 4; let wait ++ id 8; let task ++ id 7; let a get s ++ id 1
+    put s ++ id 14 get s ++ id 12
+    put s age ++ s.age 1
+    if footing s g id k a ::
+      ret
+    if gt s.wait 0 ::
+      put s wait -- s.wait 1; ret
+    put s task Walk
+    let goal ++ id 13
+    otherwise eq k People ::
+      let house get s ++ id 6; let pantry ++ house 2; let fed ++ id 5
+      if eq and s.age 255 0 ::
+        otherwise gt s.pantry 0 ::
+          put s pantry -- s.pantry 1; put s fed 5
+        ::
+          put s fed -- s.fed 1
+          if le s.fed 0 ::
+            perish s id; ret
+      if or eq and s.age 7 0 le abs arc s.goal a 2 ::
+        put s goal decide s g q bank id a r
+    ::
+      let chance select eq s.Season 0 255 select eq s.Season 3 2047 511
+      if and ge s.age 240 eq and r chance 0 ::
+        breed s g id a :2 mix ++ r id
+      put s goal wildlife s id a r
+    if eq s.wait 0 ::
+      migrate s g id k a s.goal r
+    ret
+  fn community v s:m g:m q:m bank ::
+    if eq and s.Tick 7 0 ::
+      for j 0 Towns ::
+        let id village j; let heatTime ++ id 5; let birth ++ id 7
+        put s heatTime max 0 -- s.heatTime 1; put s birth max 0 -- s.birth 1
+        if and gt get s ++ id 9 0 eq and >>> s.Tick 3 7 and j 7 ::
+          field s g q bank id
+        let houses ++ id 4
+        if gt s.houses 0 ::
+          let last ++ ++ id 9 s.houses; let p s.last
+          if ne material g p Wood ::
+            put s last 0; put s houses -- s.houses 1; put s Huts -- s.Huts 1
+    for j 0 80 ::
+      let i ++ << j 3 and s.Tick 7; let id animal i
+      behave s g q bank id hash i s.Tick s.Seed
+    ret
+entry 'community'
+name life
+)

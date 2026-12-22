@@ -1,4 +1,4 @@
-!k2 uses active:1 bank:1 findTouch:2 index:2 kind:1 planting_site:3 times:2 whole:1 yes:2
+!k2 uses active:1 bank:1 findTouch:2 index:2 kind:1 planting_site:3 times:2 whole:1 yes:2 read:2
 (
 const (
 )
@@ -7,46 +7,84 @@ decls :
     stroke g q bank s x y x y r k xor s.Seed s.Tick; ret
   fn flood v s:r g:m q:m ::
     for i 0 10 ::
-      let a */ i Full 10; let x add C times :2 sine a 466
-      let y sub C times :2 sine add Quarter a 466
+      let a */ i Full 10; let x add C times :2 sine a 3900
+      let y sub C times :2 sine add Quarter a 3900
       let k select :3 flag 580 :2 bits i Lava select :3 flag 146 :2 bits i Sand Water
       pourAt s g q x y 28 k
+    ret
+  fn observatory i s:r mode ::
+    let value 0
+    if eq mode 4 ::
+      for i Rainfall add Meetings 1 ::
+        if gt s.i 0 ::
+          set value or value bits sub i Rainfall
+      return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    for i 0 Animals ::
+      let k get s :2 animal i
+      if ne k 0 ::
+        let weight select eq k People 1 select lt k Gull 200 select lt k Minnow 40000 8000000
+        set value add value weight
+    return value
+  fn voyage v s:m g:m q:m i ::
+    let t rem i 720; let arc */ rem t 240 Full 240
+    put s Angle arc; put s Mode 1
+    put s Zoom select lt t 240 One select lt t 480 262144 1048576
+    put s Altitude whole select lt t 480 3290 2690
+    if eq rem t 80 0 ::
+      put s Selected div t 80
+      cast s g q :3 polar >>> arc 7 Sea
     ret
   fn workload i s:m v:m g:m q:m input:r ::
     let i input.14; let mode input.15
     if eq mode 0 ::
-      let k :2 palette rem div i 20 9; let x add 178 rem mul i 9 668
-      let y add 64 mul rem div i 20 7 19; let seed xor s.Seed s.Tick
+      let k :2 palette rem div i 20 9; let x add 1096 rem mul i 9 6000
+      let y add 540 mul rem div i 20 7 71; let seed xor s.Seed s.Tick
       if or ne k Tree eq rem i 6 0 ::
         stroke g q bank s x y add x 9 add y 3 select eq k Tree 6 10 k seed
       if eq rem i 45 0 ::
-        stroke g q bank s 320 184 340 420 5 Air seed
+        stroke g q bank s 3560 780 3580 1090 5 Air seed
     if and eq mode 1 lt rem i 480 240 ::
       flood s g q
-    step s g q; put v 2 s.Animate; return s.Active
+    if eq mode 3 ::
+      voyage s g q i
+    step s g q; put v 2 s.Animate
+    if or eq mode 4 eq mode 5 ::
+      let delta sub observatory s mode s.Sample
+      put s Sample add s.Sample delta; return delta
+    return s.Active
   fn at i g:r x y ::
-    return kind get g index x y
+    return kind read g index x y
   fn blank v s:m g:m q:m seed ::
     put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
-    for i 0 N ::
+    put s Fresh 0; put s FocusAngle 0; put s FocusHeight 0
+    for i 0 Words ::
       put g i 0
-    for j 0 32768 ::
+    for j 0 65536 ::
       put q j 0
     ret
   fn terrainChecks i s:r g:r ::
-    if or lt s.Trees 1 gt s.Trees 64 ::
+    if or lt s.Trees 1 gt s.Trees 768 ::
       return 101
-    let types 0
-    for i 0 N ::
-      let k kind g.i
-      if gt k Smoke ::
-        return 102
-      if and ne k Air inv :3 inside and i 1023 >>> i 10 ::
+    let types 0; let rockTypes 0; let high 0; let low C
+    for i 0 Tiles ::
+      let v and get g << i 4 255; let k kind v
+      if eq k Rock ::
+        set rockTypes or rockTypes bits >>> v 4
+      let x and i 1023; let y >>> i 10
+      if and ne k Air or or eq x 0 eq x 1023 or eq y 0 eq y 1023 ::
         return 103
       set types or types bits k
-    let expected bits Air Sand Water Rock Lava Wood Leaves
+    for j 0 OrbitSize ::
+      let h :3 elevation s j
+      set high max high h; set low min low h
+    let expected bits Air Soil Water Rock Lava Wood Leaves
     if ne and types expected expected ::
       return 104
+    let rocks bits Basalt Granite Peridotite Coal Iron Gold Copper Diamond
+    if ne and rockTypes rocks rocks ::
+      return 105
+    if or le high 3490 ge low Sea ::
+      return 106
     return 0
   fn poles i s:m g:m q:m ::
     blank s g q 42
@@ -61,12 +99,12 @@ decls :
           if ne at g add C mul dx r add C mul dy r Sand ::
             return 110
     let count 0
-    for j 0 N ::
-      if eq kind g.j Sand ::
+    for j index 0 3950 index 0 4230 ::
+      if eq kind read g j Sand ::
         set count add count 1
     if ne count 9 ::
       return 111
-    blank s g q 5; stroke g q 0 504 320 521 320 0 Rock 5; pourAt s g q C 319 0 Sand
+    blank s g q 5; stroke g q 0 4088 320 4105 320 0 Rock 5; pourAt s g q C 319 0 Sand
     for i 0 3 ::
       step s g q
     if or yes s Active ne at g C 319 Sand ::
@@ -74,8 +112,8 @@ decls :
     pourAt s g q C 320 0 Air; step s g q
     if ne at g C 320 Sand ::
       return 113
-    blank s g q 0; stroke g q 0 508 320 516 320 0 Rock 0; pourAt s g q 511 319 0 Rock
-    pourAt s g q 513 319 0 Rock; pourAt s g q C 319 0 Water; pourAt s g q C 318 0 Sand; step s g q
+    blank s g q 0; stroke g q 0 4092 320 4100 320 0 Rock 0; pourAt s g q 4095 319 0 Rock
+    pourAt s g q 4097 319 0 Rock; pourAt s g q C 319 0 Water; pourAt s g q C 318 0 Sand; step s g q
     if or ne at g C 319 Sand ne at g C 318 Water ::
       return 114
     return 0
@@ -84,36 +122,35 @@ decls :
     for i 0 32 ::
       for hot Lava 6 ::
         for side 0 2 ::
-          put s Tick i; let x add 511 side; let y sub C side; pourAt s g q x 200 0 Air
+          put s Tick i; let x add 4095 side; let y sub C side; pourAt s g q x 200 0 Air
           pourAt s g q y 200 0 Air; pourAt s g q x 200 0 hot; pourAt s g q y 200 0 Water; step s g q
           if ne at g x 200 select eq hot Lava Rock Smoke ::
             return 120
-          if ne at g y 200 select eq hot Lava Smoke Water ::
+          if ne at g y 200 select eq hot Lava Steam Water ::
             return 121
-    blank s g q 29; pourAt s g q C 220 0 Lava; pourAt s g q 513 220 0 Wood
-    pourAt s g q 514 220 0 Leaves; step s g q
-    if ne at g 513 220 Fire ::
+    blank s g q 29; pourAt s g q C 220 0 Lava; pourAt s g q 4097 220 0 Wood
+    pourAt s g q 4098 220 0 Leaves; step s g q
+    if ne at g 4097 220 Wood ::
       return 122
-    for j 0 28 ::
-      step s g q
-    if eq at g 514 220 Leaves ::
+    radiate g q 0 index C 220 0 1280 0
+    if ne at g 4097 220 Fire ::
       return 123
-    blank s g q 7; pourAt s g q C 304 0 Fire; pourAt s g q 513 304 0 Water
-    stroke g q 0 510 305 515 305 0 Rock 7; pourAt s g q 514 304 0 Rock; step s g q
+    blank s g q 7; pourAt s g q C 304 0 Fire; pourAt s g q 4097 304 0 Water
+    stroke g q 0 4094 305 4099 305 0 Rock 7; pourAt s g q 4098 304 0 Rock; step s g q
     if ne at g C 304 Smoke ::
       return 124
     for j 0 16 ::
       step s g q
     let risen -
     for i index 0 282 index 0 304 ::
-      if eq kind g.i Smoke ::
+      if eq kind read g i Smoke ::
         set risen +
     if inv risen ::
       return 125
-    for j 0 120 ::
+    for j 0 260 ::
       step s g q
-    for i 0 N ::
-      if eq kind g.i Smoke ::
+    for i 0 index 0 310 ::
+      if eq kind read g i Smoke ::
         return 126
     return 0
   fn grove i s:m g:m q:m ::
@@ -150,10 +187,10 @@ decls :
     stroke g q 0 0 0 1 1 6 Tree 72
     if ne at g 0 0 Air ::
       return 241
-    pourAt s g q 1021 2 0 Sand; pourAt s g q 1021 2 6 Tree
-    if ne at g 1021 2 Wood ::
+    pourAt s g q 8189 2 0 Sand; pourAt s g q 8189 2 6 Tree
+    if ne at g 8189 2 Wood ::
       return 242
-    if or ne at g 1022 2 Air ne at g 1021 1 Air ::
+    if or ne at g 8190 2 Air ne at g 8189 1 Air ::
       return 243
     stroke g q 0 C 116 C 172 0 Sand 72
     if ne planting_site g C 121 index C 116 ::
@@ -165,22 +202,22 @@ decls :
       return 246
     if ne planting_site g C 100 index C 100 ::
       return 247
-    blank s g q 72; pourAt s g q 2 2 0 Fire; stroke g q 0 381 154 646 154 0 Rock 72
+    blank s g q 72; pourAt s g q 2 2 0 Fire; stroke g q 0 3965 154 4230 154 0 Rock 72
     for i 0 64 ::
-      let x add 385 mul 4 i; pourAt s g q x 155 0 Leaves; pourAt s g q x 155 0 Fire
+      let x add 3969 mul 4 i; pourAt s g q x 155 0 Leaves; pourAt s g q x 155 0 Fire
       pourAt s g q add x 1 155 0 Wood
-    for i 0 4 ::
+    for i 0 12 ::
       step s g q
     let lit 0
     for i 0 64 ::
-      let x add 385 mul 4 i
+      let x add 3969 mul 4 i
       if ne at g x 154 Rock ::
         return 248
-      if ne at g x 155 Fire ::
+      if eq at g x 155 Leaves ::
         return 249
       if eq at g add x 1 155 Fire ::
         set lit add lit 1
-    if or eq lit 0 eq lit 64 ::
+    if gt lit 16 ::
       return 250
     if ne at g 1 1 Air ::
       return 251
@@ -208,6 +245,15 @@ decls :
     drift s 50000 32767 0 0 32767
     if or le s.Zoom One inv yes s Angle ::
       return 146
+    for j 0 10 ::
+      dolly s 32768
+    project s v 1920 1080
+    if or ne s.Zoom 1048576 ne v.6 4096 ::
+      return 426
+    for j 0 10 ::
+      dolly s neg 32768
+    if ne s.Zoom 51118 ::
+      return 427
     home s; project s v 1920 1080; return 0
   fn controls i s:m t:m v:m g:m q:m e:m d:m m:r ::
     blank s g q 42; put e 0 1920; put e 1 1080; put e 11 1
@@ -219,17 +265,17 @@ decls :
     put e 12 3; put e 16 1; put e 17 10; put e 18 880; put e 19 300; put e 22 2; put e 23 10
     put e 24 1040; put e 25 300; put e 28 1; put e 29 11; put e 30 970; put e 31 200
     interact s t v g q e
-    for x 432 593 ::
-      if ne at g x 328 Sand ::
+    for x 3296 4897 ::
+      if ne at g x 2256 Sand ::
         return 152
-    if ne at g 522 228 Sand ::
+    if ne at g 4196 1256 Sand ::
       return 153
-    if ne at g C 280 Air ::
+    if ne at g C 1760 Air ::
       return 154
     put e 12 0; put e 4 Cycle; interact s t v g q e; drag s t v g q 10 1040 410
-    if ne at g 592 438 Water ::
+    if ne at g 4896 3356 Water ::
       return 155
-    if ne at g 592 380 Air ::
+    if ne at g 4896 2776 Air ::
       return 156
     release s t 10; release s t 11; put e 4 0; put e 2 50000; simulate s t v g q e
     if ne s.Tick 5 ::
@@ -277,8 +323,8 @@ decls :
     for i 0 63 ::
       step s g q
     let grains 0; let drops 0
-    for n 0 N ::
-      let k kind g.n
+    for n 0 index 0 1090 ::
+      let k kind read g n
       if ne k Air ::
         if inv :3 inside rem n S div n S ::
           return 171
@@ -292,32 +338,32 @@ decls :
       return 173
     for i 0 2 ::
       blank s g q 42; put s Tick select eq i 0 65534 2147450879; put s Animate 491519
-      pourAt s g q 2 2 0 Sand; pourAt s g q 1021 1021 0 Sand; step s g q
-      if or ne at g 3 3 Sand ne at g 1020 1020 Sand ::
+      pourAt s g q 2 2 0 Sand; pourAt s g q 8189 8189 0 Sand; step s g q
+      if or ne at g 3 3 Sand ne at g 8188 8188 Sand ::
         return 174
       if or yes s Animate ne s.Tick select eq i 0 65535 131070 ::
         return 175
-      put g index 3 3 or :2 stampFor 0 Sand; step s g q
-      if or ne at g 4 4 Sand ne at g 1019 1019 Sand ::
+      step s g q
+      if or ne at g 4 4 Sand ne at g 8187 8187 Sand ::
         return 176
-      if ne >>> get g index 4 4 16 1 ::
+      if inv :4 moved q bank s index 4 4 ::
         return 177
     return 0
   fn touchChecks i s:m t:m v:m g:m q:m e:m d:m m:r ::
     blank s g q 42; home s; resetContacts s t; put e 0 1920; put e 1 1080; put e 11 1; put e 12 20
     for i 0 10 ::
-      let a add 16 mul i 6; let b add a 60; let x add 540 mul 80 i; put e a 1; put e add a 1 add i 1
+      let a add 16 mul i 6; let b add a 60; let x add 600 mul 80 i; put e a 1; put e add a 1 add i 1
       put e add a 2 x; put e add a 3 340; put e b 2; put e add b 1 add i 1; put e add b 2 x
       put e add b 3 480
     interact s t v g q e
     for i 0 10 ::
       if lt findTouch t add i 1 0 ::
         return 180
-      let x add 92 mul i 80
-      for y 368 509 ::
+      let x add 496 mul i 800
+      for y 2656 4057 ::
         if ne at g x y Sand ::
           return 181
-        if ne at g add x 40 y Air ::
+        if ne at g add x 400 y Air ::
           return 182
     put e 12 1; put e 16 1; put e 17 Mouse; put e 18 975; put e 19 760; put e 10 255
     interact s t v g q e
@@ -388,7 +434,7 @@ decls :
       interact s t v g q e
     if or inv yes s Hidden eq s.Angle 0 ::
       return 206
-    if or ne s.Zoom 1048576 ne s.Altitude whole 495 ::
+    if or ne s.Zoom 1048576 ne s.Altitude whole 4060 ::
       return 207
     compose s t v d m
     if or eq s.Drawn 0 gt s.Drawn 10 ::
@@ -441,8 +487,11 @@ decls :
     if ne active s Rock ::
       return 219
     single e 1 1 172 74; interact s t v g q e
-    if ge findTouch t 1 0 ::
+    if or ge findTouch t 1 0 inv yes s Mode ::
       return 220
+    single e 5 71 0 0; interact s t v g q e
+    if yes s Mode ::
+      return 259
     single e 1 1 1770 1002; interact s t v g q e
     if ge findTouch t 1 0 ::
       return 221
@@ -451,11 +500,11 @@ decls :
       return 222
     put s Radius 6; single e 1 7 780 320; interact s t v g q e; single e 2 7 784 322
     interact s t v g q e; single e 2 7 932 320; interact s t v g q e
-    if or ne at g 332 348 Wood ne at g 484 348 Wood ::
+    if or ne at g 2296 2456 Wood ne at g 3816 2456 Wood ::
       return 223
     single e 3 7 0 0; interact s t v g q e; single e 1 Mouse 780 320; put e 20 1
     interact s t v g q e
-    if ne at g 332 348 Air ::
+    if ne at g 2296 2456 Air ::
       return 224
     single e 3 Mouse 0 0; interact s t v g q e; return 0
   fn keyChecks i s:m t:m v:m g:m q:m e:m d:m m:r ::
@@ -478,7 +527,7 @@ decls :
     if or eq s.Angle 0 le s.Zoom One ::
       return 230
     single e 5 87 0 0; interact s t v g q e
-    if le s.Altitude whole 333 ::
+    if le s.Altitude whole Sea ::
       return 231
     single e 6 87 0 0; interact s t v g q e; let before s.Altitude; single e 5 83 0 0
     interact s t v g q e
@@ -555,7 +604,7 @@ decls :
     if or inv yes s Sleep yes v 6 ::
       return 257
     put e 0 1920; put e 1 1080; put e 11 1; interact s t v g q e
-    if or yes s Sleep ne v.6 One ::
+    if or yes s Sleep ne v.6 655360 ::
       return 258
     return terrainChecks s g
 entry 'verify'

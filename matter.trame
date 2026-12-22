@@ -1,0 +1,225 @@
+!k2 uses block:1 col:1 row:1 inside:2 kind:1 index:2 read:2 neighbor:2 vx:1
+  direction:3 hash:3 mix:1 cell:2 bearing:1
+(
+const (
+Moves bits Sand Water Lava Fire Smoke Steam Ash Snow
+Breath bits Air Smoke Steam
+)
+decls :
+  fn zone i a ::
+    return ++ Sky << and >>> a 8 127 3
+  fn flagWord i p ::
+    return ++ 65536 or << block p 1 and >>> p 15 1
+  fn flagBit i p ::
+    return << 1 or and p 7 and >>> p 10 24
+  fn moved b q:r bank p ::
+    let t block p; let a ++ bank >>> t 5
+    return and ne and q.a << 1 and t 31 0 ne and get q flagWord p flagBit p 0
+  fn place v g:m q:m bank p v ::
+    write g p v; wake q bank col p row p
+    let a flagWord p; put q a or q.a flagBit p; ret
+  fn material i g:r p ::
+    return kind read g p
+  fn addCloud v s:m p k ::
+    let a ++ zone bearing p select eq k Smoke 1 0
+    put s a ++ s.a 1; ret
+  fn quench v g:m q:m bank hot wet k r ::
+    otherwise eq k Lava ::
+      place g q bank hot or Rock << Basalt 4; place g q bank wet cell Steam r
+    ::
+      place g q bank hot cell Smoke r; place g q bank wet read g wet
+    ret
+  fn warmth i k v ::
+    if eq k Lava ::
+      return ++ 710 ** 37 >>> v 4
+    return ++ 330 ** 68 and >>> v 4 7
+  fn radiate v g:m q:m bank p dir temperature r ::
+    for i 1 9 ::
+      set p neighbor p dir
+      if inv inside col p row p ::
+        ret
+      let v read g p; let k kind v; let flux -- temperature ** 120 i
+      if le flux 0 ::
+        ret
+      if eq k Water ::
+        let level ++ >>> v 4 ++ 1 >>> flux 8
+        place g q bank p select ge level 14 cell Steam r or Water << level 4; ret
+      if or eq k Ice eq k Snow ::
+        place g q bank p Water; ret
+      if ne and Fuel :2 bits k 0 ::
+        let chance select eq k Wood 15 7
+        if and gt flux 205 eq and r chance 0 ::
+          place g q bank p :3 heat k r
+        ret
+      if eq and Breath :2 bits k 0 ::
+        ret
+    ret
+  fn reaction b g:m q:m bank p v r ::
+    let k kind v; let air -
+    for j 0 4 ::
+      let dest neighbor p << j 1; let other material g dest
+      if eq other Water ::
+        quench g q bank p dest k r; return +
+      set air or air ne and Breath :2 bits other 0
+    let temp warmth k v
+    if eq and r 3 0 ::
+      radiate g q bank p and >>> r 3 7 temp >>> r 12
+    if eq k Lava ::
+      if air ::
+        schedule q bank block p
+        if eq and >>> r 6 127 0 ::
+          let crust select le v 31 or Rock << Basalt 4 -- v 16
+          place g q bank p crust; return +
+      return -
+    return -
+  fn plume b s:m g:m q:m bank p v down r ::
+    let k kind v; let held and eq k Fire ne and v 128 0
+    let life and >>> v 4 select eq k Fire 7 15
+    let chance select held 31 select eq k Fire 3 7
+    if eq and r chance 0 ::
+      if le life 1 ::
+        otherwise eq k Fire ::
+          place g q bank p cell select held Ash Smoke r
+        ::
+          addCloud s p k; place g q bank p Air
+        return +
+      write g p -- v 16
+    schedule q bank block p
+    if held ::
+      if eq and >>> r 7 31 0 ::
+        let dest neighbor p down
+        if and inside col dest row dest eq material g dest Air ::
+          place g q bank dest cell Fire r
+      return +
+    return and ne k Fire eq and >>> r 5 3 0
+  fn transfer v g:m q:m bank p dest v w ::
+    let a :2 address p; let b :2 address dest
+    let change xor v w
+    put g a xor g.a << change :2 lane p; put g b xor g.b << change :2 lane dest
+    wake q bank col p row p
+    let u and dest 7; let t and row dest 7
+    if or ne block p block dest or eq min u t 0 eq max u t 7 ::
+      wake q bank col dest row dest
+    if ne w Air ::
+      let old flagWord p; put q old or q.old flagBit p
+    let slot flagWord dest; put q slot or q.slot flagBit dest; ret
+  fn exchange v g:m q:m bank p dest ::
+    transfer g q bank p dest read g p read g dest; ret
+  fn slide b g:m q:m bank p dir k gas:b slow:b ::
+    let dest neighbor p dir
+    if inv inside col dest row dest ::
+      return -
+    let other read g dest; let t kind other
+    if ne t Air ::
+      if gas ::
+        return -
+      let loose or ne and Breath :2 bits t 0 and eq t Fire eq and other 128 0
+      if inv or loose and eq k Sand eq t Water ::
+        return -
+      if moved q bank dest ::
+        return -
+    if inv gas ::
+      let a -- C col p; let b -- C row p; let force max abs a abs b
+      let drop ++ ** a vx dir ** b vx -- dir 2
+      if le drop select or eq k Sand or eq k Snow eq k Ash div ** force 2 5 1 ::
+        return -
+    if slow ::
+      schedule q bank block p; return +
+    transfer g q bank p dest read g p other; return +
+  fn spill b g:m q:m bank p down dir range ::
+    let cursor p; let x -- col p C; let y -- row p C; let rr ++ ** x x ** y y
+    for i 0 range ::
+      set cursor neighbor cursor dir
+      if inv inside col cursor row cursor ::
+        return -
+      if ne material g cursor Air ::
+        return -
+      let dest neighbor cursor down
+      let dx -- col dest C; let dy -- row dest C
+      if ge ++ ** dx dx ** dy dy rr ::
+        return -
+      if eq material g dest Air ::
+        if inside col dest row dest ::
+          exchange g q bank p dest; return +
+        return -
+    return -
+  fn update v s:m g:m q:m bank p v tick seed ::
+    let k kind v; let gas or eq k Fire or eq k Smoke eq k Steam
+    let r hash p tick seed; let a -- C col p; let b -- C row p
+    let diagonal lt ** and r 1023 max abs a abs b << min abs a abs b 10
+    let down direction a b diagonal; let side select eq and r 8192 0 1 neg 1
+    if eq k Snow ::
+      schedule q bank block p
+      let near material g neighbor p down
+      if or ne and Hot :2 bits near 0 and ne s.Season 3 eq and r 511 0 ::
+        place g q bank p Water; ret
+      if ne and r 3 0 ::
+        ret
+    if or eq k Fire eq k Lava ::
+      if reaction g q bank p v r ::
+        ret
+    if gas ::
+      set down ++ down 4
+      if plume s g q bank p v down r ::
+        ret
+    if eq k Water ::
+      for j 0 4 ::
+        let dest neighbor p << j 1; let hot material g dest
+        if or eq hot Fire eq hot Lava ::
+          quench g q bank dest p hot r; ret
+      if gt v 15 ::
+        schedule q bank block p
+        if eq and r 127 0 ::
+          write g p -- v 16
+    let slow and eq k Lava ne and >>> r 10 3 0
+    let lead select and gas eq and >>> r 16 3 0 ++ down side down
+    if slide g q bank p lead k gas slow ::
+      ret
+    if slide g q bank p select eq lead down ++ down side down k gas slow ::
+      ret
+    if slide g q bank p -- down side k gas slow ::
+      ret
+    if or eq k Sand or eq k Snow eq k Ash ::
+      ret
+    let d << side 1
+    if slide g q bank p ++ down d k gas slow ::
+      ret
+    if slide g q bank p -- down d k gas slow ::
+      ret
+    if and inv gas inv slow ::
+      let range select eq k Lava 3 24
+      let normal direction a b gt ** 5 min abs a abs b ** 2 max abs a abs b
+      if spill g q bank p normal ++ normal d range ::
+        ret
+      if spill g q bank p normal -- normal d range ::
+        ret
+    ret
+  fn advance i s:m g:m q:m bank tick seed ::
+    let next xor bank BankSize; let flip and mix tick 32767; let mask and >>> mix tick 16 63
+    let active 0
+    for t 0 BankSize ::
+      let area xor t flip; let slot ++ area bank; let setBits q.slot
+      if ne setBits 0 ::
+        put q slot 0
+        for bit 0 32 ::
+          let n xor bit and mask 31
+          if ne and setBits << 1 n 0 ::
+            let tileID ++ << area 5 n
+            otherwise ge active 8192 ::
+              schedule q next tileID
+            ::
+              set active ++ active 1
+              let start index << and tileID 1023 3 << >>> tileID 10 3
+              for group 0 16 ::
+                let part xor group >>> mask 2; let packed get g ++ << tileID 4 part
+                if ne packed 0 ::
+                  let head ++ start index << and part 1 2 >>> part 1
+                  for i 0 4 ::
+                    let j xor i and mask 3; let p ++ head j; let v and >>> packed << j 3 255
+                    if ne and Moves :2 bits kind v 0 ::
+                      if inv moved q next p ::
+                        update s g q next p v tick seed
+    return active
+entry 'advance'
+name matter
+)

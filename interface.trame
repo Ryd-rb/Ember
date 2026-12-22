@@ -124,44 +124,127 @@ decls :
     label s d m GuideA x add y 189 Soft 255; label s d m GuideB x add y 225 Soft 255
     label s d m GuideC x add y 261 Soft 255; label s d m GuideD x add y 312 White 237; ret
   fn heading v s:m d:m m:r ::
-    let w s.ViewW; let h s.ViewH; circle s d 76 74 352 0 hex '301d29' 230
-    circle s d 76 74 320 45 Accent 255; dot s d 76 74 12 hex f66b45; dot s d 73 71 7 hex ffca71
-    segment s d 47 86 105 62 35 hex ffdca9 255; dot s d 103 63 4 White
-    label s d m AppName 181 60 White 255; seedText s d m 160 90 Soft; let speed sub w 180
-    let slow yes s Slow; panel s d speed 74 100 62 31
+    let w s.ViewW; let h s.ViewH; let magic yes s Mode
+    let tint select magic hex '97dfdc' Accent
+    panel s d 150 74 226 70 35; circle s d 76 74 300 36 tint 255; dot s d 76 74 11 tint
+    segment s d 51 84 100 64 31 tint 255; dot s d 98 65 4 White
+    label s d m select magic SandboxName GodName 169 73 White 255
+    segment s d 230 72 235 77 30 Soft 255; segment s d 235 77 240 72 30 Soft 255
+    let season s.Season
+    let leaf select lt season 2 select eq season 0 hex '91df9d' hex ffd479 select eq season 2 hex f18e50 hex a7e2fc
+    let dx :3 times 17 :2 sine << s.Solar 7
+    let dy :3 times 17 :2 sine ++ Quarter << s.Solar 7
+    circle s d 313 74 272 24 Soft 151; dot s d add 313 dx sub 74 dy 5 leaf
+    label s d m add SpringName season 385 74 leaf 255
+    panel s d 493 74 68 64 28
+    box s d 493 80 25 19 2 White 255; box s d 493 84 7 11 1 Panel 255
+    segment s d 476 74 493 60 65 Accent 255; segment s d 493 60 510 74 65 Accent 255
+    let speed sub w 180; let slow yes s Slow; panel s d speed 74 100 62 31
     label s d m select slow SlowLabel FastLabel speed 73 select slow Accent White 255
     if yes s Hint ::
       let a min 255 */ s.Hint 255 500000
-      for i 0 3 ::
-        let y add sub >>> h 1 56 mul 56 i; circle s d 74 y 304 0 Panel */ a 79 100
-        circle s d 74 y 288 24 Line */ a 67 100
-        label s d m add LeftLabel i 74 sub y 1 select eq i 2 hex ff9689 White a
-        label s d m add OrbitLabel i 155 sub y 1 White a
-      label s d m TouchLabel 184 sub h 170 White a
+      label s d m TouchLabel 150 139 Soft a
+      label s d m VisitLabel 493 139 Soft a
     ret
+  fn powerTint i k ::
+    if eq k Rain ::
+      return hex '6acaf7'
+    if eq k Storm ::
+      return hex d2bdff
+    if eq k Volcano ::
+      return hex ff814f
+    if eq k Blizzard ::
+      return hex bceaff
+    if eq k Forest ::
+      return hex '92e996'
+    if eq k Gather ::
+      return hex f1c879
+    if eq k Quake ::
+      return hex e7a77e
+    if eq k Tide ::
+      return hex '54e0d0'
+    return hex ffaf73
+  fn powerIcon v s:m d:m k x y ::
+    let c powerTint k; let l sub x 13; let u add x 13; let top sub y 13; let low add y 12
+    if or eq k Rain eq k Storm ::
+      dot s d sub x 9 sub y 4 7 c; dot s d add x 9 sub y 3 6 c; dot s d x sub y 8 9 c
+      box s d x sub y 1 22 8 3 c 255
+      otherwise eq k Rain ::
+        for i 0 3 ::
+          let t add sub x 7 mul i 8; segment s d t add y 6 sub t 3 low 43 c 255
+      ::
+        segment s d add x 3 add y 1 sub x 3 add y 9 52 White 255
+        segment s d sub x 3 add y 9 add x 3 add y 9 52 White 255
+        segment s d add x 3 add y 9 sub x 3 add y 17 52 White 255
+      ret
+    if eq k Volcano ::
+      segment s d l low sub x 4 sub y 4 81 c 255; segment s d u low add x 4 sub y 4 81 c 255
+      segment s d sub x 6 y add x 6 y 50 hex ffde75 255
+      dot s d sub x 6 top 3 c; dot s d add x 6 sub y 10 2 c; dot s d x sub y 16 2 White; ret
+    if eq k Blizzard ::
+      segment s d x top x low 45 c 255; segment s d l sub y 7 u add y 7 45 c 255
+      segment s d l add y 7 u sub y 7 45 c 255; dot s d x y 4 White; ret
+    if eq k Forest ::
+      icon s d Tree x y; ret
+    if eq k Gather ::
+      dot s d x add y 6 8 c
+      for i 0 4 ::
+        let dx sub mul i 8 12; dot s d add x dx sub y select gt abs dx 8 5 11 3 c
+      ret
+    if eq k Quake ::
+      segment s d sub x 16 y sub x 8 y 47 c 255; segment s d sub x 8 y sub x 3 top 47 c 255
+      segment s d sub x 3 top add x 2 low 47 c 255; segment s d add x 2 low add x 8 y 47 c 255
+      segment s d add x 8 y add x 16 y 47 c 255; ret
+    if eq k Tide ::
+      circle s d x y 214 55 c 255; dot s d add x 7 sub y 3 10 Panel
+      segment s d l low u low 42 c 255; dot s d add x 11 sub y 6 3 White; ret
+    segment s d l low u top 77 c 255; segment s d sub x 9 y add x 5 top 38 c 255
+    dot s d sub x 6 add y 6 9 c; dot s d sub x 7 add y 7 5 White; ret
   fn tray v s:m d:m m:r ::
-    let w s.ViewW; let y sub s.ViewH 78; let tool active s; let c style tool
-    panel s d 176 y 268 88 32; dot s d 89 y 24 hex '2053a2'; circle s d 89 y 368 32 hex '7dbaff' 224
-    label s d m CycleLabel 89 sub y 1 White 255; label s d m add NameEraser tool 205 sub y 12 c 255
-    label s d m MaterialLabel 205 add y 18 Soft 255; panel s d >>> w 1 y 914 98 44
-    for i 0 10 ::
+    let w s.ViewW; let y sub s.ViewH 78; let tool active s; let magic yes s Mode
+    let c select magic powerTint s.Selected style tool
+    let nameTag select magic add RainName s.Selected add NameEraser tool
+    panel s d 176 y 268 88 32; dot s d 89 y 24 hex '233045'; circle s d 89 y 368 32 c 210
+    label s d m CycleLabel 89 sub y 1 White 255; label s d m nameTag 205 sub y 1 c 255
+    panel s d >>> w 1 y select magic 822 914 98 44
+    for i 0 select magic 9 10 ::
       let x toolX s i; let k :2 palette i
-      if eq k tool ::
+      if select magic eq i s.Selected eq k tool ::
         circle s d x y 544 0 c 36; circle s d x y 544 43 c 255
-      icon s d k x y
-    let split >>> add toolX s 8 toolX s 9 1; segment s d split sub y 21 split add y 21 16 Line 117
+      otherwise magic ::
+        powerIcon s d i x sub y 3
+        let capacity get s add Energy i
+        box s d x add y 22 36 4 2 Line 82
+        let len */ 36 capacity Charge
+        box s d add sub x 18 div len 2 add y 22 len 4 2 powerTint i 246
+      ::
+        icon s d k x y
     panel s d sub w 150 y 245 88 32
+    if magic ::
+      let capacity get s add Energy s.Selected
+      for i 0 2 ::
+        let len */ :4 clamp sub capacity mul i Cost 0 Cost 86 Cost
+        let x add sub w 196 mul i 92
+        box s d x y 86 13 6 Line 90
+        box s d add sub x 43 div len 2 y len 13 min 6 div len 2 c 255
+      ret
+    let split >>> add toolX s 8 toolX s 9 1; segment s d split sub y 21 split add y 21 16 Line 117
     for j 0 2 ::
       let u sub w select eq j 0 228 72; dot s d u y 26 hex '233045'
       segment s d sub u 10 y add u 10 y 42 White 255
       if eq j 1 ::
         segment s d u sub y 10 u add y 10 42 White 255
-    let id add Size1 sub s.Radius 1; label s d m id sub w 150 sub y 13 White 255
-    label s d m BrushLabel sub w 150 add y 18 Soft 255; ret
+    let id add Size1 sub s.Radius 1; label s d m id sub w 150 y White 255; ret
   fn cursor v s:m d:m v:r x y k ::
-    let p :4 point v x y; let u ratio :3 centerX v p v.9; let t ratio :3 centerY v p v.9
+    let p :4 point v x y
+    if yes s Mode ::
+      let a :2 bearing p; set p :3 polar a max Sea :3 elevation s a
+    let u ratio :3 centerX v p v.9; let t ratio :3 centerY v p v.9
     let step :3 times v.6 v.9; let radius max 80 ratio add units s.Radius 8 step
-    circle s d u t radius 55 hex '060817' 191; circle s d u t radius 26 style k 255; ret
+    let tint style k
+    if yes s Mode ::
+      set radius 313; set tint select lt get s add Energy s.Selected Cost Line powerTint s.Selected
+    circle s d u t radius 55 hex '060817' 191; circle s d u t radius 26 tint 255; ret
   fn compose v s:m t:r v:r d:m m:r ::
     put s Drawn 0
     if yes s Paused ::

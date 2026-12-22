@@ -1,0 +1,582 @@
+!k2 uses index:2 read:2 zone:1 polar:2 elevation:2 material:2
+  animal:1 village:1 herb:1 surface:3 bank:1
+(
+const (
+)
+decls :
+  fn diagonalBasin i s:m g:m q:m ::
+    let total 0
+    for pass 0 2 ::
+      let drops 0
+      for x neg 38 39 ::
+        for y neg 38 39 ::
+          let across abs add x y; let lift sub x y
+          let p index add 6496 x add 1696 y
+          if and le across 33 and ge lift neg 1 le lift 30 ::
+            otherwise eq pass 0 ::
+              if or gt across 30 le lift 0 ::
+                write g p Rock
+              if and le across 6 and ge lift 3 le lift 21 ::
+                place g q bank s p Water; set total add total 1
+            ::
+              if eq material g p Water ::
+                if gt lift 6 ::
+                  return 423
+                set drops add drops 1
+              if and le across 30 and gt lift 0 le lift 2 ::
+                if ne material g p Water ::
+                  return 424
+      if eq pass 0 ::
+        for j 0 180 ::
+          step s g q
+      if and eq pass 1 ne drops total ::
+        return 425
+    return 0
+  fn basin i s:m g:m q:m ::
+    blank s g q 43
+    stroke g q 0 sub C 21 720 add C 21 720 0 Rock 0
+    for j 0 2 ::
+      let x add sub C 21 mul j 42; stroke g q 0 x 694 x 720 0 Rock 0
+    for i 0 41 ::
+      pourAt s g q add sub C 20 i 719 0 Water
+    for y 0 5 ::
+      stroke g q 0 sub C 4 sub 718 y add C 4 sub 718 y 0 Water 0
+    for i 0 110 ::
+      step s g q
+    let drops 0
+    for x sub C 20 add C 21 ::
+      if ne :4 at g x 718 Water ::
+        return 301
+      for y 694 720 ::
+        if eq :4 at g x y Water ::
+          if lt y 717 ::
+            return 302
+          set drops add drops 1
+    if ne drops 86 ::
+      return 303
+    let result diagonalBasin s g q
+    if ne result 0 ::
+      return result
+    let t index C 640
+    write g add t 3 Water
+    radiate g q 0 t 0 940 0
+    if ne read g add t 3 or Water 48 ::
+      return 304
+    for j 0 4 ::
+      radiate g q 0 t 0 940 0
+    if ne material g add t 3 Steam ::
+      return 305
+    let z zone :2 bearing add t 3; let vapor s.z; let soot get s add z 1
+    let done :9 plume s g q 0 add t 3 or Steam 16 6 0
+    if or inv done ne s.z add vapor 1 ::
+      return 306
+    write g t or Smoke 16
+    if inv :9 plume s g q 0 t or Smoke 16 6 0 ::
+      return 307
+    if ne get s add z 1 add soot 1 ::
+      return 308
+    write g add t 1 Ice; radiate g q 0 t 0 1000 0
+    if ne material g add t 1 Water ::
+      return 309
+    write g add t 1 Rock; write g add t 2 Water; radiate g q 0 t 0 1000 0
+    if ne read g add t 2 Water ::
+      return 310
+    let a index 2 2; radiate g q 0 a 4 1200 0
+    if :8 spill g q 0 a 2 4 4 ::
+      return 311
+    for i 0 8193 ::
+      schedule q bank s i
+    step s g q
+    if ne s.Active 8192 ::
+      return 312
+    return 0
+  fn climates i s:m g:m q:m ::
+    let z zone 0; let h :3 tideHeight s 0
+    put s Moon 8192; put s Solar 8192
+    if eq h :3 tideHeight s 0 ::
+      return 321
+    put s Calendar 17279
+    for i 0 4 ::
+      put s Calendar sub mul add i 1 17280 1
+      clockwork s g q bank s
+      if ne s.Season and add i 1 3 ::
+        return 322
+    if ne s.Calendar 0 ::
+      return 323
+    let count s.Rainfall; let ash s.Ashfall
+    put s z 52; put s add z 1 13; put s add z 2 0
+    front s g q bank s 0 0
+    if or le s.Rainfall count le s.Ashfall ash ::
+      return 324
+    if eq get s add z 2 0 ::
+      return 325
+    let aim polar 0 add max Sea elevation s 0 118
+    write g aim Rock
+    if :8 weatherDrop s g q bank s 0 Water 0 ::
+      return 326
+    let v s.z; let a :2 bearing aim
+    if ne a 0 ::
+      return 327
+    write g aim Air
+    if inv :8 weatherDrop s g q bank s 0 Water 0 ::
+      return 328
+    if or ne s.z sub v 1 ne material g aim Water ::
+      return 329
+    return 0
+  fn settlement i s:m g:m q:m ::
+    let kinds 0; let family 0
+    for i 0 Animals ::
+      let id animal i; let k s.id
+      if ne k 0 ::
+        set kinds or kinds bits k
+        if eq k People ::
+          set family get s add id 6
+    if ne kinds 2046 ::
+      return 331
+    let a s.family; let h elevation s a; let base add Fauna mul sub family Villages 8
+    for i 0 2 ::
+      spawn s add base mul i 16 People a h family 530 i
+    put s add family 2 14; put s add family 3 8
+    if inv :7 cottage s g q bank s family 455 ::
+      return 332
+    if inv :4 meet s base family ::
+      return 333
+    if or ne s.Births 1 ne get s add family 2 10 ::
+      return 334
+    if ne get s add family 4 1 ::
+      return 335
+    let hut get s add family 10
+    write g hut Air; community s g q bank s
+    if ne get s add family 4 0 ::
+      return 336
+    for i 0 2 ::
+      let slot select eq i 0 animal 128 animal 448
+      spawn s slot select eq i 0 Deer Tuna a h 0 250 0
+      put s add family 8 a
+      let goal :7 pursue s base family a eq i 1 0
+      if or ne goal a ne s.slot 0 ::
+        return 337
+    if or ne s.Catch 1 ne s.Hunts 1 ::
+      return 338
+    let camp and add a 14 32767; let ground surface s g camp
+    let fire polar camp add :2 radial ground 2; write g fire Air
+    if inv :7 hearth s g q bank s family 32 ::
+      return 339
+    if ne material g fire Fire ::
+      return 340
+    write g fire Lava
+    if :7 hearth s g q bank s family 32 ::
+      return 341
+    put s add base 8 0; put s add base 4 255; put s add base 5 1; put s add family 2 0
+    behave s g q bank s base 0
+    if ne s.base 0 ::
+      return 342
+    return 0
+  fn greenery i s:m g:m q:m ::
+    let oak 0; let kelp 0
+    for i 0 Plants ::
+      let id herb i
+      if eq s.id Sapling ::
+        set oak id
+      if eq s.id Algae ::
+        set kelp id
+    if or eq oak 0 eq kelp 0 ::
+      return 351
+    let count s.Growth; put s add oak 4 31; put s Season 0
+    tend s g q bank s oak 0
+    if ne s.Growth add count 1 ::
+      return 352
+    put s add oak 4 48; put s Season 3; tend s g q bank s oak 0
+    let before s.Sprouts
+    put s Season 0
+    for i 0 48 ::
+      tend s g q bank s kelp mul i 4096
+      put s add kelp 4 48
+    if le s.Sprouts before ::
+      return 353
+    write g get s add oak 3 Air; tend s g q bank s oak 0
+    if ne s.oak 0 ::
+      return 354
+    return 0
+  fn powersCheck i s:m t:m v:m g:m q:m d:m m:r ::
+    put s Mode 1; put s Hidden 0; put s Paused 0; put s Slow 0
+    put s Hover 1; put s PointerX 870; put s PointerY 280
+    for i 0 9 ::
+      put s Selected i; let slot add Energy i
+      let a mul i 3000; let p polar a max Sea elevation s a
+      put s slot Charge; cast s g q p
+      if ne s.slot Cost ::
+        return 361
+      compose s t v d m
+      if or lt s.Drawn 20 gt s.Drawn 1024 ::
+        return 362
+      put s slot 0; let last s.LastCast
+      cast s g q p
+      if or ne s.slot 0 ne s.LastCast last ::
+        return 363
+    let elapsed s.Tick; put s Selected 0; put s Energy Charge
+    press s t v g q Trigger 920 300 0
+    trigger s t v g q 200
+    if ne s.Energy Cost ::
+      return 364
+    trigger s t v g q 0; step s g q
+    if or ne s.Energy add Cost 1 ne s.Tick add elapsed 1 ::
+      return 365
+    buttons s t g q 0; buttons s t g q Accept
+    if :3 yes s Mode ::
+      return 366
+    if or eq s.Lightning 0 eq s.Surge 0 ::
+      return 367
+    return 0
+  fn workshop i s:m g:m q:m ::
+    let house village 0; let first animal 0; let a 0
+    for j 0 16 ::
+      put s add house j 0
+    for j 0 Animals ::
+      put s animal j 0
+    for j neg 256 257 ::
+      put s add Heights and j 32767 3350
+    let site polar 0 3350; let coast polar 32736 3350
+    if :7 cottage s g q 0 house 1 ::
+      return 370
+    if :7 hearth s g q 0 house 1 ::
+      return 371
+    if :9 sprout s g q 0 herb 0 Sapling a 1 ::
+      return 372
+    let seedling herb 3; let wood polar a 3352
+    put s add Heights 32736 3300; write g polar 32736 3300 Soil
+    if :7 cottage s g q 0 house 1 ::
+      return 373
+    put s add Heights 32736 3350
+    stroke g q 0 sub C 182 746 add C 182 746 1 Soil 0
+    write g coast Soil
+    let roof polar 32736 3360
+    paint g q 0 :2 col roof :2 row roof 2 Water 0
+    put s add house 3 6; put s add house 2 15
+    spawn s first People a 3352 house 501 1
+    let goal :8 decide s g q 0 first a 16
+    if ne get s add house 4 0 ::
+      return 374
+    paint g q 0 :2 col roof :2 row roof 3 Air 0
+    set goal :8 decide s g q 0 first a 1
+    if ne get s add house 4 1 ::
+      return 375
+    set goal :8 decide s g q 0 first a 1
+    set goal :8 decide s g q 0 first a 1
+    put s Tick 0; community s g q 0
+    let child animal 4; spawn s child People a 3352 house 0 1
+    set goal :8 decide s g q 0 child a 1
+    if gt abs goal 32 ::
+      return 376
+    let friend animal 2; spawn s friend People a 3352 house 501 2
+    set goal :8 decide s g q 0 friend a 0
+    if ne get s add friend 7 Talk ::
+      return 377
+    let second :4 meet s first house
+    if inv second ::
+      return 378
+    let keeper animal 3; spawn s keeper People a 3352 house 501 3
+    put s add house 5 0; let pit polar 14 3353
+    paint g q 0 :2 col pit :2 row pit 1 Air 0
+    set goal :8 decide s g q 0 keeper a 1
+    if ne get s add keeper 7 Kindle ::
+      return 379
+    set goal :8 decide s g q 0 keeper a 1
+    put s add house 5 0; paint g q 0 :2 col pit :2 row pit 1 Lava 0
+    set goal :8 decide s g q 0 keeper a 1
+    put s Solar 16384
+    set goal :8 decide s g q 0 keeper 15 1
+    set goal :8 decide s g q 0 keeper 0 1
+    if ne get s add keeper 7 Rest ::
+      return 380
+    put s Solar 0; set goal :8 decide s g q 0 keeper 124 1
+    if ne goal a ::
+      return 381
+    set goal :8 decide s g q 0 keeper 40 8
+    set goal :8 decide s g q 0 friend a 3
+    if ne goal a ::
+      return 382
+    let deer animal 129; spawn s deer Deer 70 3353 0 500 1
+    set goal :8 decide s g q 0 friend a 3
+    if ne goal 70 ::
+      return 383
+    set goal :7 pursue s friend house 69 - 3
+    if eq s.deer 0 ::
+      return 384
+    put s add house 2 50
+    set goal :8 decide s g q 0 friend a 3
+    if eq goal 70 ::
+      return 404
+    put s add Heights 2 sub Sea 3; migrate s g friend People 0 2 1
+    if or ne get s add friend 1 0 ne get s add friend 3 neg 1 ::
+      return 405
+    put s add Heights 2 3350
+    let log polar 96 3352; write g log Wood; forage s g q 0 keeper house 96 1
+    if ne material g log Air ::
+      return 385
+    forage s g q 0 keeper house 170 1
+    let fox animal 152; spawn s fox Fox 70 3353 0 500 1
+    put s add fox 5 0; set goal :5 wildlife s fox 70 1
+    if or ne s.deer 0 ne get s add fox 5 480 ::
+      return 406
+    put s deer Deer; set goal :5 wildlife s fox 70 1
+    if eq s.deer 0 ::
+      return 407
+    put s add fox 5 0; set goal :5 wildlife s fox 32 7
+    if ne goal 70 ::
+      return 429
+    set goal :5 wildlife s fox 3000 9
+    if eq goal 70 ::
+      return 430
+    perish s deer
+    put s add house 13 0; put s add house 2 4
+    stroke g q 0 C 737 C 743 0 Air 0
+    for i 0 5 ::
+      field s g q 0 house
+    if ne get s add house 15 4 ::
+      return 408
+    set goal :8 decide s g q 0 keeper 15 1
+    if ne goal 0 ::
+      return 409
+    set goal :8 decide s g q 0 keeper 0 1
+    if or ne get s add keeper 7 Harvest ne get s add house 2 12 ::
+      return 410
+    field s g q 0 house; write g get s add house 6 Air
+    put s Solar 16384; field s g q 0 house; put s Solar 0
+    if ne get s add house 15 0 ::
+      return 411
+    field s g q 0 house
+    write g polar 0 3351 Air; field s g q 0 house
+    if ne get s add house 15 2 ::
+      return 434
+    write g polar 0 3351 Soil
+    put s add house 6 0; put s add house 15 0
+    put s add house 13 600
+    field s g q 0 house
+    if eq get s add house 13 600 ::
+      return 412
+    for i 0 3 ::
+      put s add keeper 4 255; put s add keeper 8 0
+      put s add house 2 select eq i 0 2 0
+      behave s g q 0 keeper 1
+    if eq s.keeper 0 ::
+      return 386
+    put s add friend 8 0; put s add friend 4 500; put s add friend 13 40
+    behave s g q 0 friend 1
+    let target polar 2 3353; write g target Fire
+    let deaths s.Deaths; migrate s g friend People 0 2 1
+    if ne s.Deaths add deaths 1 ::
+      return 387
+    let births s.Flocks; spawn s deer Deer 70 3353 0 500 1
+    breed s g deer 70 50
+    if ne s.Flocks add births 1 ::
+      return 431
+    put s animal 448 Minnow; breed s g animal 448 0 0
+    put s animal 448 Minnow; breed s g animal 448 0 1
+    for i 128 Animals ::
+      put s animal i Deer
+    let before s.Flocks; migration s g 0 0
+    if ne s.Flocks before ::
+      return 388
+    let runner animal 160; spawn s runner Deer 4500 3352 0 500 1
+    callFlock s g 0 7
+    if ne get s add runner 15 0 ::
+      return 418
+    put s add runner 1 36; put s add runner 15 0
+    for i 128 Animals ::
+      put s add animal i 1 4200
+    put s add runner 1 36
+    callFlock s g 0 8
+    if or ne get s add runner 15 720 ne :5 wildlife s runner 36 8 0 ::
+      return 419
+    set goal :5 wildlife s runner 2 9
+    if ne get s add runner 7 Rest ::
+      return 420
+    let lost animal 330; spawn s lost Deer 512 3510 0 510 42
+    behave s g q 0 lost 12
+    if ne get s add lost 2 3507 ::
+      return 435
+    spawn s lost Tuna 512 3210 0 510 42
+    let wet polar 512 3206; write g wet Water
+    behave s g q 0 lost 12
+    if ne get s add lost 12 wet ::
+      return 436
+    write g wet Air; behave s g q 0 lost 12
+    if ne s.lost 0 ::
+      return 437
+    spawn s lost Swift 512 3510 0 510 42
+    let ember get s add lost 12; write g ember Fire
+    behave s g q 0 lost 12
+    if ne s.lost 0 ::
+      return 438
+    fault s g q 0 80 43
+    if eq material g polar 80 3368 Air ::
+      return 389
+    for i 768 1024 ::
+      put s herb i 0
+    bloom s g q 32680 7
+    for i 768 1024 ::
+      put s herb i Sapling
+    bloom s g q 32680 7
+    put s seedling Algae; put s add seedling 3 wood; write g wood Kelp
+    put s add seedling 4 48; tend s g q 0 seedling 1
+    return 0
+  fn cycleTests i s:m g:m q:m ::
+    let z zone 0; put s z 0; put s add z 5 3; put s Solar 0; put s Calendar 0
+    put s Heights sub Sea 20
+    let pond polar 512 3453; put s add Heights 512 3450
+    let sky zone 512; put s sky 3; put s add sky 5 0
+    write g pond Water; coast s g q 0 512 0
+    if or ne s.sky 4 ne material g pond Air ::
+      return 428
+    let p polar 0 Sea; write g p Water
+    coast s g q 0 0 0
+    if ne material g p Ice ::
+      return 390
+    put s add z 5 0; coast s g q 0 0 31
+    if ne material g p Water ::
+      return 391
+    let high polar 0 add Sea 8; let low polar 11 sub Sea 4
+    write g high Water; write g low Water
+    swell s g q 0 0
+    if ne material g high Water ::
+      return 392
+    write g polar 5 Sea Water; swell s g q 0 0
+    if or ne material g high Air ne material g polar 11 sub Sea 2 Water ::
+      return 393
+    put s Moon 0; put s Solar 0; put s Surge 0
+    for j 0 17 ::
+      let a add 2048 mul j 64
+      put s add Heights a sub Sea 30
+      write g polar a sub Sea 6 Water
+    let coastA polar 2048 sub Sea 2; let coastB polar 3072 add Sea 2
+    write g coastA Water; write g coastB Water
+    let barrier polar 2432 sub Sea 6; write g barrier Rock
+    current s g q 0 2048 1024
+    if ne material g coastB Water ::
+      return 422
+    write g barrier Water
+    current s g q 0 2048 1024
+    if ne material g coastB Air ::
+      return 421
+    write g coastB Water; write g coastA Air
+    current s g q 0 2048 1024
+    write g polar 2048 add Sea 4 Ice; current s g q 0 2048 1024
+    current s g q 0 2048 768
+    for j 0 17 ::
+      let a mul j 16
+      put s add Heights a sub Sea 31
+      write g polar a sub Sea 6 Water
+    let source polar 256 add Sea 7; write g source Water
+    let gap polar 0 add Sea 1; write g gap Smoke; write g sub gap S Steam
+    current s g q 0 0 256
+    if ne material g source Water ::
+      return 432
+    write g gap Air; current s g q 0 0 256
+    if or ne material g gap Water ne material g source Air ::
+      return 433
+    let prior s.Lightning
+    for i 0 96 ::
+      put s z 72; put s add z 2 8
+      front s g q 0 0 i
+    if le s.Lightning prior ::
+      return 394
+    let w index C 1000
+    for r 0 16 ::
+      let hot or Water 112; write g w hot
+      update s g q 0 w hot r 1
+    for i 0 512 ::
+      let v or Water 48; write g w v
+      update s g q 0 w v i 16
+    let hot or Fire 144
+    write g w hot
+    let done :9 plume s g q 0 w hot 6 0
+    if or inv done ne material g w Ash ::
+      return 395
+    let target sub w S
+    write g target Air; write g w or Fire 240
+    set done :9 plume s g q 0 w or Fire 240 6 1
+    if ne material g target Fire ::
+      return 396
+    root g q 0 2 2 1024 0 6 0 1
+    write g w Rock; root g q 0 C 1000 0 1024 3 0 1
+    if ne material g w Rock ::
+      return 397
+    if :8 spill g q 0 index 2 2 3 2 6 ::
+      return 398
+    for i 0 32 ::
+      let x add C mul i 2; write g index x 1110 Snow
+      write g index x 1111 select eq i 0 Lava Air
+      update s g q 0 index x 1110 Snow i 0
+    return 0
+  fn modeTests i s:m t:m v:m g:m q:m e:m ::
+    put s Mode 1; put s Selected Rain; put s Energy Charge
+    if ne :5 hit s v 1770 1002 1 ::
+      return 401
+    press s t v g q 47 1080 500 0
+    if ne s.Energy Cost ::
+      return 402
+    for i 0 Touches ::
+      put t mul i Stride add i 1
+    press s t v g q Trigger 1080 500 0
+    resetContacts s t; put s Mode 0; put s Selected 5; put s Radius 6
+    press s t v g q 6 800 430 0; drag s t v g q 6 801 431
+    release s t 6
+    let h s.Planted
+    sow s g q C 746 3
+    sow s g q C 786 3
+    let wet index C 901; write g wet Water; sow s g q C 901 2
+    let p index C 900; write g p Wood; sow s g q C 900 3
+    if lt s.Planted h ::
+      return 403
+    let first village 0
+    for i 0 Towns ::
+      put s add village i 9 0
+    visit s t
+    if ne s.Zoom One ::
+      return 413
+    put s add first 9 3; put s first 200; put s add first 1 3380
+    put s Destination 15
+    press s t v g q Mouse 493 74 0
+    if or ne s.Angle 25600 ne s.Zoom 524288 ::
+      return 414
+    put s first 250; keyboard s t g q 9 +
+    if or ne s.Angle 32000 ne s.Altitude 222953472 ::
+      return 415
+    put e 9 100; put e 12 0; put s first 300
+    interact s t v g q e; put s first 350; interact s t v g q e
+    if ne s.Angle 38400 ::
+      return 416
+    put e 9 0; interact s t v g q e
+    if ne s.Visiting 0 ::
+      return 417
+    return 0
+  fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    let code :9 verify s t v g q e d m
+    if ne code 0 ::
+      return code
+    set code climates s g q
+    if ne code 0 ::
+      return code
+    set code settlement s g q
+    if ne code 0 ::
+      return code
+    set code greenery s g q
+    if ne code 0 ::
+      return code
+    set code powersCheck s t v g q d m
+    if ne code 0 ::
+      return code
+    set code basin s g q
+    if ne code 0 ::
+      return code
+    set code workshop s g q
+    if ne code 0 ::
+      return code
+    set code cycleTests s g q
+    if ne code 0 ::
+      return code
+    return modeTests s t v g q e
+entry 'validate'
+name scenarios
+)

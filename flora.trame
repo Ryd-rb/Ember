@@ -1,0 +1,115 @@
+!k2 uses hash:3 surface:3 material:2 radial:1 polar:2 elevation:2 zone:1
+  col:1 row:1 cell:2
+(
+const (
+Sapling 1
+Meadow 2
+Algae 3
+)
+decls :
+  fn herb i i ::
+    return ++ Botany << i 3
+  fn remember v s:m id species a p age seed ::
+    put s id species; put s ++ id 1 a; put s ++ id 2 radial p
+    put s ++ id 3 p; put s ++ id 4 age; put s ++ id 5 seed
+    put s ++ id 6 0; put s ++ id 7 0; ret
+  fn sprout b s:m g:m q:m bank id species a seed ::
+    let p surface s g a
+    if eq p 0 ::
+      return -
+    let h radial p; let wet eq species Algae
+    if ne wet lt h -- Sea 2 ::
+      return -
+    let tip polar a ++ h 2
+    if ne material g tip select wet Water Air ::
+      return -
+    if and inv wet or lt h ++ Sea 2 gt h 3550 ::
+      return -
+    if wet ::
+      addCloud s tip Steam
+    let k select wet Kelp select eq species Meadow Grass Wood
+    place g q bank tip cell k seed; remember s id species a tip 1 seed
+    put s Sprouts ++ s.Sprouts 1; return +
+  fn flourish v s:m g:m q:m bank id ::
+    let species s.id; let a get s ++ id 1; let h get s ++ id 2; let seed get s ++ id 5
+    let step ++ id 4; let age min 48 ++ s.step 1; put s step age
+    if eq species Sapling ::
+      if or eq age 10 eq age 32 ::
+        let p get s ++ id 3; let tall select eq age 10 11 max get s ++ id 6 ++ 28 and >>> seed 6 31
+        grow g q bank col p row p tall seed
+        put s Growth ++ s.Growth 1
+      ret
+    let wet eq species Algae; let height min age select wet ++ 6 and seed 15 ++ 2 and seed 3
+    let p polar ++ a >> :2 sinq ++ ** height 91 seed 9 ++ h height
+    if eq material g p select wet Water Air ::
+      if wet ::
+        addCloud s p Steam
+      place g q bank p cell select wet Kelp Grass seed
+    ret
+  fn scatter b s:m g:m q:m bank id r ::
+    let distance ++ select eq s.id Sapling 52 5 and r 63
+    let a and ++ get s ++ id 1 select eq and r 64 0 distance neg distance 32767
+    for j 0 16 ::
+      let slot herb rem ++ >>> r 8 j 1536
+      if eq s.slot 0 ::
+        return sprout s g q bank slot s.id a r
+    return -
+  fn tend v s:m g:m q:m bank id r ::
+    let species s.id
+    if eq species 0 ::
+      ret
+    let p get s ++ id 3; let k material g p
+    if ne k select eq species Sapling Wood select eq species Meadow Grass Kelp ::
+      put s id 0; ret
+    let a get s ++ id 1; let water get s zone a
+    if and ne species Algae or eq s.Season 3 and lt water 5 ne and r 3 0 ::
+      ret
+    if lt get s ++ id 4 48 ::
+      flourish s g q bank id; ret
+    if eq and r 31 0 ::
+      let born scatter s g q bank id r
+    ret
+  fn orchard v s:m g:m q:m bank ::
+    for j 0 8 ::
+      let i and ++ << s.Tick 3 j 2047; tend s g q bank herb i hash i s.Tick s.Seed
+    ret
+  fn sow v s:m g:m q:m x y size ::
+    let p :4 planting_site g x y
+    if eq p 0 ::
+      ret
+    let seed hash p s.Tick s.Seed; let id herb ++ 1536 and s.Planted 511
+    let a :2 bearing p; let dx -- col p C; let dy -- row p C
+    let span max 1 max abs dx abs dy
+    let tx :4 clamp ++ col p div ** dx 4 span 2 8189
+    let ty :4 clamp ++ row p div ** dy 4 span 2 8189
+    let tip :3 index tx ty
+    let k material g p
+    if or eq k Rock eq k Soil ::
+      let u :4 clamp ++ col p div dx span 2 8189
+      let v :4 clamp ++ row p div dy span 2 8189
+      set p :3 index u v
+    if or eq material g p Air eq material g p Sand ::
+      let side :2 bank s
+      place g q side p cell Wood seed; limb g q side col p row p col tip row tip 0 0 seed
+      disk g q side col tip row tip 2 Leaves seed
+      remember s id Sapling a p 1 seed; put s ++ id 6 min 88 ++ 22 ** 4 size
+      put s Planted ++ s.Planted 1
+    ret
+  fn garden v s:m g:m q:m ::
+    put s Trees 0
+    for i 0 768 ::
+      let r hash i 42 s.Seed; let a ++ */ i OrbitSize 768 and r 31
+      let wet lt elevation s a Sea
+      let species select wet Algae select eq and >>> r 7 1 0 Sapling Meadow
+      let id herb i
+      if sprout s g q 0 id species a r ::
+        otherwise eq species Sapling ::
+          put s Trees ++ s.Trees 1; put s ++ id 4 select eq and r 3 0 9 31
+          flourish s g q 0 id
+        ::
+          for j 0 ++ 2 and r 7 ::
+            flourish s g q 0 id
+    ret
+entry 'garden'
+name flora
+)

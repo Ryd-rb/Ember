@@ -1,24 +1,30 @@
 !a2 (
 bench :7 call workload state view cells queue input
-check :10 call verify state touches view cells queue trial shapes type
+check :10 call validate state touches view cells queue trial shapes type
 graphics optics
 images ::
-  screen stars; texture field 256 256 6; atlas letters
+  screen stars; texture field 1024 1024 7; texture chart 1024 1024 6; atlas letters
 init :7 call boot state view cells queue input
-kernels :6 planet orbit hands interface checks laws
+kernels :13 planet orbit crust matter weather flora life powers hands interface checks scenarios laws
 labels ::
-  AppName 'E M B E R' 27 bold; MaterialLabel 'M A T E R I A L' 14 bold; BrushLabel BRUSH 15 bold
+  GodName 'God' 25 bold; SandboxName 'Sandbox' 25 bold
+  SpringName Spring 19 bold; SummerName Summer 19 bold
+  FallName Autumn 19 bold; WinterName Winter 19 bold
+  RainName Rain 24 bold; StormName Storm 24 bold; VolcanoName Eruption 24 bold
+  FrostName Frost 24 bold; GroveName Bloom 24 bold; LifeName Wildlife 24 bold
+  FaultName Quake 24 bold; TideName Tide 24 bold; MeteorName Meteor 24 bold
   SeedLabel SEED 17 bold; FastLabel '1×' 24 bold; SlowLabel '¼×' 24 bold; CycleLabel X 28 bold
   LeftLabel L 19 bold; RightLabel R 19 bold; BackLabel B 19 bold; OrbitLabel Orbit 21 regular
   ZoomLabel Zoom 21 regular; EraseLabel Erase 21 regular
-  TouchLabel 'Touch and drag to paint' 21 regular; PauseTitle 'Planet paused' 43 bold
+  TouchLabel 'G  /  A     Mode' 19 regular; VisitLabel 'Tab  /  LT    Village' 19 regular
+  PauseTitle Paused 40 bold
   ResumeLabel Resume 25 bold; ResetLabel 'Reset view' 25 bold; NewLabel 'New planet' 25 bold
   QuitLabel Quit 25 bold; ReplaceLabel 'Replace this planet?' 25 bold
   ConfirmQuit 'Quit without saving?' 25 bold
-  GuideA 'X  Material      B  Erase      Y  Slow motion' 21 regular
-  GuideB 'L  Orbit / pan      R  Zoom      RT  Paint' 21 regular
-  GuideC 'LB / RB  Brush size      View  Hide tools' 21 regular
-  GuideD 'Touch to choose   ·   A to confirm' 17 bold; NameEraser Eraser 27 bold
+  GuideA 'G  /  A   Mode       Tab  /  LT   Village' 21 regular
+  GuideB 'L  Orbit     R  Zoom     RT  Use' 21 regular
+  GuideC 'X  Cycle     B  Erase     Y  Slow' 21 regular
+  GuideD 'Tap   /   A   /   Enter' 17 bold; NameEraser Eraser 27 bold
   NameSand Sand 27 bold; NameWater Water 27 bold; NameRock Rock 27 bold; NameLava Lava 27 bold
   NameFire Fire 27 bold; NameWood Wood 27 bold; NameLeaves Leaves 27 bold; NameSmoke Smoke 27 bold
   NameTree Tree 27 bold; Digit0 '0' 16 bold; Digit1 '1' 16 bold; Digit2 '2' 16 bold
@@ -36,15 +42,19 @@ loop ::
   poll input; call interact state touches view cells queue input; quit :2 state Exit
   idle :2 state Sleep; call simulate state touches view cells queue input
   call compose state touches view shapes type; draw screen sky stars 3 1 opaque :2 view 8
-  draw screen light field 3 1 opaque always; draw screen scene display 3 1 opaque always
+  draw screen light field 3 1 opaque always; draw screen survey chart 3 1 opaque always
+  draw screen scene display 3 1 opaque always
+  draw home shelter display 6 64 blend always; draw life actor display 6 640 blend always
+  draw vapor storm display 6 128 blend always
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
 memory ::
-  events input; words state 128; words touches 96; words cells 1048576; words queue 32768
+  events input; words state 65536; words touches 96; words cells 16777216; words queue 2162688
   words view 32; words shapes 16384; metrics type; words trial 6160
 name Ember
 proofs ::
   addressLaw 1024 1024; downLaw 1021 1021 2; orbitLaw 4194304; stickLaw 65536 2; timeLaw 50001 2 4
-  stampLaw 65535 2; packingLaw 9 32 64; materialsLaw 9 9 32 64; paletteLaw 10 10
+  stampLaw 64 64; packingLaw 16 32 64; materialsLaw 16 9 32 32; paletteLaw 10 10
+  depthLaw 1500 9 3
 state :4 state touches cells queue
 title 'Ember  •  Trame'
 )
