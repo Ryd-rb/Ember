@@ -24,7 +24,9 @@ decls :
   fn material i g:r p ::
     return kind read g p
   fn addCloud v s:m p k ::
-    let a ++ :3 ambient s p select eq k Smoke Aerosol Vapour
+    let d :3 ambient s p; let a ++ d select eq k Smoke Aerosol Vapour
+    if eq k Steam ::
+      put s ++ d DewPoint p
     put s a ++ s.a 1; ret
   fn quench v g:m q:m bank hot wet k r ::
     otherwise eq k Lava ::

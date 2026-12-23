@@ -136,6 +136,20 @@ decls :
         if eq material g p Ice ::
           place g q bank p Water; ret
     ret
+  fn ceilingDrip b s:m g:m q:m bank region ::
+    let air :3 parcel << region 8 CaveAir
+    let water ++ air Vapour; let p get s ++ air DewPoint
+    if or eq p 0 le s.water ++ 4 >>> get s ++ air Anomaly 6 ::
+      return -
+    let dir ++ 4 :2 nadir p
+    for i 0 96 ::
+      let above :3 neighbor p dir; let k material g above
+      if ne and :2 bits k Seal 0 ::
+        if ne material g p Air ::
+          return -
+        place g q bank p Water; put s water -- s.water 1; return +
+      set p above
+    return -
   fn convection i moisture temp up:b charge ::
     let warm and up and ge moisture 13 gt temp 15
     let rise ++ 1 >>> max 0 -- temp 15 3
@@ -146,6 +160,7 @@ decls :
     coast s g q bank a >>> r 8
     breeze s g region
     condense s region temperature s a ++ max Sea elevation s a 140
+    let drip ceilingDrip s g q bank region
     let burden ++ s.z min 18 s.dust
     let charge ++ StaticCharge region
     let rising eq and hash region >>> s.Calendar 12 s.Seed 7 0
@@ -165,7 +180,9 @@ decls :
     let rate rainfallRate s.z s.dust s.storm
     put s ++ z 7 rate
     if gt rate 0 ::
-      shower s g q bank region ++ tick 739 1
+      let before s.z; shower s g q bank region ++ tick 739 1
+      if lt s.z before ::
+        carry s ++ SmokeFilm region ++ z 6 rate
     if and ge s.dust 32 or gt s.storm 0 eq and r 3 0 ::
       let ash weatherDrop s g q bank a Ash r
     if and gt s.dust 0 or gt s.storm 0 eq and r 15 0 ::

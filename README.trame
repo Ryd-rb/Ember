@@ -49,6 +49,7 @@ notes :
   'The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
   'atmosphere.trame starts with an approximate dry Earth mix from https://www.noaa.gov/jetstream/atmosphere. It tracks nitrogen, oxygen, argon, carbon dioxide, water vapor, suspended soot, heat and wind in four layers of 128 regions.'
   'Air thins with height. Fires and breathing consume oxygen and release carbon dioxide. Plants exchange these gases in daylight. Hot smoke drifts and rises. Trapped steam condenses and smoke collects beneath ceilings or deposits soot.'
+  'Smoke and mist leave a haze as they disperse. Cave chambers exchange air along the shaft to its surface opening. Obstructed shafts retain gases and excess moisture drips from cold ceilings.'
   'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and soot washed into the soil feeds plants. Tides move water between connected coasts.'
   'Drizzle, steady rain and downpours spend stored moisture on individual water cells. Cold drops form snow. The rain power stays calm and the storm power brings lightning.'
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
@@ -99,7 +100,7 @@ sources :26 main planet orbit crust atmosphere matter support rubble hydraulics 
 
 verify :
   :4 6221105 0 720 1312114; :4 6221105 1 720 3103221; :4 6221105 2 720 213298
-  :4 20261222 0 720 1620795; :4 20261222 1 720 3178372; :4 20261222 2 720 334237
+  :4 20261222 0 720 1620929; :4 20261222 1 720 3180239; :4 20261222 2 720 334936
   :4 neg 123456789 0 720 1530776; :4 neg 123456789 1 720 3194362; :4 neg 123456789 2 720 239166
   :4 6221105 3 720 428712; :4 6221105 4 960 2047
 )

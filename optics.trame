@@ -86,6 +86,29 @@ decls :
     return and v 15
   fn exposed f32 p:f2 ::
     let k kind at p; return select or eq k 0 or eq k 8 or eq k 10 eq k 5 one zero
+  fn windZone f32 p:f2 ::
+    let t abs p; let a div min t.x t.y max one max t.x t.y
+    let arc mul a add f16 mul 5.56 sub one a
+    let side select gt t.x t.y sub f32 arc arc
+    let half select gt p.y zero sub f64 side side
+    return add f127 select lt p.x zero sub f128 half half
+  fn opacityAt f32 region r:f32 ::
+    let i and region 127; let base ++ 1792 << i 4
+    let ground float get state ++ 32896 << i 8
+    let h sub r max f3310 ground
+    let cave lt r sub ground f12
+    let layer select cave 0 select lt h f98 2048 select lt h f285 4096 6144
+    let gas ++ base layer
+    let smoke float get state ++ gas 5; let wet float get state ++ gas 4
+    let mist mul .041 sat div wet f24
+    return add mist mul .23 sat div smoke f72
+  fn hazeAt f32 pos:f2 ::
+    let r length pos
+    if or lt r f1860 gt r f4070 ::
+      return zero
+    let a add .5 windZone pos
+    let n int a
+    return mix opacityAt n r opacityAt ++ n 1 r fract a
   fn light f4 sv:f2 item ::
     let start mul floor sv f8; let sum vec4 zero
     for j 0 2 ::
@@ -96,7 +119,11 @@ decls :
         let wet select eq k 2 one zero
         let opacity select or eq k 8 eq k 10 mul float >>> v 4 .065 zero
         set sum add sum v4 hot open wet opacity
-    return mul sum .25
+    let fieldData mul sum .25
+    if gt fieldData.y zero ::
+      let veil hazeAt sub add start f4 f4096
+      return vec4 fieldData.xyz sat add fieldData.w mul veil fieldData.y
+    return fieldData
   fn lode f3 ore ::
     let base v3 .32 .294 .36
     if eq ore 1 ::

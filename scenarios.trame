@@ -2523,6 +2523,57 @@ decls :
       return 948
     put s man 0
     return 0
+  fn ventChecks i s:m g:m q:m ::
+    blank s g q 911
+    put s Heights 3380
+    let p polar 0 3070; let exitPos polar 350 3400; let first add Deep Trail
+    for j 0 add Passes 1 ::
+      put s add first j :5 between p exitPos j Passes
+    linkAir s p first exitPos
+    let gate get s add first 6
+    write g gate Rock
+    if inv :4 vented s g 0 ::
+      return 949
+    paint g q 0 :2 col gate :2 row gate 5 Rock 1
+    let cave :3 parcel 0 CaveAir; let loft :3 parcel 350 LowAir
+    let smoke add cave Aerosol; let carried add loft Aerosol
+    put s smoke 32
+    breeze s g 0
+    if or ne s.smoke 32 ne s.carried 0 ::
+      return 950
+    paint g q 0 :2 col gate :2 row gate 5 Air 1
+    breeze s g 0
+    if or ge s.smoke 32 ne add s.smoke s.carried 32 ::
+      return 951
+    for i 0 7 ::
+      addCloud s p Steam
+    let vapor add cave Vapour
+    if or ne s.vapor 7 ne get s add cave DewPoint p ::
+      return 952
+    if :6 ceilingDrip s g q 0 0 ::
+      return 953
+    let roof sub p mul 9 S; let bead add roof S
+    write g roof Rock; write g bead Smoke
+    if :6 ceilingDrip s g q 0 0 ::
+      return 954
+    write g bead Air
+    if inv :6 ceilingDrip s g q 0 0 ::
+      return 955
+    if or ne material g bead Water ne s.vapor 6 ::
+      return 956
+    put s smoke 0; let z zone 0; put s z 40; put s add z 1 0; put s add z 2 neg 10
+    put s SmokeFilm 4; put s add z 6 0
+    front s g q 0 0 97
+    if or ne s.SmokeFilm 2 ne get s add z 6 2 ::
+      return 957
+    let r :4 hash 128 add 98 739 s.Seed
+    let a add 33 add and r 127 and >>> r 7 63
+    let block polar a :5 fallHeight s a Water >>> r 14
+    let count s.Rainfall; write g block Rock
+    front s g q 0 0 98
+    if or ne s.Rainfall count or ne s.SmokeFilm 2 ne material g block Rock ::
+      return 958
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2614,7 +2665,10 @@ decls :
     set code buoyancy s g q
     if ne code 0 ::
       return code
-    return tideland s g q
+    set code tideland s g q
+    if ne code 0 ::
+      return code
+    return ventChecks s g q
 entry 'validate'
 name scenarios
 )

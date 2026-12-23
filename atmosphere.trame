@@ -16,6 +16,8 @@ Aerosol 5
 Anomaly 6
 Wind 7
 Ratio 8
+DewPoint 9
+Duct 10
 Choke 9984
 Vents 11264
 SmokeFilm 11392
@@ -46,6 +48,7 @@ decls :
         put s ++ d Argon ** 934 mass; put s ++ d Carbon ** 42 mass
         put s ++ d Vapour 0; put s ++ d Aerosol 0
         put s ++ d Anomaly 0; put s ++ d Wind 0; put s ++ d Ratio mass
+        put s ++ d DewPoint 0; put s ++ d Duct 0
     ret
   fn gasTotal i s:r d ::
     let dry ++ get s ++ d Nitrogen get s ++ d Oxygen
@@ -95,12 +98,34 @@ decls :
     let smoky ge get s ++ d Aerosol 96
     let haze eq kind read g p Smoke
     return select bad 8 select or smoky haze 4 neg 3
+  fn linkAir v s:m point first mouth ::
+    let sector >>> bearing point 8
+    put s ++ Vents sector mouth
+    put s ++ parcel << sector 8 CaveAir Duct first; ret
+  fn porous b g:r p ::
+    return ne and :2 bits kind read g p :5 bits Air Smoke Steam Grass 0
+  fn gap b g:r p ::
+    if porous g p ::
+      return +
+    return or or porous g ++ p 3 porous g -- p 3 or porous g ++ p 24576 porous g -- p 24576
   fn vented b s:r g:r region ::
     let p get s ++ Vents region
     if eq p 0 ::
       return -
-    let k kind read g p
-    return ne and :2 bits k :5 bits Air Smoke Steam Grass 0
+    if inv porous g p ::
+      return -
+    let duct get s ++ parcel << region 8 CaveAir Duct
+    if ne duct 0 ::
+      for j 1 ++ Passes 1 ::
+        let tip get s ++ duct j; let tail get s -- ++ duct j 1
+        let cx :2 col tail; let cy :2 row tail
+        let dx -- :2 col tip cx; let dy -- :2 row tip cy
+        let span max abs dx abs dy; let pieces ++ 1 >>> span 3
+        for n 1 ++ pieces 1 ::
+          let x ++ cx */ dx n pieces; let y ++ cy */ dy n pieces
+          if inv gap g :3 index x y ::
+            return -
+    return +
   fn breeze v s:m g:r region ::
     let a ++ << region 8 128; let d parcel a LowAir
     let upper parcel a CloudAir; let cave parcel a CaveAir; let high parcel a HighAir
@@ -122,10 +147,11 @@ decls :
       let top ++ high i
       carry s top q ++ 1 >>> s.top 4
     if vented s g region ::
-      blendAir s cave d 3
+      let outlet parcel bearing get s ++ Vents region LowAir
+      blendAir s cave outlet 3
       for i Vapour ++ Aerosol 1 ::
         let p ++ cave i
-        carry s p ++ d i ++ 1 >>> s.p 4
+        carry s p ++ outlet i ++ 1 >>> s.p 4
     for b 0 4 ::
       let heat ++ parcel a b Anomaly
       put s heat max 0 -- s.heat ++ 1 >>> s.heat 4

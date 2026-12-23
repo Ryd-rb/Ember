@@ -107,7 +107,9 @@ decls :
       put s ++ first i p
     let exitPos get s ++ first Passes
     if gt h Sea ::
-      put s ++ Vents and >>> a 8 127 exitPos
+      for j 0 ++ Passes 1 ::
+        linkAir s get s ++ first j first exitPos
+      linkAir s root first exitPos
       catwalk s g id; wake q 0 col exitPos row exitPos
     ret
   fn wings v s:m g:m id ::
@@ -182,7 +184,11 @@ decls :
     for i 0 Towns ::
       hollow s g q i
     for i 0 Towns ::
-      shaft s g q cavern i; wings s g cavern i
+      let den cavern i; shaft s g q den; wings s g den
+      if gt get s ++ den 2 Sea ::
+        let first ++ den Trail; let exitPos get s ++ first Passes
+        for j 0 8 ::
+          linkAir s get s ++ ++ den Rooms j first exitPos
     for i 0 Towns ::
       for j 0 8 ::
         beast s g cavern i i j
