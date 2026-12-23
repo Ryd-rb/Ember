@@ -1,0 +1,83 @@
+!k2 uses material:2 neighbor:2 nadir:1 bearing:1 radial:1 elevation:2 polar:2
+  arc:2 hard:1 stands:3 clamp:3
+(
+const (
+Visited 155648
+Frontier 159744
+Origins 160512
+Ranges 161280
+SearchSize 768
+Itineraries 163840
+)
+decls :
+  fn handAt i g:r p ::
+    let k material g p
+    if or hard k ne and :2 bits k Hot 0 ::
+      return neg 1
+    let down nadir p
+    if eq k Water ::
+      let top material g neighbor p ++ down 4
+      let sealed or hard top or eq top Water ne and :2 bits top Hot 0
+      return select sealed neg 1 8
+    for j 0 8 ::
+      let side and ++ down j 7
+      if stands g p side ::
+        return side
+    return neg 1
+  fn waypointList i id ::
+    return ++ Itineraries << >>> -- id Fauna 4 5
+  fn routeIndex i p ::
+    return ++ Visited ++ and p 63 << and >>> p 13 63 6
+  fn passable b g:r p heading ::
+    if eq and heading 1 0 ::
+      return +
+    let left material g neighbor p -- heading 1
+    let right material g neighbor p ++ heading 1
+    let barriers or Hardpan Hot
+    return or eq and barriers :2 bits left 0 eq and barriers :2 bits right 0
+  fn onward i s:m g:r cursor count ::
+    let p get s ++ Frontier cursor
+    let n ++ get s ++ Ranges cursor 1
+    for face 0 8 ::
+      let next neighbor p face; let key routeIndex next
+      if and eq s.key 0 and lt count SearchSize passable g p face ::
+        if ge handAt g next 0 ::
+          put s key 1; put s ++ Frontier count next
+          put s ++ Ranges count n; put s ++ Origins count cursor
+          set count ++ count 1
+    return count
+  fn planPath i s:m g:r id dir ::
+    let p get s ++ id 12; let a bearing p; let h radial p
+    let near elevation s ++ a ** dir 6
+    let far elevation s ++ a ** dir 16
+    let desire max Sea ++ 1 >> ++ near far 1
+    let close material g polar ++ a dir h
+    let next material g polar ++ a ** dir 4 h
+    let wall ne and Hardpan :3 bits close next 0
+    let target select wall ++ h 24 clamp desire -- h 28 ++ h 28
+    let best 0; let high 0
+    put s routeIndex p 1; put s Frontier p; put s Ranges 0
+    let first 0; let total 1
+    while lt first total ::
+      let site get s ++ Frontier first
+      let steps get s ++ Ranges first
+      let progress ** dir arc bearing site a
+      let rise -- abs -- target h abs -- target radial site
+      let gain -- ++ ** progress 12 ** rise 7 steps
+      if gt gain high ::
+        set best first; set high gain
+      if and lt steps 31 lt progress 21 ::
+        set total onward s g first total
+      set first ++ first 1
+    for i 0 total ::
+      put s routeIndex get s ++ Frontier i 0
+    let length get s ++ Ranges best
+    let way waypointList id
+    for i 0 length ::
+      put s ++ way ++ i 1 get s ++ Frontier best
+      set best get s ++ Origins best
+    put s ++ id 8 length
+    return length
+entry 'planPath'
+name paths
+)

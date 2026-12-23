@@ -106,7 +106,7 @@ decls :
     let market destination s town town sign
     if eq town market ::
       return -
-    for j Guide ++ Furthest 1 ::
+    for j Guide ++ PrintAngle 1 ::
       put s ++ d j 0
     put s ++ d Guide leader; put s ++ d Porter helper
     put s ++ d Direction sign; put s ++ d Market market
@@ -130,7 +130,7 @@ decls :
     unpackCargo s d town
     leaveTrip s get s ++ d Guide; leaveTrip s get s ++ d Porter
     put s Returned ++ s.Returned 1
-    for j Guide ++ Furthest 1 ::
+    for j Guide ++ PrintAngle 1 ::
       put s ++ d j 0
     put s ++ d NextFair 512
     ret
@@ -160,20 +160,23 @@ decls :
     let bad or hard material g p ne and :2 bits material g p Hot 0
     let supported or stands g p nadir p eq material g p Water
     return select or bad inv supported 0 p
+  fn clearStep b g:r p target ::
+    let span distanceTo p target
+    if gt span 9 ::
+      return -
+    for j 1 span ::
+      let tile :5 between p target j span
+      if ne and :2 bits material g tile Hot 0 ::
+        return -
+    return +
   fn wayPoint i s:r g:r id direction reach ::
     let a get s ++ id 1; let h get s ++ id 2; let here get s ++ id 12
     for i 0 reach ::
       let advance -- reach i
       let b and ++ a ** direction advance 32767
       let spot landingSite g b h
-      if and ne spot 0 le distanceTo here spot 9 ::
-        let safe +
-        let span max 1 distanceTo here spot
-        for j 1 span ::
-          let p :5 between here spot j span
-          if ne and :2 bits material g p Hot 0 ::
-            set safe -
-        if safe ::
+      if ne spot 0 ::
+        if clearStep g here spot ::
           return advance
     return 0
   fn walking v s:m id b dest job dir ::
@@ -227,9 +230,30 @@ decls :
     put s ++ id 9 -- >>> code 3 1
     walking s id bearing target target select water Boatman travel dir
     return 1
+  fn usePath i s:m g:r d id dir ::
+    let count ++ id 8
+    let at get s ++ id 12
+    let next get s ++ :2 waypointList id s.count
+    let contact :3 handAt g next
+    if or lt contact 0 ne distanceTo at next 1 ::
+      put s count 0; return 0
+    let wet navigable g next
+    if wet ::
+      if inv boatyard s d id ::
+        return 0
+    let job select or eq contact nadir next eq contact 8 Merchant Scramble
+    put s ++ id 9 contact; put s count -- s.count 1
+    walking s id bearing next next select wet Boatman job dir
+    return 1
   fn travelStep i s:m g:r d id dir reach ::
+    let turns ++ id 8
+    if and gt s.turns 0 eq get s ++ id 3 dir ::
+      return usePath s g d id dir
+    put s turns 0
     let step wayPoint s g id dir reach
-    if eq step 0 ::
+    if or eq step 0 and le step 2 gt get s ++ d Blocked 2 ::
+      if gt :5 planPath s g id dir 0 ::
+        return usePath s g d id dir
       return scramble s g d id dir
     let b and ++ get s ++ id 1 ** dir step 32767
     let p landingSite g b get s ++ id 2
@@ -387,25 +411,44 @@ decls :
       put s Visitors ++ s.Visitors 1; put s wait 22
     put s target destination s town stop get s ++ d Direction
     return +
+  fn followTrack b s:m g:r d id heading ::
+    let target get s ++ d Footprint
+    if eq target 0 ::
+      return -
+    let pos get s ++ id 12
+    let hold :3 handAt g target
+    if or lt hold 0 inv clearStep g pos target ::
+      return -
+    let boat navigable g target
+    if boat ::
+      if eq get s ++ d Raft 0 ::
+        return -
+      put s ++ d Raft 2
+    let job select or eq hold 8 eq hold nadir target Merchant Scramble
+    put s ++ id 9 hold; put s ++ id 8 0
+    walking s id get s ++ d PrintAngle target select boat Boatman job heading
+    return +
   fn moveParty b s:m g:r d captain mate ::
     let heading get s ++ d Direction
     let raft ++ d Raft
-    let a get s ++ captain 1
+    let a get s ++ captain 1; let here get s ++ captain 12
     if ne mate 0 ::
-      let delta arc a get s ++ mate 1
-      let level abs -- get s ++ captain 2 get s ++ mate 2
-      let gap max abs delta level
-      if gt gap 7 ::
-        let reach min 8 -- gap 5
-        let course select le abs delta 7 heading select gt delta 0 1 neg 1
-        let made travelStep s g d mate course reach
-        if and gt gap 16 le made 0 ::
-          return -
-        if gt gap 16 ::
-          return +
+      if inv followTrack s g d mate heading ::
+        let delta arc a get s ++ mate 1
+        let level abs -- get s ++ captain 2 get s ++ mate 2
+        let gap max abs delta level
+        if gt gap 7 ::
+          let reach min 8 -- gap 5
+          let course select le abs delta 7 heading select gt delta 0 1 neg 1
+          let made travelStep s g d mate course reach
+          if and gt gap 16 le made 0 ::
+            return -
+          if gt gap 16 ::
+            return +
     let step travelStep s g d captain heading select eq s.raft 2 8 5
     if eq step 0 ::
       return -
+    put s ++ d Footprint here; put s ++ d PrintAngle a
     let length ++ d Way; let progress ** heading arc get s ++ captain 1 a
     put s length max 0 ++ s.length progress
     put s Farthest max s.Farthest s.length
@@ -421,6 +464,7 @@ decls :
       if eq s.second 0 ::
         roadLoss s g q bank d; ret
       put s first s.second; put s second 0; set free following
+      put s ++ d Footprint 0
     let lead s.first; let tail s.second
     if or inv free and ne tail 0 inv following ::
       breakCamp s g q bank d; ret
@@ -442,6 +486,7 @@ decls :
         let dir ++ d Direction; put s dir neg s.dir
         put s ++ d Market town; put s ++ d RecallTrip 1
         put s stuck 0; put s best 0; put s ++ d Way 0
+        put s ++ d Footprint 0
     ret
   fn tradeRoad v s:m g:m q:m bank ::
     for i 0 2 ::

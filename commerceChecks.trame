@@ -23,7 +23,7 @@ decls :
     put s add storehouse b MetalOre 19
     let d storehouse a
     put s add d Stonework 15; put s add d SandBlocks 8; put s add d ClayStock 9
-    for j neg 64 320 ::
+    for j neg 64 675 ::
       let angle and j 32767
       put s add Heights angle 3340
       for i 3337 3341 ::
@@ -222,6 +222,8 @@ decls :
     if ne get s add lead 12 ledge ::
       return 1444
     let side get s add lead 9
+    if ne :5 clingSide s g lead 1 side ::
+      return 1471
     let hold :3 neighbor ledge side
     write g hold Air
     if or :4 liveGrip s g lead inv :4 airborne s g lead ::
@@ -232,11 +234,12 @@ decls :
     write g hold Rock
     put s add :2 dossier lead 11 0
     walking s lead 0 start Merchant 1; walking s tail 0 start Merchant 1
-    for j 0 68 ::
-      let prior get s add lead 12
-      journey s g q 0 town d
-      if or gt :3 distanceTo prior get s add lead 12 9 :4 airborne s g lead ::
-        return 1447
+    for j 0 120 ::
+      if lt get s add d Way 100 ::
+        let prior get s add lead 12
+        journey s g q 0 town d
+        if or gt :3 distanceTo prior get s add lead 12 9 :4 airborne s g lead ::
+          return 1447
     if or lt get s add d Way 92 ne get s add d RecallTrip 0 ::
       return 1448
     let high polar 4 3355
@@ -266,6 +269,64 @@ decls :
     put s add d Ports 1; finishTrip s town d
     if ne s.Voyages 0 ::
       return 1455
+    return 0
+  fn pathChecks i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town
+    if inv depart s g town d ::
+      return 1456
+    let guide get s add d Guide; let helper get s add d Porter
+    let p polar 0 3341; let way :2 waypointList guide
+    walking s guide 0 p Merchant 1; walking s helper 0 p Merchant 1
+    if or ne :6 scramble s g d guide 1 1 ne get s add guide 12 add p 1 ::
+      return 1472
+    walking s guide 0 p Merchant 1; walking s helper 12 polar 12 3341 Merchant neg 1
+    put s add d Direction 1
+    if inv :6 moveParty s g d guide helper ::
+      return 1473
+    if or le get s add guide 1 0 ge get s add helper 1 12 ::
+      return 1474
+    walking s guide 0 p Merchant 1; walking s helper 0 p Merchant 1
+    let size :5 planPath s g guide 1
+    if or lt size 10 gt size 31 ::
+      return 1457
+    for i 0 size ::
+      let k get s add way add i 1
+      if ne get s :2 routeIndex k 0 ::
+        return 1458
+    let obstacle add p 1
+    write g obstacle Lava
+    if ne :6 usePath s g d guide 1 0 ::
+      return 1459
+    if ne get s add guide 8 0 ::
+      return 1460
+    if :4 clearStep g p add p 3 ::
+      return 1461
+    if :4 clearStep g p add p 10 ::
+      return 1462
+    put s add d Footprint obstacle
+    if :6 followTrack s g d helper 1 ::
+      return 1463
+    write g add obstacle S Water; write g obstacle Water
+    if :6 followTrack s g d helper 1 ::
+      return 1464
+    put s add guide 8 1; put s add way 1 obstacle
+    if ne :6 usePath s g d guide 1 0 ::
+      return 1465
+    put s add d Launching 15
+    if ne :6 usePath s g d guide 1 1 ::
+      return 1466
+    put s add d PrintAngle 2
+    if inv :6 followTrack s g d helper 1 ::
+      return 1467
+    if or ne get s add helper 7 Boatman ne get s add helper 12 obstacle ::
+      return 1468
+    write g sub obstacle S Ice
+    if ge :3 handAt g obstacle 0 ::
+      return 1469
+    write g obstacle Rock; write g add p S Soil
+    if :4 passable g p 1 ::
+      return 1470
     return 0
   fn circuitTest i s:m g:m q:m ::
     tradingPost s g q
@@ -419,6 +480,9 @@ decls :
     if ne code 0 ::
       return code
     set code handholds s g q
+    if ne code 0 ::
+      return code
+    set code pathChecks s g q
     if ne code 0 ::
       return code
     return circuitTest s g q
