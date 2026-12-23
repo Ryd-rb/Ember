@@ -116,7 +116,7 @@ decls :
     let market destination s town town sign
     if eq town market ::
       return -
-    for j Guide ++ PrintAngle 1 ::
+    for j Guide ++ Mooring 1 ::
       put s ++ d j 0
     put s ++ d Guide leader; put s ++ d Porter helper
     put s ++ d Direction sign; put s ++ d Market market
@@ -140,7 +140,7 @@ decls :
     unpackCargo s d town
     leaveTrip s get s ++ d Guide; leaveTrip s get s ++ d Porter
     put s Returned ++ s.Returned 1
-    for j Guide ++ PrintAngle 1 ::
+    for j Guide ++ Mooring 1 ::
       put s ++ d j 0
     put s ++ d NextFair 512
     ret
@@ -471,6 +471,13 @@ decls :
     if eq remaining 0 ::
       put s ++ d Cache 0; put s Wrecks ++ s.Wrecks 1
     ret
+  fn signalPort v s:m d captain mate ::
+    let target get s ++ d Market
+    let close le abs arc s.target get s ++ captain 1 14
+    let second and ne mate 0 le abs arc s.target get s ++ mate 1 14
+    if or close second ::
+      put s ++ d Mooring target
+    ret
   fn callAt b s:m town d captain mate ::
     let target ++ d Market; let stop s.target; let a get s ++ captain 1
     let wait ++ d Stay
@@ -479,8 +486,17 @@ decls :
       if ne mate 0 ::
         put s ++ mate 7 Stall
       return +
-    if gt abs arc s.stop a 14 ::
-      return -
+    let dock ++ d Mooring; let gap abs arc s.stop a
+    if gt gap 14 ::
+      if ne s.dock stop ::
+        return -
+      let reach min 168 ++ 40 ** get s ++ stop 4 16
+      if gt gap reach ::
+        put s dock 0
+        if ne stop town ::
+          put s target destination s town stop get s ++ d Direction
+        return -
+    put s dock 0
     if eq stop town ::
       finishTrip s town d; return +
     if gt get s ++ stop 9 0 ::
@@ -601,6 +617,7 @@ decls :
     let lead s.first; let tail s.second
     if or inv free and ne tail 0 inv following ::
       breakCamp s g q bank d; ret
+    signalPort s d lead tail
     let hanging or eq get s ++ lead 7 Scramble and ne tail 0 eq get s ++ tail 7 Scramble
     if inv hanging ::
       if campTime s g q bank d lead tail ::
@@ -620,7 +637,7 @@ decls :
       put s stuck ++ s.stuck 1
       if gt s.stuck 84 ::
         let dir ++ d Direction; put s dir neg s.dir
-        put s ++ d Market town; put s ++ d RecallTrip 1
+        put s ++ d Market town; put s ++ d RecallTrip 1; put s ++ d Mooring 0
         put s stuck 0; put s best 0; put s ++ d Way 0
         put s ++ d Footprint 0
     ret

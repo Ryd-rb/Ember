@@ -482,6 +482,54 @@ decls :
     if or :7 bridgeGap s g q 0 d lead ne s.timber 3 ::
       return 1734
     return 0
+  fn floodedMarket i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town; let market village 1
+    let dock add d Mooring; let boat add d Raft; let target add d Market
+    if inv depart s g town d ::
+      return 1760
+    put s add d Direction 1; put s target market; put s market 151
+    put s add market 4 2
+    let lead get s add d Guide; let tail get s add d Porter
+    for j 57 170 ::
+      for k 3333 3341 ::
+        write g polar j k Water
+    let signaled -
+    for j 0 64 ::
+      journey s g q 0 town d
+      if eq s.boat 2 ::
+        if ne s.Visitors 0 ::
+          return 1761
+        if eq s.dock market ::
+          set signaled +
+    if or inv signaled or ne s.Visitors 1 or ne s.Deals 1 ne s.dock 0 ::
+      return 1762
+    if or ne s.target town or ne s.boat 1 le get s add lead 1 170 ::
+      return 1763
+    put s add d Stay 0; put s target market
+    walking s lead 301 polar 301 3341 Merchant 1
+    walking s tail 289 polar 289 3341 Merchant 1
+    if :6 callAt s town d lead tail ::
+      return 1764
+    put s dock market
+    if :6 callAt s town d lead tail ::
+      return 1765
+    if or ne s.target town or ne s.dock 0 ne s.Visitors 1 ::
+      return 1766
+    put s dock town
+    if :6 callAt s town d lead tail ::
+      return 1767
+    if or ne s.Returned 0 or eq get s add d Guide 0 ne s.dock 0 ::
+      return 1768
+    put s market 32762; put s target market
+    walking s tail 5 polar 5 3341 Merchant 1
+    walking s lead 19 polar 19 3341 Merchant 1
+    signalPort s d lead tail
+    if inv :6 callAt s town d lead tail ::
+      return 1769
+    if or ne s.Visitors 2 ne s.dock 0 ::
+      return 1770
+    return 0
   fn circuitTest i s:m g:m q:m ::
     tradingPost s g q
     for a 0 OrbitSize ::
@@ -709,6 +757,9 @@ decls :
     if ne code 0 ::
       return code
     set code gorgeCrossing s g q
+    if ne code 0 ::
+      return code
+    set code floodedMarket s g q
     if ne code 0 ::
       return code
     return circuitTest s g q
