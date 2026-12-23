@@ -3392,6 +3392,51 @@ decls :
     if ne s.reeds 2 ::
       return 1130
     return 0
+  fn canopyRain i s:m g:m q:m ::
+    blank s g q 442
+    for i 0 8 ::
+      let p polar mul i 4096 3420; let d :2 nadir p
+      let warm or Water 80; let stem p
+      for j 0 11 ::
+        set stem :3 neighbor stem d
+        write g stem or select eq j 8 Grass Leaves mul j 16
+      let low :3 neighbor stem d
+      write g p warm
+      update s g q 0 p warm 97 i
+      if or ne material g p Air ne read g low warm ::
+        return 1132
+      set stem p
+      for j 0 11 ::
+        set stem :3 neighbor stem d
+        if ne read g stem or select eq j 8 Grass Leaves mul j 16 ::
+          return 1133
+      if eq :4 incoming q low 98 0 ::
+        return 1134
+    let p index C 333; let tip add p S; let base add tip S
+    write g p Water; write g tip Leaves
+    write g base Wood; write g add base 1 Grass
+    if inv :8 throughfall g q 0 p 2 neg 1 99 ::
+      return 1135
+    if or ne material g add add base S 1 Water ne material g base Wood ::
+      return 1136
+    write g p Water
+    for j 0 5 ::
+      write g :3 neighbor tip j Thatch
+    if :8 throughfall g q 0 p 2 1 100 ::
+      return 1137
+    if or ne material g p Water ne material g base Thatch ::
+      return 1138
+    for i 1 68 ::
+      write g add p mul i S Leaves
+    if :8 throughfall g q 0 p 2 1 101 ::
+      return 1139
+    write g base Rock; write g add base 1 Air
+    if :8 throughfall g q 0 p 2 1 101 ::
+      return 1140
+    update s g q 0 p Water 101 2
+    if or ne material g add base 1 Air ne material g tip Leaves ::
+      return 1141
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3528,7 +3573,10 @@ decls :
     set code timberTrip s g q
     if ne code 0 ::
       return code
-    return crossing s g q
+    set code crossing s g q
+    if ne code 0 ::
+      return code
+    return canopyRain s g q
 entry 'validate'
 name scenarios
 )

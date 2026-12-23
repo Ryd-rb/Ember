@@ -176,6 +176,24 @@ decls :
     let left material g neighbor p -- dir 1
     let right material g neighbor p ++ dir 1
     return or eq and Seal :2 bits left 0 eq and Seal :2 bits right 0
+  fn throughfall b g:m q:m bank p down side tick ::
+    let at neighbor p down
+    for j 0 64 ::
+      let drop 0
+      for i 0 5 ::
+        let bias select eq and i 1 0 neg side side
+        let dir ++ down ** bias >>> ++ i 1 1
+        let dst neighbor at dir; let k material g dst
+        if and eq drop 0 ne and :2 bits k :4 bits Air Leaves Grass 0 ::
+          if and inside col dst row dst corner g at dir ::
+            if eq k Air ::
+              transfer g q bank p dst read g p Air
+              rememberFlow q dst tick down 1; return +
+            set drop dst
+      if eq drop 0 ::
+        return -
+      set at drop
+    return -
   fn fountain b g:m q:m bank p v flow tick ::
     if lt flow 8 ::
       return -
@@ -332,6 +350,10 @@ decls :
             schedule q bank block p; ret
           transfer g q bank p dest v Air; ret
     if eq k Water ::
+      let canopy material g neighbor p down
+      if or eq canopy Leaves eq canopy Grass ::
+        if throughfall g q bank p down side tick ::
+          ret
       if impact g q bank p v down side tick flow ::
         ret
     let lead select and gas eq and >>> r 16 3 0 ++ down side down
