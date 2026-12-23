@@ -67,6 +67,13 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 28 ::
+      let metric ++ << min s.Returned 31 16 ++ << min s.Voyages 31 21 << min s.Wrecks 31 26
+      return ++ min s.Farthest 65535 metric
+    if eq mode 27 ::
+      let trade ++ min s.Departure 31 ++ << min s.Visitors 31 5 << min s.Deals 31 10
+      let stages ++ min s.Camps 31 ++ << min s.Launches 31 5 << min s.Landings 31 10
+      return ++ trade << stages 15
     if eq mode 26 ::
       let houses 0; let halls 0; let hard 0; let cut 0; let clay 0
       for i 0 Towns ::
@@ -178,7 +185,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 26 ::
+    if and ge mode 4 le mode 28 ::
       let level 0
       otherwise eq mode 17 ::
         set level supportAudit s g
@@ -191,7 +198,7 @@ decls :
     return kind read g index x y
   fn blank v s:m g:m q:m seed ::
     put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
-    for i Climate ++ Coats Actors ::
+    for i Climate ++ Tickets Actors ::
       put s i 0
     for i HeatMap Records ::
       put s i 0

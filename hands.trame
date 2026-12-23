@@ -21,7 +21,27 @@ decls :
     put s Radius clamp add s.Radius d 1 28; ret
   fn choose v s:m d ::
     put s Choice and add s.Choice d 3; put s Confirm 0; ret
+  fn trackTrade v s:m ::
+    if eq s.Following neg 2 ::
+      for j 0 Towns ::
+        let town :2 village and add s.Destination j 15
+        if and eq s.Following neg 2 ne get s add :2 storehouse town Guide 0 ::
+          put s Following town; put s Zoom max s.Zoom 458752
+    let town s.Following
+    if lt town Villages ::
+      ret
+    let actor get s add :2 storehouse town Guide
+    if eq actor 0 ::
+      put s Following 0; ret
+    let prior get s add actor 14; let a :2 bearing prior
+    let hr :2 radial prior; let span :3 arc get s add actor 1 a
+    let dt add 1 and sub sub s.Tick >>> sub town Villages 4 1 7
+    put s Angle and ++ << a 7 ** << span 4 dt 4194303
+    put s Altitude ++ :2 whole ++ hr 9 ** << -- get s ++ actor 2 hr 13 dt
+    ret
   fn track v s:m ::
+    if or eq s.Following neg 2 and ge s.Following Villages lt s.Following Deep ::
+      trackTrade s; ret
     if eq s.Following neg 1 ::
       for j 0 Chiefdoms ::
         let den get s add Order j
@@ -180,6 +200,11 @@ decls :
       visit s t
     if eq key 67 ::
       resetContacts s t; descend s
+    if eq key 84 ::
+      resetContacts s t
+      let activeTrip or eq s.Following neg 2 and ge s.Following Villages lt s.Following Deep
+      put s Following select activeTrip 0 neg 2
+      track s
     if eq key 70 ::
       resetContacts s t
       put s Following select eq s.Following 0 neg 1 0
@@ -332,7 +357,7 @@ decls :
     let tick s.Tick; let current :2 bank s
     if yes s Fresh ::
       clockwork s g q current; orchard s g q current; community s g q current; underground s g q current
-      realms s g q current
+      realms s g q current; tradeRoad s g q current
     put s Active :7 advance s g q current tick s.Seed
     if ne q.Seeping 0 ::
       drain s g q xor current BankSize tick

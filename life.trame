@@ -34,6 +34,7 @@ decls :
     return ++ a ** select back neg way way range
   fn spawn v s:m id species a h house age r ::
     put s lineage id nativeRange s species a
+    put s :2 token id 0
     put s ++ Turned >>> -- id Fauna 4 0
     put s ++ Choke >>> -- id Fauna 4 0
     put s id species; put s ++ id 1 and a 32767; put s ++ id 2 h
@@ -141,7 +142,7 @@ decls :
       let other citizen house i
       if eq s.other 0 ::
         set child other
-      let awake and eq s.other People eq get s ++ dossier other 6 0
+      let awake and eq s.other People and eq get s ++ dossier other 6 0 inv :3 away s other
       if and ne id other and awake ge get s ++ other 4 Adult ::
         if le abs arc a get s ++ other 1 13 ::
           let alone eq get s ++ dossier other 3 0
@@ -284,7 +285,7 @@ decls :
       let other citizen house j
       if eq s.other People ::
         let tutor dossier other
-        if and lt s.tutor Students eq get s ++ tutor 6 0 ::
+        if and lt s.tutor Students and eq get s ++ tutor 6 0 inv :3 away s other ::
           let quality select eq guardian get s ++ tutor 2 0 7
           let d ++ quality abs arc a get s ++ other 1
           if lt d gap ::
@@ -443,6 +444,7 @@ decls :
     ret
   fn perish v s:m id ::
     if eq s.id People ::
+      put s :2 token id 0
       let miner ++ storehouse get s ++ id 6 Digger
       if eq s.miner id ::
         put s miner 0
@@ -775,7 +777,7 @@ decls :
     let k s.id
     if eq k 0 ::
       ret
-    if and eq k People ne get s ++ dossier id 6 0 ::
+    if and eq k People or ne get s ++ dossier id 6 0 :3 away s id ::
       ret
     let age ++ id 4; let wait ++ id 8; let task ++ id 7; let a get s ++ id 1
     put s ++ id 14 get s ++ id 12

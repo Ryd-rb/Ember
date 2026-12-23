@@ -63,6 +63,40 @@ Sow 12
 Swim 19
 Douse 20
 Sweep 21
+Merchant 29
+Boatman 30
+Packing 31
+Stall 32
+Tickets 151040
+Guide 100
+Porter 101
+Direction 102
+Market 103
+Cargo 104
+Goods 7
+Raft 111
+Bivouac 112
+Stay 113
+Ports 114
+Way 115
+Blocked 116
+NextFair 117
+Launching 118
+RecallTrip 119
+Cache 120
+Wares 121
+Tent 122
+Departure 164
+Deals 165
+Camps 166
+Launches 167
+Landings 168
+Voyages 169
+Visitors 170
+Farthest 171
+Returned 172
+FedAtSea 173
+Wrecks 174
 )
 decls :
   fn storehouse i town ::
@@ -75,6 +109,10 @@ decls :
     return -- and ++ -- a b 16384 32767 16384
   fn citizen i house j ::
     return ++ Fauna ++ ** -- house Villages Roster << j 4
+  fn token i id ::
+    return ++ Tickets >>> max 0 -- id Fauna 4
+  fn away b s:r id ::
+    return and ge id Fauna ne get s token id 0
   fn dossier i id ::
     return ++ Careers -- id Fauna
   fn lodge i house j ::

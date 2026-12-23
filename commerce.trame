@@ -1,0 +1,409 @@
+!k2 uses storehouse:1 village:1 citizen:2 dossier:1
+  polar:2 bearing:1 material:2 radial:1 nadir:1 neighbor:2
+  daylight:2 hash:3 arc:2 clamp:3 distanceTo:2 stands:3
+  foothold:4 hard:1 away:2 token:1
+(
+const (
+)
+decls :
+  fn depot i town i ::
+    let d storehouse town
+    if lt i 2 ::
+      return ++ town ++ 2 i
+    let metal select eq i 3 MetalOre Ingots
+    let masonry select eq i 5 Stonework SandBlocks
+    return ++ d select eq i 2 ClayStock select lt i 5 metal masonry
+  fn inventory i s:r town i ::
+    let slot depot town i
+    let cut select eq i 5 get s ++ storehouse town SandBlocks 0
+    return max 0 -- s.slot cut
+  fn reserve i i ::
+    return select eq i 0 8 select eq i 1 4 select eq i 4 2 3
+  fn freight v s:m d town i n ::
+    let bin ++ ++ d Cargo i; let slot depot town i
+    let amount clamp n neg s.bin inventory s town i
+    put s bin ++ s.bin amount; put s slot -- s.slot amount
+    if eq i 6 ::
+      let stock ++ storehouse town Stonework
+      put s stock -- s.stock amount
+    ret
+  fn stow v s:m d town ::
+    for i 0 Goods ::
+      let surplus max 0 -- inventory s town i reserve i
+      let units select eq i 0 10 select eq i 1 6 3
+      freight s d town i min surplus units
+    ret
+  fn unpackCargo v s:m d town ::
+    let hull ++ d Raft
+    if ne s.hull 0 ::
+      let wood ++ ++ d Cargo 1
+      put s wood ++ s.wood 2; put s hull 0
+    for i 0 Goods ::
+      freight s d town i neg get s ++ ++ d Cargo i
+    ret
+  fn barter b s:m d town ::
+    let give neg 1; let take neg 1; let need neg 1000
+    let provisions ++ d Cargo
+    let hunger lt s.provisions 5
+    for i 0 Goods ::
+      let price select eq i 0 4 select eq i 1 3 1
+      let spare -- get s ++ provisions i price
+      let priority -- ** 4 reserve i inventory s town i
+      if and ge spare 0 and gt priority need or ne i 0 inv hunger ::
+        set need priority; set give i
+    if lt give 0 ::
+      return -
+    let gain neg 1000
+    for i 0 Goods ::
+      let stock inventory s town i; let spare -- stock reserve i
+      let offer select and eq i 0 hunger 2048 min spare 80
+      let score -- offer ** get s ++ provisions i 3
+      if and ne i give and gt spare 0 gt score gain ::
+        set take i; set gain score
+    if lt take 0 ::
+      return -
+    let units min 3 -- inventory s town take reserve take
+    freight s d town give neg 1; freight s d town take units
+    put s ++ d Wares ++ take 1; put s Deals ++ s.Deals 1
+    return +
+  fn destination i s:r origin from direction ::
+    let number >>> -- from Villages 4
+    for j 1 Towns ::
+      let town village and ++ number ** direction j 15
+      if or eq town origin gt get s ++ town 9 0 ::
+        return town
+    return origin
+  fn marks i s:r id town ::
+    let age get s ++ id 4; let bio dossier id; let d storehouse town
+    let gap abs arc get s ++ id 1 s.town
+    let ok and eq s.id People and ge age Adult le gap 42
+    let busy or away s id or ne get s ++ bio 6 0 eq id get s ++ d Digger
+    let strength -- ++ 10800 and get s ++ id 10 4095 age
+    return select and ok inv busy strength 0
+  fn enlistTrader i s:r g:r town partner ::
+    let best 0; let high 2300
+    for i 0 Roster ::
+      let id citizen town i; let value marks s id town
+      if and ne partner id gt value high ::
+        let p get s ++ id 12
+        let together or eq partner 0 le distanceTo p get s ++ partner 12 13
+        let safe and stands g p nadir p eq and :2 bits material g p :4 bits Fire Lava Water 0
+        if and together safe ::
+          set best id; set high value
+    return best
+  fn depart b s:m g:r town d ::
+    if or lt get s ++ town 9 6 lt get s ++ town 4 2 ::
+      return -
+    if or ne get s ++ d Enemy 0 ne get s ++ d Alarm 0 ::
+      return -
+    if or lt inventory s town 0 14 lt inventory s town 1 7 ::
+      return -
+    let leader enlistTrader s g town 0
+    let helper enlistTrader s g town leader
+    if or eq leader 0 eq helper 0 ::
+      return -
+    let sign select eq and hash s.Tick town s.Seed 1 0 neg 1 1
+    let market destination s town town sign
+    if eq town market ::
+      return -
+    for j Guide ++ Tent 1 ::
+      put s ++ d j 0
+    put s ++ d Guide leader; put s ++ d Porter helper
+    put s ++ d Direction sign; put s ++ d Market market
+    for i 0 2 ::
+      let id select eq i 0 leader helper
+      put s token id town; put s ++ id 8 0; put s ++ id 7 Merchant
+      put s ++ id 14 get s ++ id 12; put s ++ id 13 s.market
+    put s ++ d Cache get s ++ leader 12
+    stow s d town
+    put s Departure ++ s.Departure 1
+    return +
+  fn leaveTrip v s:m id ::
+    if and eq s.id People away s id ::
+      put s token id 0; put s ++ id 7 Walk; put s ++ id 8 0
+      put s ++ id 13 get s get s ++ id 6
+    ret
+  fn finishTrip v s:m town d ::
+    let trip get s ++ d Way; let ports get s ++ d Ports
+    if and ge trip 32600 gt ports 0 ::
+      put s Voyages ++ s.Voyages 1
+    unpackCargo s d town
+    leaveTrip s get s ++ d Guide; leaveTrip s get s ++ d Porter
+    put s Returned ++ s.Returned 1
+    for j Guide ++ Tent 1 ::
+      put s ++ d j 0
+    put s ++ d NextFair 512
+    ret
+  fn navigable b g:r p ::
+    return and eq material g p Water inv :3 ford g p
+  fn landingSite i g:r a h ::
+    let p foothold g polar a h 7 8
+    if eq p 0 ::
+      return 0
+    if eq material g p Water ::
+      let up ++ nadir p 4
+      for i 0 7 ::
+        if eq material g neighbor p up Water ::
+          set p neighbor p up
+      let sky material g neighbor p up
+      if or hard sky or eq sky Water ne and :2 bits sky Hot 0 ::
+        return 0
+    let bad or hard material g p ne and :2 bits material g p Hot 0
+    let supported or stands g p nadir p eq material g p Water
+    return select or bad inv supported 0 p
+  fn wayPoint i s:r g:r id direction reach ::
+    let a get s ++ id 1; let h get s ++ id 2; let here get s ++ id 12
+    for i 0 reach ::
+      let advance -- reach i
+      let b and ++ a ** direction advance 32767
+      let spot landingSite g b h
+      if and ne spot 0 le distanceTo here spot 9 ::
+        let safe +
+        let span max 1 distanceTo here spot
+        for j 1 span ::
+          let p :5 between here spot j span
+          if ne and :2 bits material g p Hot 0 ::
+            set safe -
+        if safe ::
+          return advance
+    return 0
+  fn walking v s:m id b dest job dir ::
+    put s ++ id 1 b; put s ++ id 2 radial dest; put s ++ id 12 dest
+    put s ++ id 7 job; put s ++ id 3 dir
+    let gait ++ id 11; put s gait and ++ s.gait 1 31; ret
+  fn boatyard b s:m d id ::
+    let hull ++ d Raft; let wait ++ d Launching
+    if ne s.hull 0 ::
+      put s hull 2; return +
+    let wood ++ ++ d Cargo 1
+    if lt s.wood 2 ::
+      return -
+    put s wait ++ s.wait 1; put s ++ id 7 Packing
+    if lt s.wait 16 ::
+      return -
+    put s wood -- s.wood 2; put s wait 0; put s hull 2
+    put s Launches ++ s.Launches 1; return +
+  fn travelStep i s:m g:r d id dir reach ::
+    let step wayPoint s g id dir reach
+    if eq step 0 ::
+      return 0
+    let b and ++ get s ++ id 1 ** dir step 32767
+    let p landingSite g b get s ++ id 2
+    let water navigable g p
+    if water ::
+      if inv boatyard s d id ::
+        return 0
+    walking s id b p select water Boatman Merchant dir
+    return step
+  fn waterborne b s:r g:r id ::
+    if eq id 0 ::
+      return -
+    return navigable g get s ++ id 12
+  fn feedCrew b s:m g:r d id ::
+    let food ++ d Cargo; let hunger ++ id 5; let a get s ++ id 1
+    if gt s.food 0 ::
+      put s food -- s.food 1; put s hunger 5; return +
+    let prey :4 prey s a waterborne s g id
+    if and ne prey 0 le abs arc a get s ++ prey 1 25 ::
+      put s prey 0; put s food 3; put s hunger 5
+      put s FedAtSea ++ s.FedAtSea 1; return +
+    put s hunger -- s.hunger 1
+    return gt s.hunger 0
+  fn traveler b s:m g:r town d slot ::
+    let id s.slot
+    if eq id 0 ::
+      return -
+    if or ne s.id People ne get s token id town ::
+      put s slot 0; return -
+    let age ++ id 4; put s age ++ s.age 1
+    put s ++ id 14 get s ++ id 12
+    if :4 drawBreath s g id ::
+      put s slot 0; return -
+    let high ++ 10800 and get s ++ id 10 4095
+    if ge s.age high ::
+      put s Elders ++ s.Elders 1; perish s id; put s slot 0; return -
+    if eq and s.age 511 0 ::
+      if inv feedCrew s g d id ::
+        perish s id; put s slot 0; return -
+    let aboard and eq get s ++ d Raft 2 waterborne s g id
+    if aboard ::
+      let bio dossier id; put s ++ bio 11 0
+      put s ++ id 7 Boatman; return +
+    let p get s ++ id 12
+    if or inv stands g p nadir p or hard material g p ne and :2 bits material g p Hot 0 ::
+      let moving :6 footing s g id People get s ++ id 1
+      if eq s.id 0 ::
+        put s slot 0
+      return -
+    put s ++ id 7 Merchant
+    return +
+  fn tentPin i anchor i ::
+    let up ++ nadir anchor 4
+    for j 0 i ::
+      set anchor neighbor anchor up
+    return anchor
+  fn tentWhole b g:r p ::
+    if or eq p 0 inv stands g p nadir p ::
+      return -
+    for j 0 6 ::
+      let expected select eq j 5 Thatch Wood
+      if ne material g tentPin p j expected ::
+        return -
+    return +
+  fn pitchCamp v s:m g:m q:m bank d leader ::
+    let a get s ++ leader 1; let h get s ++ leader 2
+    let timber ++ ++ d Cargo 1; let post ++ d Tent
+    put s ++ d Bivouac get s ++ leader 12; put s Camps ++ s.Camps 1
+    if eq s.timber 0 ::
+      ret
+    for i 0 12 ::
+      let delta ++ 4 >>> i 1
+      let angle ++ a select eq and i 1 0 delta neg delta
+      let p landingSite g angle h
+      if and ne p 0 and le abs -- radial p h 3 stands g p nadir p ::
+        let free +
+        for j 0 6 ::
+          if ne material g tentPin p j Air ::
+            set free -
+        if free ::
+          for j 0 6 ::
+            let k select eq j 5 Thatch Wood
+            place g q bank tentPin p j :3 cell k ++ d j
+          put s post p; put s timber -- s.timber 1; ret
+    ret
+  fn breakCamp v s:m g:m q:m bank d ::
+    let post ++ d Tent
+    if ne s.post 0 ::
+      if tentWhole g s.post ::
+        for i 0 6 ::
+          place g q bank tentPin s.post -- 5 i Air
+        let wood ++ ++ d Cargo 1
+        put s wood ++ s.wood 1
+      put s post 0
+    put s ++ d Bivouac 0; ret
+  fn campTime b s:m g:m q:m bank d lead tail ::
+    let stop ++ d Bivouac; let post get s ++ d Tent
+    let night lt daylight s get s ++ lead 1 neg 6700
+    let anchor get s ++ lead 12
+    let quiet and night and ne get s ++ d Raft 2 stands g anchor nadir anchor
+    if ne s.stop 0 ::
+      let safe and eq s.stop anchor or eq post 0 tentWhole g post
+      if or inv quiet inv safe ::
+        breakCamp s g q bank d; return -
+    if inv quiet ::
+      return -
+    if eq s.stop 0 ::
+      pitchCamp s g q bank d lead
+    put s ++ lead 7 Sit
+    if ne tail 0 ::
+      put s ++ tail 7 Rest
+    return +
+  fn roadLoss v s:m g:m q:m bank d ::
+    breakCamp s g q bank d
+    let pos get s ++ d Cache
+    let a bearing pos; let h min 4010 radial pos
+    let boat ++ d Raft
+    if ne s.boat 0 ::
+      let stock ++ ++ d Cargo 1; put s stock ++ s.stock 2; put s boat 0
+    let remaining 0; let gap 0
+    for i 0 Goods ::
+      let slot ++ ++ d Cargo i
+      let food select eq i 0 Grass Wood
+      let bar select eq i 3 Iron select eq i 4 Copper select eq i 5 Granite Sandstone
+      let ore or Rock << bar 4
+      let item select lt i 2 food select eq i 2 or Soil 32 ore
+      for j 0 64 ::
+        if gt s.slot 0 ::
+          let p polar ++ a -- and gap 15 8 ++ h >>> gap 4
+          set gap ++ gap 1
+          if eq material g p Air ::
+            place g q bank p item; loosen q p; put s slot -- s.slot 1
+      set remaining ++ remaining s.slot
+    put s ++ d Porter 0; put s ++ d NextFair 500
+    if eq remaining 0 ::
+      put s ++ d Cache 0; put s Wrecks ++ s.Wrecks 1
+    ret
+  fn callAt b s:m town d captain mate ::
+    let target ++ d Market; let stop s.target; let a get s ++ captain 1
+    let wait ++ d Stay
+    if gt s.wait 0 ::
+      put s wait -- s.wait 1; put s ++ captain 7 Stall
+      if ne mate 0 ::
+        put s ++ mate 7 Stall
+      return +
+    if gt abs arc s.stop a 14 ::
+      return -
+    if eq stop town ::
+      finishTrip s town d; return +
+    if gt get s ++ stop 9 0 ::
+      let sale barter s d stop
+      let visits ++ d Ports; put s visits ++ s.visits 1
+      put s Visitors ++ s.Visitors 1; put s wait 22
+    put s target destination s town stop get s ++ d Direction
+    return +
+  fn moveParty b s:m g:r d captain mate ::
+    let heading get s ++ d Direction
+    let raft ++ d Raft
+    let a get s ++ captain 1
+    if ne mate 0 ::
+      let delta arc a get s ++ mate 1; let gap abs delta
+      if gt gap 7 ::
+        let reach min 6 -- gap 5
+        let made travelStep s g d mate select gt delta 0 1 neg 1 reach
+        if and gt gap 16 le made 0 ::
+          return -
+        if gt gap 16 ::
+          return +
+    let step travelStep s g d captain heading select eq s.raft 2 6 4
+    if eq step 0 ::
+      return -
+    let length ++ d Way; put s length ++ s.length step
+    put s Farthest max s.Farthest s.length
+    put s ++ d Cache get s ++ captain 12
+    if and eq s.raft 2 inv or waterborne s g captain waterborne s g mate ::
+      put s raft 1; put s Landings ++ s.Landings 1
+    return +
+  fn journey v s:m g:m q:m bank town d ::
+    let first ++ d Guide; let second ++ d Porter
+    let free traveler s g town d first
+    let following traveler s g town d second
+    if eq s.first 0 ::
+      if eq s.second 0 ::
+        roadLoss s g q bank d; ret
+      put s first s.second; put s second 0; set free following
+    let lead s.first; let tail s.second
+    if or inv free and ne tail 0 inv following ::
+      breakCamp s g q bank d; ret
+    if campTime s g q bank d lead tail ::
+      ret
+    if ne get s ++ d Raft 2 ::
+      if callAt s town d lead tail ::
+        ret
+    let stuck ++ d Blocked
+    otherwise moveParty s g d lead tail ::
+      put s stuck 0
+    ::
+      put s stuck ++ s.stuck 1
+      if gt s.stuck 84 ::
+        let dir ++ d Direction; put s dir neg s.dir
+        put s ++ d Market town; put s ++ d RecallTrip 1
+        put s stuck 0; put s ++ d Way 0
+    ret
+  fn tradeRoad v s:m g:m q:m bank ::
+    for i 0 2 ::
+      let town village ++ << i 3 and s.Tick 7
+      let d storehouse town; let wait ++ d NextFair
+      otherwise ne get s ++ d Guide 0 ::
+        journey s g q bank town d
+      ::
+        put s wait max 0 -- s.wait 1
+        if and eq s.wait 0 eq and s.Tick 248 0 ::
+          otherwise ne get s ++ d Cache 0 ::
+            roadLoss s g q bank d
+          ::
+            if and gt s.Tick 3300 gt daylight s s.town 9500 ::
+              let ready depart s g town d
+    ret
+entry 'tradeRoad'
+name commerce
+)

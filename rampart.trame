@@ -92,7 +92,7 @@ decls :
       let role ++ bio 9; let order ++ bio 10
       put s order 0; put s role 0
       let adult and eq s.id People ge get s ++ id 4 Adult
-      let ready and eq get s ++ bio 6 0 ne get s ++ d Digger id
+      let ready and eq get s ++ bio 6 0 and ne get s ++ d Digger id inv :3 away s id
       if and lt count 5 and adult ready ::
         let armed and gt archers 0 gt get s ++ d Arrows 0
         let bow and armed or ne count 0 eq s.bio Hunters

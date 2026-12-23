@@ -123,7 +123,7 @@ decls :
         let person citizen town j
         if and eq s.person People ge get s ++ person 4 Adult ::
           let d abs arc a get s ++ person 1
-          let busy eq get s ++ :2 storehouse town Digger person
+          let busy or :3 away s person eq get s ++ :2 storehouse town Digger person
           if and inv busy and lt d gap eq get s ++ dossier person 6 0 ::
             set gap d; set target person
       if ne target 0 ::

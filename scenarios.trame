@@ -3954,7 +3954,13 @@ decls :
     set code :4 neighborhood s g q
     if ne code 0 ::
       return code
-    return :4 buildingStone s g q
+    set code :4 buildingStone s g q
+    if ne code 0 ::
+      return code
+    set code :4 caravanSuite s g q
+    if ne code 0 ::
+      return code
+    return :5 followMerchants s t g q
 entry 'validate'
 name scenarios
 )

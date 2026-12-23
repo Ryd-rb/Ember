@@ -5,7 +5,7 @@ graphics optics
 images ::
   screen stars; texture field 1024 1024 7; texture chart 1024 1024 6; atlas letters
 init :7 call boot state view cells queue input
-kernels :28 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks waterChecks scenarios laws
+kernels :30 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids commerce powers hands interface checks waterChecks commerceChecks scenarios laws
 labels ::
   GodName 'God' 25 bold; SandboxName 'Sandbox' 25 bold
   SpringName Spring 19 bold; SummerName Summer 19 bold
@@ -21,7 +21,7 @@ labels ::
   ResumeLabel Resume 25 bold; ResetLabel 'Reset view' 25 bold; NewLabel 'New planet' 25 bold
   QuitLabel Quit 25 bold; ReplaceLabel 'Replace this planet?' 25 bold
   ConfirmQuit 'Quit without saving?' 25 bold
-  GuideA 'G  Mode    Tab  Village    C  Caves    F  Follow' 21 regular
+  GuideA 'G  Mode    Tab  Village    C  Caves    F  Raid    T  Trade' 20 regular
   GuideB 'L  Orbit     R  Zoom     RT  Use' 21 regular
   GuideC 'X  Cycle     B  Erase     Y  Slow' 21 regular
   GuideD 'Tap   /   A   /   Enter' 17 bold; NameEraser Eraser 27 bold
@@ -52,7 +52,8 @@ loop ::
   draw fort guardPost display 6 64 blend always
   draw arrow shaft display 6 16 blend always
   draw industry workshop display 6 32 blend always
-  draw home shelter display 6 256 blend always; draw life actor display 6 1280 blend always
+  draw home shelter display 6 256 blend always; draw convoy roadside display 6 16 blend always
+  draw life actor display 6 1280 blend always
   draw vapor storm display 6 128 blend always
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
 memory ::

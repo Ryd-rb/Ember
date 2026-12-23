@@ -1,0 +1,386 @@
+!k2 uses storehouse:1 village:1 citizen:2 animal:1
+  polar:2 material:2
+  away:2 inventory:3 depot:2 marks:3 depart:4
+  tentWhole:2 barter:3 landingSite:3 waterborne:3
+(
+const (
+)
+decls :
+  fn tradingPost v s:m g:m q:m ::
+    blank s g q 9473
+    for i Villages add Villages 256 ::
+      put s i 0
+    for i Industry Fauna ::
+      put s i 0
+    for i Fauna Houses ::
+      put s i 0
+    for i Departure add Wrecks 1 ::
+      put s i 0
+    let a village 0; let b village 1
+    put s a 0; put s add a 1 3340; put s add a 2 24; put s add a 3 16
+    put s add a 4 3; put s add a 9 6
+    put s b 240; put s add b 1 3340; put s add b 9 6
+    put s add storehouse b MetalOre 19
+    let d storehouse a
+    put s add d Stonework 15; put s add d SandBlocks 8; put s add d ClayStock 9
+    for j neg 64 320 ::
+      let angle and j 32767
+      put s add Heights angle 3340
+      for i 3337 3341 ::
+        write g polar angle i Soil
+    for i 0 6 ::
+      let id citizen a i
+      spawn s id People add 2 mul i 2 3341 a 601 add 432 i
+      arrive s g id
+    put s Solar 0; put s Tick 4096; ret
+  fn tradingDay i s:m g:m q:m ::
+    tradingPost s g q
+    let home village 0; let d storehouse home; let guest village 1
+    let head add d Guide; let tail add d Porter
+    let bag add d Cargo; let timber add home 3; let rack add d SandBlocks; let iron add d MetalOre
+    let wood add bag 1; let sand add bag 6
+    if barter s d guest ::
+      return 1360
+    put s add guest 9 0
+    if depart s g home d ::
+      return 1361
+    put s add guest 9 6
+    put s add d Alarm 212
+    if depart s g home d ::
+      return 1362
+    put s add d Alarm 0; put s timber 5
+    if depart s g home d ::
+      return 1363
+    put s timber 16; put s add home 4 1
+    if depart s g home d ::
+      return 1364
+    put s add home 4 3
+    for i 0 5 ::
+      put s add citizen home i 4 5
+    if depart s g home d ::
+      return 1365
+    for i 0 5 ::
+      put s add citizen home i 4 400
+    tradeRoad s g q 0
+    if or eq s.head 0 or eq s.tail 0 ne s.Departure 1 ::
+      return 1366
+    if or ne s.bag 10 or ne s.wood 6 ne s.timber 10 ::
+      return 1367
+    if or ne s.sand 3 or ne s.rack 5 ne inventory s home 5 4 ::
+      return 1368
+    if or inv away s s.head ne marks s s.head home 0 ::
+      return 1369
+    let age add s.head 4; let before s.age
+    behave s g q 0 s.head 1
+    if ne s.age before ::
+      return 1370
+    let food s.bag
+    if inv :5 feedCrew s g d s.head ::
+      return 1371
+    if ne s.bag sub food 1 ::
+      return 1372
+    let station add d Bivouac; let post add d Tent
+    put s Solar 16384; tradeRoad s g q 0
+    if or ne s.Camps 1 or eq s.station 0 inv tentWhole g s.post ::
+      return 1373
+    let pole s.post
+    journey s g q 0 home d
+    if or ne s.Camps 1 ne s.wood 5 ::
+      return 1374
+    write g :3 tentPin pole 5 Air
+    if tentWhole g pole ::
+      return 1375
+    journey s g q 0 home d
+    if or ne s.post 0 ne s.wood 5 ::
+      return 1376
+    journey s g q 0 home d
+    if or eq s.post 0 ne s.wood 4 ::
+      return 1377
+    let holder s.post
+    put s Solar 0; journey s g q 0 home d
+    if or ne s.station 0 or ne s.wood 5 ne material g holder Air ::
+      return 1378
+    put s add d Direction 1
+    for j 0 128 ::
+      journey s g q 0 home d
+    if or ne s.Visitors 1 or ne s.Deals 1 ne get s add storehouse guest MetalOre 16 ::
+      return 1379
+    if or ne get s add bag 3 3 ne s.iron 0 ::
+      return 1380
+    let captain s.head; let helper s.tail
+    put s add d Way 32759; put s add d Market home; put s home get s add captain 1
+    journey s g q 0 home d
+    if or ne s.Voyages 1 or ne s.Returned 1 ne s.head 0 ::
+      return 1381
+    if or away s captain or away s helper ne s.iron 3 ::
+      return 1382
+    if or ne s.sand 0 ne inventory s home 6 8 ::
+      return 1383
+    return 0
+  fn caravanCoast i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town; let head add d Guide; let tail add d Porter
+    let wood add add d Cargo 1; let raft add d Raft
+    if inv depart s g town d ::
+      return 1384
+    put s add d Direction 1
+    let lake polar 81 3340
+    for j 57 170 ::
+      for k 3333 3341 ::
+        write g polar j k Water
+    let before s.wood
+    for i 0 16 ::
+      journey s g q 0 town d
+    if or eq get s add d Launching 0 ne s.raft 0 ::
+      return 1385
+    for i 0 23 ::
+      journey s g q 0 town d
+    if or ne s.Launches 1 or ne s.raft 2 ne s.wood sub before 2 ::
+      return 1386
+    if or inv waterborne s g s.head ne get s add s.head 7 Boatman ::
+      return 1387
+    let pos get s add s.head 12
+    put s Solar 16384; journey s g q 0 town d
+    if or eq get s add s.head 12 pos ne get s add d Bivouac 0 ::
+      return 1388
+    put s Solar 0
+    for i 0 27 ::
+      journey s g q 0 town d
+    if or ne s.Landings 1 or ne s.raft 1 waterborne s g s.head ::
+      return 1389
+    let id s.head
+    if inv :4 boatyard s d id ::
+      return 1390
+    put s raft 1
+    unpackCargo s d town
+    if or ne s.raft 0 ne get s add town 3 16 ::
+      return 1391
+    if :4 boatyard s d id ::
+      return 1392
+    if barter s d town ::
+      return 1393
+    put s wood 4; put s add town 2 4; put s add town 3 3
+    for i 2 Goods ::
+      put s depot town i 0
+    if barter s d town ::
+      return 1394
+    put s add town 2 23
+    if inv barter s d town ::
+      return 1395
+    put s add d Cargo 0; put s wood 0
+    pitchCamp s g q 0 d s.head
+    if ne get s add d Tent 0 ::
+      return 1396
+    breakCamp s g q 0 d
+    let age add id 4; put s age 14999
+    journey s g q 0 town d
+    if or ne s.id 0 or eq s.head 0 ne s.tail 0 ::
+      return 1397
+    let lone s.head; let a get s add lone 1
+    let deer animal Land; spawn s deer Deer a 3341 0 600 92
+    if inv :5 feedCrew s g d lone ::
+      return 1398
+    if or ne s.deer 0 ne get s add d Cargo 3 ::
+      return 1399
+    put s add d Cargo 0; put s add lone 5 1; put s add lone 4 511
+    put s wood 2; put s raft 1
+    journey s g q 0 town d
+    if or ne s.lone 0 or ne s.head 0 ne s.Wrecks 1 ::
+      return 1400
+    if or ne s.wood 0 ne get s add d Cache 0 ::
+      return 1401
+    if ne landingSite g 128 3432 0 ::
+      return 1402
+    write g sub lake S Ice
+    if ne landingSite g 81 3340 0 ::
+      return 1403
+    let dry polar 0 3341
+    write g dry Fire
+    if ne landingSite g 0 3341 0 ::
+      return 1404
+    return 0
+  fn circuitTest i s:m g:m q:m ::
+    tradingPost s g q
+    for a 0 OrbitSize ::
+      put s add Heights a 3340
+      for j 3338 3341 ::
+        write g polar a j Soil
+    let origin village 0; let d storehouse origin; let leader add d Guide
+    for j 1 Towns ::
+      let town village j; put s town mul j 2048
+      put s add town 9 8; put s add town 2 38; put s add town 3 22
+      put s add storehouse town MetalOre 10
+    if inv depart s g origin d ::
+      return 1405
+    put s add d Direction 1; put s add d Market village 1
+    let leaderID s.leader
+    let buddy get s add d Porter
+    for n 0 9200 ::
+      if ne s.leader 0 ::
+        put s Tick add 5000 mul n 8
+        put s Solar get s add s.leader 1
+        let p get s add s.leader 12
+        journey s g q 0 origin d
+        if gt :3 distanceTo p get s add leaderID 12 9 ::
+          return 1406
+    if or ne s.Voyages 1 or ne s.Returned 1 ne s.Visitors 15 ::
+      return 1407
+    if or lt s.Deals 10 or lt s.Farthest 32600 gt s.Farthest 32840 ::
+      return 1408
+    if or ne s.leader 0 or away s leaderID away s buddy ::
+      return 1409
+    return 0
+  fn roughRoad i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town; let market village 1
+    let head add d Guide; let tail add d Porter
+    let bad get s add citizen town 0 12
+    write g bad Fire
+    if inv depart s g town d ::
+      return 1410
+    if or eq s.head citizen town 0 eq s.tail citizen town 0 ::
+      return 1411
+    write g bad Air
+    let guide s.head; let mate s.tail
+    let origin polar 0 3341
+    walking s guide 0 origin Merchant 1
+    walking s mate 48 polar 48 3341 Merchant neg 1
+    put s add d Direction 1
+    if inv :6 moveParty s g d guide mate ::
+      return 1412
+    if or ne get s add guide 1 0 ge get s add mate 1 48 ::
+      return 1413
+    walking s mate 48 polar 48 3341 Merchant neg 1
+    for i 40 48 ::
+      write g polar i 3341 Fire
+    if :6 moveParty s g d guide mate ::
+      return 1414
+    walking s mate 0 origin Merchant 1
+    let spark add origin 1
+    write g spark Fire
+    if ge :6 wayPoint s g guide 1 6 6 ::
+      return 1415
+    for i 1 10 ::
+      write g polar i 3341 Fire
+    for i 0 85 ::
+      journey s g q 0 town d
+    if or ne get s add d RecallTrip 1 or ne get s add d Direction neg 1 ne s.head guide ::
+      return 1416
+    journey s g q 0 town d
+    if or ne s.Returned 1 or ne s.Voyages 0 or ne s.head 0 away s guide ::
+      return 1417
+    if or ne get s add town 2 24 ne get s add town 3 16 ::
+      return 1418
+    for i 1 10 ::
+      write g polar i 3341 Air
+    if inv depart s g town d ::
+      return 1419
+    let captain s.head; let helper s.tail
+    walking s captain 0 origin Merchant 1
+    put s add d Direction 1
+    put s add market 9 0; put s market 5
+    if inv :6 callAt s town d captain helper ::
+      return 1420
+    if or ne s.Visitors 0 ne get s add d Market town ::
+      return 1421
+    put s market 240; put s add market 9 6; put s add d Market market
+    perish s helper
+    journey s g q 0 town d
+    if or ne s.tail 0 or ne s.head captain le get s add captain 1 0 ::
+      return 1422
+    if or waterborne s g 0 tentWhole g 0 ::
+      return 1423
+    walking s captain 0 origin Merchant 1
+    for i neg 11 12 ::
+      write g polar i 3343 Wood
+    write g polar 5 3341 Fire
+    put s Solar 16384; journey s g q 0 town d
+    if or ne get s add d Tent 0 or ne get s add d Bivouac origin ne get s add captain 7 Sit ::
+      return 1424
+    if ne get s add add d Cargo 1 6 ::
+      return 1425
+    put s Solar 0; walking s captain 0 polar 0 3347 Merchant 1
+    let height get s add captain 2
+    journey s g q 0 town d
+    if or eq s.head 0 or ge get s add captain 2 height ne get s add d Bivouac 0 ::
+      return 1426
+    write g get s add captain 12 Lava
+    journey s g q 0 town d
+    if or ne s.head 0 ne s.captain 0 ::
+      return 1427
+    leaveTrip s captain
+    put s add d Cache polar 180 3342; put s add d NextFair 0
+    put s add d Cargo 2; let lost s.Wrecks
+    for i 171 189 ::
+      for j 3340 3348 ::
+        write g polar i j Ice
+    tradeRoad s g q 0
+    if or ne s.Wrecks lost or ne get s add d Cargo 2 eq get s add d Cache 0 ::
+      return 1440
+    for i 171 189 ::
+      for j 3341 3348 ::
+        write g polar i j Air
+    put s add d NextFair 0
+    tradeRoad s g q 0
+    if or ne s.Wrecks add lost 1 or ne get s add d Cargo 0 ne get s add d Cache 0 ::
+      return 1428
+    put s Tick 4352; tradeRoad s g q 0
+    if ne get s add d NextFair 499 ::
+      return 1429
+    tradingPost s g q
+    if inv depart s g town d ::
+      return 1430
+    let first s.head; let second s.tail
+    put s add first 4 415; put s add Choke >>> sub first Fauna 4 95
+    write g polar get s add first 1 add get s add first 2 4 Smoke
+    journey s g q 0 town d
+    if or ne s.first 0 or ne s.head second ne s.tail 0 ::
+      return 1431
+    finishTrip s town d
+    if or away s second ne s.head 0 ::
+      return 1432
+    return 0
+  fn caravanSuite i s:m g:m q:m ::
+    let code tradingDay s g q
+    if ne code 0 ::
+      return code
+    set code caravanCoast s g q
+    if ne code 0 ::
+      return code
+    set code roughRoad s g q
+    if ne code 0 ::
+      return code
+    return circuitTest s g q
+  fn followMerchants i s:m t:m g:m q:m ::
+    tradingPost s g q
+    put s Following 0; put s Paused 0; put s Destination 0; put s Zoom One
+    keyboard s t g q 84 +
+    if or ne s.Following neg 2 ne s.Zoom One ::
+      return 1433
+    let town village 0; let d storehouse town
+    if inv depart s g town d ::
+      return 1434
+    track s
+    if or ne s.Following town lt s.Zoom 458752 ::
+      return 1435
+    let id get s add d Guide
+    let old polar 32764 3341; let now polar 4 3342
+    put s add id 14 old; walking s id 4 now Merchant 1
+    for i 1 9 ::
+      put s Tick add 4096 i; track s
+      let angle >>> s.Angle 7
+      if and gt angle 6 lt angle 32762 ::
+        return 1436
+    if or ne s.Angle 512 ne s.Altitude :2 whole add get s add id 2 9 ::
+      return 1437
+    keyboard s t g q 84 +
+    if ne s.Following 0 ::
+      return 1438
+    keyboard s t g q 84 +
+    finishTrip s town d; track s
+    if ne s.Following 0 ::
+      return 1439
+    return 0
+entry 'caravanSuite'
+name commerceChecks
+)

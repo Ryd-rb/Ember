@@ -557,6 +557,9 @@ decls :
       let den get state ++ 98310 << item 4
       if ne den 0 ::
         set phase get state ++ den 6
+    let trip get state ++ 151040 item
+    if ne trip 0 ::
+      set phase >>> -- trip 1536 4
     let age ++ 1 and -- -- get state 1 phase 1 7
     return mix unpack get state ++ a 14 unpack get state ++ a 12 div float age f8
   fn life f4 index item ::
@@ -570,9 +573,24 @@ decls :
     let coat mix v3 .153 .681 .744 v3 .981 .353 .175 step .5 tint
     let boot v3 .182 .134 .208
     let swing round mul f2 gait; let arm round sin mul tick f6
-    let stride select eq job 0 swing zero
+    let stride select or eq job 0 eq job 29 swing zero
     let a round sub u.x mul .08 stride; let b floor u.y
     let ribbon select eq role 0 v3 .945 .504 .203 select eq role 1 v3 .159 .724 .821 select eq role 2 v3 .507 .698 .254 select eq role 3 v3 .954 .273 .144 select eq role 4 v3 .953 .771 .238 v3 .66 .424 .75
+    if or eq job 29 eq job 32 ::
+      if and le abs add a f2 one and ge b f2 le b f5 ::
+        let strap or eq a f-2 eq b f4
+        return select strap v3 .879 .641 .361 v3 .493 .259 .103
+      if and eq job 32 and ge a f2 le a f4 ::
+        if eq b add f4 arm ::
+          return v3 .958 .788 .374
+    if eq job 30 ::
+      let shaft round add f3 mul sub b f2 mul .43 sin mul tick f4
+      if and eq a shaft and ge b f-2 le b f4 ::
+        return v3 .741 .446 .215
+      if and le abs sub a shaft one and ge b f-2 le b f-1 ::
+        return v3 .498 .275 .119
+    if and eq job 31 and eq a f3 le abs sub b add f4 arm one ::
+      return select eq b add f5 arm v3 .861 .849 .746 v3 .576 .314 .211
     if and eq job 17 and eq b f4 le abs a f2 ::
       return v3 .937 .539 .216
     if and eq job 18 and eq b f5 le abs a f2 ::
@@ -1367,6 +1385,73 @@ decls :
       let tick mul .073 val 2
       return vec4 select lt y f-1 mul lantern add .86 mul .13 sin tick post one
     return vec4 lantern mul .22 exp2 mul -.16 add mul x x mul add y f3 add y f3
+  fn caravanAt f2 d ::
+    let post get state ++ d 122
+    if ne post 0 ::
+      return unpack post
+    let a get state ++ d 100; let b get state ++ d 101
+    let bow position >>> -- a 73728 4
+    if eq b 0 ::
+      return bow
+    let stern position >>> -- b 73728 4
+    if ne get state ++ a 7 30 ::
+      return stern
+    if ne get state ++ b 7 30 ::
+      return bow
+    return mix bow stern .5
+  fn convoy f4 index item ::
+    let d ++ 69632 << item 8
+    let full eq get state ++ d 111 2
+    let camp ne get state ++ d 122 0
+    if or gt fixed 6 f6 or eq get state ++ d 100 0 inv or full camp ::
+      return v4 f-2 f-2 zero one
+    return quad index caravanAt d mul f25 max one mul .5 fixed 6
+  fn roadside f4 sv:f2 item ::
+    let d ++ 69632 << item 8; let pos caravanAt d
+    let scale max one mul .5 fixed 6
+    let p round div relative sv pos scale
+    let x mul p.x float get state ++ d 102; let u abs x; let y p.y
+    let time add mul val 2 .066 float item
+    let lightness smooth -.31 .22 dot div pos max length pos one solar
+    let timber v3 .348 .177 .112; let rope v3 .771 .511 .276
+    let cloth mix v3 .774 .325 .174 v3 .123 .601 .572 float and item 1
+    let shade add .63 mul lightness .41; let alpha sub one smooth 3.5 f6 fixed 6
+    if ne get state ++ d 122 0 ::
+      let top sub f8 mul .86 u
+      if and eq x zero gt y f7 ::
+        if le y f10 ::
+          return vec4 timber alpha
+      if and ge y zero le y top ::
+        if and le u f2 lt y sub f5 mul u f2 ::
+          let glow add .73 mul .16 sin time
+          return vec4 mul v3 .976 .551 .137 glow alpha
+        let stripe or eq y f2 eq y f5
+        let flap select eq round top y rope select stripe v3 .964 .793 .502 cloth
+        return vec4 mul flap mul shade select lt x zero .73 one alpha
+      if and eq u f9 eq y zero ::
+        return vec4 timber alpha
+      return vec4 zero
+    let lift round mul .53 sin mul time .42
+    let hull sub y lift
+    if and le u f12 and ge hull f-2 le hull f2 ::
+      let curve select ge u f11 f2 select ge u f9 one zero
+      if and ge hull sub curve f2 le hull curve ::
+        return vec4 mul select eq hull curve rope timber shade alpha
+    let sail sub y one
+    if and eq x f-1 and ge sail zero le sail f15 ::
+      return vec4 mul timber shade alpha
+    if and ge sail f13 le sail f15 ::
+      let tip add f4 round sin time
+      if and ge x zero le x tip ::
+        return vec4 cloth alpha
+    if and ge sail f5 le sail f12 ::
+      let edge round add mul sub f12 sail 1.16 mul sin mul time .52 .61
+      if and ge x zero le x edge ::
+        let seam or eq sail f6 eq x edge
+        return vec4 mul select seam cloth v3 .954 .857 .649 shade alpha
+    if and eq hull one le abs add x f7 f2 ::
+      return vec4 mul cloth shade alpha
+    return vec4 zero
   fn weatherPos f2 item ::
     let dt div float get state 16 f1000000
     let angle add float get state ++ 131712 item mul dt float get state ++ 131840 item
@@ -1502,6 +1587,6 @@ entries ::
   vertex 'tower'; fragment 'citadel'; vertex 'vapor'; fragment 'storm'
   vertex 'fort'; fragment 'guardPost'; vertex 'arrow'; fragment 'shaft'
   vertex 'kelp'; fragment 'frond'; vertex 'industry'; fragment 'workshop'
-  vertex 'gallery'; fragment 'arcade'
+  vertex 'gallery'; fragment 'arcade'; vertex 'convoy'; fragment 'roadside'
 name optics
 )
