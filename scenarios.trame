@@ -5138,6 +5138,9 @@ decls :
     set code :4 floodBeds s g q
     if ne code 0 ::
       return code
+    set code :4 floatingBough s g q
+    if ne code 0 ::
+      return code
     set code :4 forestFlood s g q
     if ne code 0 ::
       return code

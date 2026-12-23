@@ -229,19 +229,23 @@ decls :
   fn vacated v g:r q:m p old k ::
     if eq old k ::
       ret
-    if and eq k Water permeable read g p ::
-      ret
-    if ne and Seal :2 bits old 0 ::
-      let top neighbor p ++ 4 nadir p
-      if damp read g top ::
+    if eq k Water ::
+      if permeable read g p ::
+        ret
+    let bit :2 bits old
+    if ne and or Seal LooseBase bit 0 ::
+      let top neighbor p ++ 4 nadir p; let v read g top
+      if and ne and Seal bit 0 damp v ::
         wetSite q top
-    if ne and Bound :2 bits old 0 ::
-      loosen q p; ret
-    if ne and LooseBase :2 bits old 0 ::
-      let top neighbor p ++ 4 nadir p
-      let support select eq old Water Buoyant Bound
-      if ne and support :2 bits kind read g top 0 ::
-        loosen q p
+      if ne and LooseBase bit 0 ::
+        let rest :2 bits kind v; let support select eq old Water Buoyant Bound
+        if ne and support rest 0 ::
+          loosen q p; ret
+        if and ne g.WetLive 0 ne and Carriers rest 0 ::
+          if ne understory g top 0 ::
+            loosen q p
+    if ne and Bound bit 0 ::
+      loosen q p
     ret
   fn deposit i v k r ::
     let old kind v

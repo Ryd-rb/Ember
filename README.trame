@@ -59,7 +59,7 @@ notes :
   'Falling water accelerates across open cells and deflects on impact. hydraulics.trame equalizes pressure through connected water, searching 384 cells per inlet, or up to 1536 in narrow passages. Water can jet out of a pressurized opening. The queue checks the highest exposed part of each waiting tile. On broad pools, pressure traces up to 160 columns in each direction along the connected surface. It can draw from a higher part of that shore when a low spot opens. Every step needs a continuous path of water, even on a diagonal slope.'
   'hydrology.trame stores pore water in the high bit of each sand or soil cell. Sand takes in and releases water faster than loam, while clay retains it longer. Wet grains darken, carry water as they move and dry through evaporation or root uptake. Below sea level new sediment starts saturated.'
   'pockets.trame cuts rounded lenses with varying tilt, width, curvature and thickness. It checks the entire rock shell before opening a chamber. Trapped water sits above the deeper magma pockets. A shared distance from the center sets the free surface of each pool.'
-  'rubble.trame checks nearby connected solids after a support is cut. God mode also checks the support of new solids and trees. Submerged ice and timber displace water as they rise. When the water drains, they fall again. Rock resting on loose timber or ice carries it down. A beam fixed to solid ground supports the rock. Falling debris displaces water and gases. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
+  'rubble.trame checks nearby connected solids after a support is cut. God mode also checks the support of new solids and trees. Submerged ice and timber displace water as they rise. When the water drains, they fall again, even if a layer of water still covers the bark. Rock resting on loose timber or ice carries it down. A beam fixed to solid ground supports the rock. Falling debris displaces water and gases. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
   'crust.trame generates ridges, snowy peaks, caves, aquifers and faulted rock. Coal and iron favor shallower beds. Copper, gold and rare diamonds reach successively deeper layers.'
   'Windward slopes, rain shadows, latitude and elevation set the local climate. Warm dry ground has sand over sandstone. Wet lowlands accumulate clay. The woodland floor is dark loam. Cold uplands favor granite and frost.'
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust. The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
@@ -146,8 +146,8 @@ entry main
 sources :33 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers hands interface checks waterChecks commerceChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1737197; :4 6221105 1 720 3605629; :4 6221105 2 720 492819
-  :4 20261222 0 720 2322804; :4 20261222 1 720 3886156; :4 20261222 2 720 868847
-  :4 neg 123456789 0 720 2121853; :4 neg 123456789 1 720 3813372; :4 neg 123456789 2 720 637210
+  :4 6221105 0 720 1737604; :4 6221105 1 720 3602873; :4 6221105 2 720 492819
+  :4 20261222 0 720 2322974; :4 20261222 1 720 3886959; :4 20261222 2 720 868847
+  :4 neg 123456789 0 720 2122416; :4 neg 123456789 1 720 3813428; :4 neg 123456789 2 720 637210
   :4 6221105 3 720 730560; :4 6221105 4 960 2047
 )
