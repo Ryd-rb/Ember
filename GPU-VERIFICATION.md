@@ -151,3 +151,114 @@ fits. Increasing the cap tenfold at this load raised median CPU time by
 9.56× for sand and 10.86× for the mixture. Both exceed the 8.33 ms frame
 budget before rendering. These observations describe the specified machine
 and starting state. Temperature, power and other activity affect timing.
+
+## Device material trial
+
+[device.trame](device.trame) links a Vulkan-only test application. Use the
+Trame revision pinned in [README.trame](README.trame). Its world has all
+8192 × 8192 cells, the original one-byte encoding, the original tile layout
+and an independent 1080p terrain pass. The application stores selection,
+motion and rendering inputs on the device. It reads back 64 signed words
+plus a runtime fault word on slot retirement. No terrain buffer returns to
+the CPU. Cases 33 and 34 reproduce the reference loads. Case 35 is idle,
+36 scatters 768 particles, 37 keeps every scheduler bit eligible, 38 checks
+boundary transactions and 39 fills the inner 1022 × 1022 tiles.
+
+```powershell
+node Trame/tools/tramec-device.mjs Ember Trial.exe device
+node Ember/bench/material.mjs validate Trial.exe
+foreach ($shape in 'flat128','flat256','dense16','dense32','halfword','full') {
+  node Ember/bench/variant.mjs $shape $shape
+  node Trame/tools/tramec-device.mjs $shape "$shape.exe" device
+}
+$others = 'flat128.exe','flat256.exe','dense16.exe','dense32.exe','halfword.exe'
+node Ember/bench/material.mjs compare Trial.exe @others
+node Ember/bench/material.mjs time Trial.exe @others
+node Ember/bench/material.mjs profile Trial.exe
+node Ember/bench/material.mjs full full.exe
+```
+
+All destinations must be new. Run each timing pass without concurrent
+compilers or validation. The diagnostic source generator alters only the
+trial layout, work assignment or capacity. The GPU rules stay in Trame.
+
+### Selection and ownership
+
+The summary skips empty pages. [The scan](sieve.trame) rotates by the
+exact cursor bit, counts each word, scans within 256-lane groups and
+combines 128 group totals. Stable scatter selects a prefix, moves the rest
+to the other bank and advances past the last selected ID. Each tile has
+one rank. The report counts 64 positions per serviced rank once. The
+scheduler-only test accounts separately for scheduled ranks and reports
+zero physical service. With a continuously full mask both 81920 and 81919
+ranks per tick complete the first cycle on tick 13. The checks verify
+every selected rank and the next cursor across wrap. A cap of one carries
+the backlog. A request over capacity reports required and available ranks
+before seeding or stepping.
+
+[Movement](drift.trame) uses the seeded radial compass, sealed corners,
+sand displacement, accelerating water, deflection and spill paths.
+[Transactions](transactions.trame) read the field before writes. The
+source address XOR a tick salt plus one is injective, positive and fits
+in a signed word. Atomic maximum on endpoints and path cells chooses the
+highest priority. A move needs all its claims, so accepted endpoint sets
+are pairwise disjoint. The resolved byte XOR is identical for both ends
+of a swap. Disjoint bytes commute even in the same word. A comparison
+implementation first collects byte changes, then the owner of the lowest
+changed lane merges the word. Both release touched claims and run a single
+retry against the committed field. A tick stamp excludes both endpoints.
+Rejected attempts never add a transfer. Scheduled motion can wake sleeping
+neighbors. This version has no cross-tick CPU queue or host rebuild.
+
+The two masks and summaries live in the 18.76 MiB queue. Ranks and masks
+take about 257 KiB. IDs use 4 MiB. The plan and payload use 20 MiB each.
+A 256 MiB claim field lives across offer, resolution and release. Separate
+256 MiB stamp and momentum fields avoid collisions. The 64 MiB change
+array is scratch for the word-owner variant. These are allocation bounds,
+not a measured peak or a final player layout.
+
+### Development probes on the 890M
+
+The first 48 ticks serviced 3932160 tiles per load. Sand completed 30715730
+transfers and the mixture 30185499 including 179316 swaps. The original
+48-step transfer totals were exceeded by tick 49 for sand and 50 for the
+mixture. The following table reports median GPU frame execution in ms.
+It includes the trial renderer. The sand and mixed columns use 50 ticks
+at 81920, sparse uses 192 ticks of case 36 and world uses 120 ticks of
+case 39 at the same cap. Dense groups test selection before executing.
+All six variants matched the retired gameplay records for the comparison
+streams, including inventories, two terrain reductions, transfers and
+scheduler continuation. The reductions are diagnostic summaries and
+cannot prove equality of every field.
+
+| Work assignment | Sand | Mixed | Sparse | World |
+|---|---:|---:|---:|---:|
+| Compact 64 | 6.689 | 7.482 | 0.464 | 5.955 |
+| Compact 128 | 7.428 | 7.548 | 0.607 | 6.102 |
+| Compact 256 | 6.480 | 7.619 | 0.658 | 6.106 |
+| Dense 16 × 16 | 15.598 | 16.578 | 9.071 | 14.855 |
+| Dense 32 × 32 | 11.666 | 13.066 | 5.391 | 11.423 |
+| Compact 64, two bytes per cell | 6.926 | 8.045 | 0.570 | 6.407 |
+
+Keep compact 64 and byte packing as the initial configuration. A 32-bit
+terrain binding exceeded the graphics compiler's 33554432-word limit,
+so the expanded test used 16 bits. In a separate 128-tick profile, the
+mixed atomic XOR path took 7.368 ms median and 7.835 ms p95. The word
+owner took 8.014 and 8.617 ms. Both recorded 77230646 transfers. The
+compute-only run took 7.341 ms median. Per-dispatch timing adds its own
+barriers. Graphics timing was 0.293 ms median on the XOR run.
+
+At the original 8192 budget the mixed and sand GPU medians were 1.104 and
+1.015 ms. At 81920 the compact 64 runs completed 31986521 sand transfers
+in 421.805 ms and 31403602 mixed transfers in 430.038 ms through queue
+drain. Their observed rates were 621.48 and 609.58 million positions/s.
+These include presentation and initialization commands, excluding pipeline
+creation and teardown. At full capacity case 39 processed 49451188 eligible
+tiles with 386869893 transfers across 48 ticks in 4.78035 s. This is
+662.06 million positions/s and 80.93 million transfers/s at roughly
+10 ticks/s. No inactive padding, empty-mask test, retry or halo access
+contributes to the service count.
+
+These are short initial comparisons of specific physical loads. They do
+not establish full-player equivalence, sustained 120 Hz, the billion-position
+goal or full-game frame pacing. The original reference remains available.

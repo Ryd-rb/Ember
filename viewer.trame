@@ -1,0 +1,20 @@
+!g2 (
+name viewer
+bindings ::
+  words cells 19922960; words status 64
+decls :
+  fn triangle f4 i instance ::
+    let p v2 float and << i 1 2 float and i 2
+    return vec4 sub mul p f2 one zero one
+  fn terrain f4 sv:f2 instance ::
+    let uv div sv v2 float get status 27 float get status 28
+    let x int add f2048 mul uv.x f4096; let y int add f256 mul uv.y f2304
+    let t or >>> x 3 << >>> y 3 10
+    let a or << t 4 or << and y 7 1 and >>> x 2 1
+    let k and >>> get cells a << and x 3 3 15
+    let cold mix v3 .02 .045 .1 v3 .11 .22 .28 uv.y
+    let material select eq k 1 v3 .92 .68 .36 select eq k 2 v3 .21 .6 .9 v3 .45 .42 .41
+    return vec4 select eq k 0 cold material one
+entries ::
+  vertex 'triangle'; fragment 'terrain'
+)

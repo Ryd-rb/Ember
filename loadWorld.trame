@@ -1,0 +1,57 @@
+!c2 uses activate:3
+(
+name loadWorld
+const ()
+decls :
+  fn configure v ::
+    let mode input.15; let small lt mode 1000000
+    let num select small mode div mode 1000000
+    let budget select small Cap rem mode 1000000
+    put ctl DVersion 1; put ctl DSeed input.3
+    let invalid or gt budget Cap lt budget 1
+    put ctl DBudget select invalid 0 budget
+    if invalid ::
+      put status 1 1; put status 33 budget; put status 34 Cap
+    let modeID rem num 100
+    put ctl DCase modeID; put ctl DVariant div num 100
+    launch births select invalid 0 select eq modeID 39 4096 select ge modeID 37 0 384 1 1
+    put ctl DLanes 64; put ctl DChecks and div num 100 2
+    put status 2 1; ret
+  fn seedLoad v ::
+    let i gid 0
+    let mode ctl.DCase
+    let tx ++ 320 rem i 384; let ty ++ 32 div i 384
+    if eq mode 39 ::
+      set tx and i 1023; set ty >>> i 10
+      if or eq min tx ty 0 eq max tx ty 1023 ::
+        ret
+    let id ++ tx << ty 10
+    if eq mode 35 ::
+      ret
+    if and eq mode 36 ne and i 1023 0 ::
+      ret
+    let a << id 4; let parity << and xor tx ty 1 3
+    let top << 65537 parity
+    let low << select or eq mode 34 eq mode 39 131074 65537 xor parity 8
+    put cells ++ a 2 top; put cells ++ a 3 top
+    put cells ++ a 10 low; put cells ++ a 11 low
+    if and eq and ty 31 31 lt and tx 7 3 ::
+      put cells ++ a 14 50529027; put cells ++ a 15 50529027
+    activate queue 0 id; ret
+  fn packet v ::
+    for j 0 input.12 ::
+      if eq get input ++ 16 ** j 6 9 ::
+        put status 0 1
+    let tick ctl.DStep
+    put ctl DBank << and tick 1 15
+    put ctl DSalt and :2 mix xor tick ctl.DSeed 67108863
+    put ctl DRound 0
+    put ctl DRun select eq ctl.DBudget 0 0 1
+    put status 7 0; put status 8 0; put status 9 0; put status 10 0
+    put status 11 0; put status 12 0
+    put status 20 0; put status 21 0; put status 22 0; put status 23 0
+    put status 24 0; put status 25 0; put status 26 0
+    put status 27 input.0; put status 28 input.1
+    launch census select and ne ctl.DChecks 0 ne ctl.DBudget 0 65536 0 1 1
+    ret
+)

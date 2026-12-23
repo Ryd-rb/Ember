@@ -1,0 +1,78 @@
+!c2 uses rawWrite:3 block:1 activate:3 read:2 priority:2
+(
+name boundaries
+const ()
+decls :
+  fn particle v g:m q:m p k ::
+    rawWrite g p k; activate q 0 block p; ret
+  fn fixtures v ::
+    let i gid 0
+    if eq ctl.DBudget 0 ::
+      ret
+    if eq ctl.DCase 37 ::
+      put queue i inv 0
+      if lt i 1024 ::
+        put queue ++ Awake i 1
+      ret
+    if or ne ctl.DCase 38 ne i 0 ::
+      ret
+    let a ++ C << 1023 13
+    particle cells queue a Sand; particle cells queue ++ a S Water
+    rawWrite cells ++ a 8191 Rock; rawWrite cells ++ a 8193 Rock
+    for j 16383 16386 ::
+      rawWrite cells ++ a j Rock
+    let b ++ C << 1279 13
+    particle cells queue b Sand; particle cells queue ++ b 1 Sand
+    let c ++ C << 1535 13
+    particle cells queue -- c 1 Sand; particle cells queue ++ c 1 Sand
+    for j 0 2 ::
+      rawWrite cells ++ c ++ 8190 j Rock; rawWrite cells ++ c ++ 8193 j Rock
+    let d ++ C << 1791 13
+    particle cells queue d Water; put momentum d 26
+    rawWrite cells ++ d 24576 Rock
+    particle cells queue ++ C 16384 Sand; particle cells queue ++ C << 8189 13 Sand
+    particle cells queue ++ 33554432 2 Sand; particle cells queue ++ 33554432 8189 Sand
+    ret
+  fn witness v ::
+    let i gid 0
+    if ge i ctl.DCount ::
+      ret
+    let id work.i; let cursor ctl.DCursor
+    let order and -- id cursor 1048575
+    if ne i 0 ::
+      let prev get work -- i 1
+      if le order and -- prev cursor 1048575 ::
+        atomOr status 1 32
+    if eq ctl.DCase 37 ::
+      if ne order i ::
+        atomOr status 1 64
+      activate queue xor ctl.DBank BankSize id
+    ret
+  fn boundaryCheck v ::
+    if or eq ctl.DBudget 0 or ne ctl.DCase 38 ne ctl.DStep 0 ::
+      ret
+    let a ++ C << 1023 13
+    if or ne read cells a Water ne read cells ++ a S Sand ::
+      put status 1 10
+    let b ++ C << 1279 13
+    if or ne read cells ++ b S Sand ne read cells ++ b 8193 Sand ::
+      put status 1 11
+    let c ++ C << 1535 13
+    let left -- c 1; let right ++ c 1
+    let win gt priority left ctl.DSalt priority right ctl.DSalt
+    if or ne read cells select win left right Air ne read cells select win right left Sand ::
+      put status 1 12
+    if ne read cells ++ c S Sand ::
+      put status 1 13
+    let d ++ C << 1791 13
+    if or ne read cells ++ d 16384 Water ne read cells ++ d 24576 Rock ::
+      put status 1 14
+    if ne get momentum ++ d 16384 34 ::
+      put status 1 15
+    if or ne read cells ++ C 24576 Sand ne read cells ++ C << 8188 13 Sand ::
+      put status 1 16
+    if or ne read cells ++ 33554432 3 Sand ne read cells ++ 33554432 8188 Sand ::
+      put status 1 17
+    put status 30 1
+    ret
+)

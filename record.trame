@@ -1,0 +1,66 @@
+!c2 uses mix:1
+(
+name record
+const ()
+decls :
+  fn audit v ::
+    let i gid 0; let word cells.i
+    if eq word 0 ::
+      ret
+    let bucket and i 4095
+    for bit 0 4 ::
+      let v and >>> word << bit 3 255
+      if ne v 0 ::
+        atomAdd counts ++ bucket << ++ 4 min 4 v 12 1
+    let h mix xor word ** i 1393835911
+    atomXor counts ++ 36864 bucket h; atomAdd counts ++ 40960 bucket h
+    ret
+  fn totals v ::
+    let j gid 0; let f >>> j 8; let start ++ << f 12 and j 255
+    let sum 0
+    for a 0 16 ::
+      let at ++ start << a 8; let v counts.at
+      put counts at 0
+      set sum select eq f 9 xor sum v ++ sum v
+    if ne sum 0 ::
+      let dest select lt f 5 ++ f 7 ++ f 15
+      otherwise eq f 9 ::
+        atomXor status dest sum
+      ::
+        atomAdd status dest sum
+    ret
+  fn finish v ::
+    if eq ctl.DBudget 0 ::
+      ret
+    let moves ++ status.9 status.10; put status 12 moves
+    let sum ++ status.13 moves
+    if and lt status.13 0 ge sum 0 ::
+      put status 32 ++ status.32 1
+    put status 13 sum
+    put status 14 ++ status.14 status.7; put status 15 ++ status.15 status.8
+    put status 16 ++ status.16 status.10; put status 17 ++ status.17 status.11
+    if or gt status.8 -- status.7 status.9 gt moves status.7 ::
+      put status 1 2
+    put ctl DCursor ctl.DTarget; put ctl DStep ++ ctl.DStep 1
+    put status 18 ctl.DStep; put status 19 ctl.DCursor
+    if ne ctl.DChecks 0 ::
+      let mode ctl.DCase
+      if eq mode 37 ::
+        ret
+      let particles select eq mode 35 0 select eq mode 36 768 786432
+      let water select eq mode 34 393216 0
+      let rock select or eq mode 35 eq mode 36 0 9216
+      if eq mode 38 ::
+        set particles 11; set water 2; set rock 10
+      if eq mode 39 ::
+        set particles 8355872; set water 4177936; set rock 94984
+      if ne status.20 -- particles water ::
+        put status 1 3
+      if ne status.21 water ::
+        put status 1 4
+      if ne status.22 rock ::
+        put status 1 5
+      if ne status.23 0 ::
+        put status 1 6
+    ret
+)

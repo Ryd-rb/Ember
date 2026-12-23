@@ -1,0 +1,77 @@
+!c2 uses origin:2 read:2 kind:1 movement:7 priority:2 claim:5 owns:4
+  address:1 deltaWord:3 merge:3 applyByte:3 activate:3 block:1 disturb:3
+(
+name transactions
+const ()
+decls :
+  fn offer v ::
+    let i gid 0
+    if ge i << ctl.DCount 6 ::
+      ret
+    if and ne ctl.DRound 0 eq plans.i 0 ::
+      ret
+    put plans i 0
+    let p origin work i; let k kind read cells p
+    if or lt k Sand gt k Water ::
+      ret
+    let tick ctl.DStep; let previous stamps.p
+    if eq previous ++ tick 1 ::
+      ret
+    let flow 0
+    if and eq k Water eq previous tick ::
+      set flow momentum.p
+    let plan movement cells stamps p k tick ctl.DSeed flow
+    if eq plan 0 ::
+      ret
+    put plans i plan
+    if ne and ctl.DVariant 4 0 ::
+      atomAnd change address p 0; atomAnd change address and plan PosMask 0
+    claim claims p plan priority p ctl.DSalt -
+    ret
+  fn resolve v ::
+    let i gid 0
+    if ge i << ctl.DCount 6 ::
+      ret
+    let plan plans.i
+    if eq plan 0 ::
+      ret
+    let p origin work i; let d and plan PosMask; let shard and i 4095
+    let round ctl.DRound
+    atomAdd counts ++ shard << round 12 1
+    if inv owns claims p plan priority p ctl.DSalt ::
+      put payload i 0
+      if ne round 0 ::
+        activate queue xor ctl.DBank BankSize block p
+      ret
+    let other read cells d; let delta xor read cells p other
+    put payload i delta
+    if ne and ctl.DVariant 4 0 ::
+      deltaWord change p delta; deltaWord change d delta
+    atomAdd counts ++ 8192 ++ shard << round 12 1
+    if ne other Air ::
+      atomAdd counts ++ 16384 shard 1
+    ret
+  fn commit v ::
+    let i gid 0
+    if ge i << ctl.DCount 6 ::
+      ret
+    let plan plans.i
+    if eq plan 0 ::
+      ret
+    let p origin work i; let d and plan PosMask
+    claim claims p plan 0 +
+    let delta payload.i
+    if eq delta 0 ::
+      ret
+    otherwise ne and ctl.DVariant 4 0 ::
+      merge cells change p; merge cells change d
+    ::
+      applyByte cells p delta; applyByte cells d delta
+    let step ++ ctl.DStep 1; let bank xor ctl.DBank BankSize
+    put stamps p step; put stamps d step
+    put momentum p 0; put momentum d select ge >>> plan 29 7 0 >>> plan 26
+    disturb queue bank p; disturb queue bank d
+    put plans i 0; ret
+  fn again v ::
+    put ctl DRound 1; ret
+)

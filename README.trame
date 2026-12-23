@@ -27,10 +27,12 @@ requires :
 
 build :
   'In PowerShell, start in the parent folder of this checkout. Rename a GitHub source ZIP folder to Ember if necessary.'
-  'Use the compiler revision below for Trame source revision 2 headers !k2, !g2, !a2 and !b2.'
+  'Use the compiler revision below for the CPU reference and the !c2 and !d2 device trials.'
+  'For the independent GPU material trial, use node Trame/tools/tramec-device.mjs Ember Trial.exe device.'
+  'The trial runs a test load. See GPU-VERIFICATION.md for scope, measurement and reference checks.'
   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
-  'git -C Trame -c core.autocrlf=false checkout --detach 45f93d298d19da2d791d1561b368db4a3932c423'
+  'git -C Trame -c core.autocrlf=false checkout --detach ddbbe562ae8b9e7a6502e00d563dc8d462ebae39'
   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
   './Ember.exe --check | Out-String'

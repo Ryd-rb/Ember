@@ -1,0 +1,58 @@
+!d2 (
+name trials
+title 'Ember • Material trials'
+graphics viewer
+kernels :9 planet orbit matter sieve loadWorld drift transactions record boundaries
+memory ::
+  events input; words cells 19922960; words queue 4918320
+  words ctl 128; words status 64; words masks 32768; words ranks 32896
+  words work 1048576; words plans 5242880; words payload 5242880
+  words stamps 67108864; words momentum 67108864; words claims 67108864
+  words change 16777216; words counts 45056
+labels :0
+images :0
+report status
+entries ::
+  configure 1 1 1 0 1 :1 input :2 ctl status
+  fixtures 256 1 1 0 5 :1 ctl :3 cells momentum queue
+  witness 256 1 1 0 1 :2 ctl work :2 queue status
+  boundaryCheck 1 1 1 0 1 :3 ctl cells momentum :1 status
+  seedLoad 256 1 1 0 1 :1 ctl :2 cells queue
+  packet 1 1 1 0 1024 :1 input :2 ctl status
+  tally 256 1 1 256 1 :2 ctl queue :2 masks ranks
+  choose 1 1 1 0 128 :0 :3 ctl ranks status
+  scatter 256 1 1 0 32 :2 masks ranks :3 ctl queue work
+  offer 64 1 1 0 128 :5 ctl work cells stamps momentum :3 plans claims change
+  resolve 64 1 1 0 32 :5 ctl work cells plans claims :4 payload counts queue change
+  commit 64 1 1 0 32 :4 ctl work payload change :6 plans cells stamps momentum claims queue
+  again 1 1 1 0 1 :0 :1 ctl
+  audit 256 1 1 0 4 :1 cells :1 counts
+  totals 256 1 1 0 16 :0 :2 counts status
+  finish 1 1 1 0 1 :0 :2 ctl status
+indirect ::
+  births 4096 1 1; checkOrder 320 1 1
+  jobs 81920 1 1; census 65536 1 1
+startup ::
+  run configure 1 1 1
+  via seedLoad births
+  run fixtures 128 1 1
+frame ::
+  run packet 1 1 1
+  run tally 128 1 1
+  run choose 1 1 1
+  run scatter 128 1 1
+  via witness checkOrder
+  repeat 2 ::
+    via offer jobs
+    via resolve jobs
+    via commit jobs
+    run again 1 1 1
+  run boundaryCheck 1 1 1
+  via audit census
+  run totals 11 1 1
+  run finish 1 1 1
+loop ::
+  poll input
+  draw triangle terrain display 3 1 opaque always
+  present
+)

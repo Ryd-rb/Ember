@@ -1,0 +1,128 @@
+!c2 uses tile:2
+(
+name sieve
+const (
+Cap 81920
+DCursor 0
+DBudget 1
+DBank 2
+DDemand 3
+DCount 4
+DSeed 5
+DStep 6
+DSalt 7
+DRun 8
+DChecks 9
+DCase 10
+DVariant 11
+DLanes 12
+DRound 13
+DTarget 14
+DVersion 15
+)
+decls :
+  fn activate v q:m bank id ::
+    let wordAt ++ bank >>> id 5
+    atomOr q wordAt << 1 and id 31
+    atomOr q ++ Awake >>> wordAt 5 1; ret
+  fn disturb v q:m bank p ::
+    let x and p 8191; let y >>> p 13
+    let a tile -- x 1 -- y 1; let b tile ++ x 1 ++ y 1
+    activate q bank a
+    if ne a b ::
+      activate q bank b
+      if gt -- b a 1024 ::
+        activate q bank ++ a 1; activate q bank -- b 1
+    ret
+  fn awakeWord i q:r at ::
+    if eq get q ++ Awake >>> at 5 0 ::
+      return 0
+    return q.at
+  fn rotated i q:r bank cursor i ::
+    let w and ++ >>> cursor 5 i 32767; let n and cursor 31
+    let a awakeWord q ++ bank w
+    if eq n 0 ::
+      return a
+    let b awakeWord q ++ bank and ++ w 1 32767
+    return or >>> a n << b -- 32 n
+  fn tally v ::
+    let i gid 0; let laneID local 0
+    let bitsHere rotated queue ctl.DBank ctl.DCursor i
+    put masks i bitsHere
+    let size popcount bitsHere; let sum size
+    put shared laneID sum; barrier
+    if ge laneID 1 ::
+      set sum ++ sum get shared -- laneID 1
+    barrier; put shared laneID sum; barrier
+    if ge laneID 2 ::
+      set sum ++ sum get shared -- laneID 2
+    barrier; put shared laneID sum; barrier
+    if ge laneID 4 ::
+      set sum ++ sum get shared -- laneID 4
+    barrier; put shared laneID sum; barrier
+    if ge laneID 8 ::
+      set sum ++ sum get shared -- laneID 8
+    barrier; put shared laneID sum; barrier
+    if ge laneID 16 ::
+      set sum ++ sum get shared -- laneID 16
+    barrier; put shared laneID sum; barrier
+    if ge laneID 32 ::
+      set sum ++ sum get shared -- laneID 32
+    barrier; put shared laneID sum; barrier
+    if ge laneID 64 ::
+      set sum ++ sum get shared -- laneID 64
+    barrier; put shared laneID sum; barrier
+    if ge laneID 128 ::
+      set sum ++ sum get shared -- laneID 128
+    barrier; put shared laneID sum; barrier
+    put ranks i -- sum size
+    if eq laneID 255 ::
+      put ranks ++ 32768 group 0 sum
+    ret
+  fn choose v ::
+    let demand 0
+    for i 0 128 ::
+      let at ++ 32768 i; let n ranks.at
+      put ranks at demand; set demand ++ demand n
+    let n min demand ctl.DBudget; put ctl DDemand demand; put ctl DCount n
+    put ctl DTarget ctl.DCursor
+    let dispatches select ne and ctl.DVariant 1 0 ctl.DBudget n
+    let lanes ctl.DLanes
+    let count div ++ << dispatches 6 -- lanes 1 lanes
+    let fair eq ctl.DCase 37
+    launch jobs select fair 0 count 1 1
+    launch checkOrder select or fair ne ctl.DChecks 0 >>> ++ n 255 8 0 1 1
+    put status 3 demand; put status 4 n; put status 5 -- demand n
+    otherwise fair ::
+      put status 29 ++ status.29 n
+      if and ne ctl.DBudget 0 ne demand Tiles ::
+        put status 1 7
+    ::
+      let sum ++ status.6 n
+      if and lt status.6 0 ge sum 0 ::
+        put status 31 ++ status.31 1
+      put status 6 sum
+    ret
+  fn scatter v ::
+    let i gid 0; let bitsHere masks.i
+    let bank ctl.DBank; let next xor bank BankSize
+    put queue ++ bank i 0
+    if lt i 1024 ::
+      put queue ++ Awake ++ >>> bank 5 i 0
+    if eq bitsHere 0 ::
+      ret
+    let rank ++ ranks.i get ranks ++ 32768 group 0
+    let cap ctl.DCount
+    let base ++ ctl.DCursor << i 5
+    while ne bitsHere 0 ::
+      let bit firstbit bitsHere
+      let id and ++ base bit 1048575
+      otherwise lt rank cap ::
+        put work rank id
+        if eq ++ rank 1 cap ::
+          put ctl DTarget and ++ id 1 1048575
+      ::
+        activate queue next id
+      set rank ++ rank 1; set bitsHere and bitsHere -- bitsHere 1
+    ret
+)
