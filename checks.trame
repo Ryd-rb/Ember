@@ -217,7 +217,7 @@ decls :
       let action select eq channel 45 s.Rescued select eq channel 46 s.GameKills s.Rejoined
       return select lt channel 45 claims action
     let d :2 storehouse :2 village -- channel 48
-    let progress get s ++ d Way
+    let progress select eq get s ++ d Guide 0 0 get s ++ d Way
     return select eq get s ++ d RecallTrip 0 progress neg progress
   fn workload i s:m v:m g:m q:m input:r ::
     let i input.14; let mode input.15

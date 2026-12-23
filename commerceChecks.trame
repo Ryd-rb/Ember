@@ -328,6 +328,64 @@ decls :
     if :4 passable g p 1 ::
       return 1570
     return 0
+  fn ridgeChecks i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town
+    if inv depart s g town d ::
+      return 1600
+    let lead get s add d Guide; let bag add d Cargo
+    let start polar 0 3354; let air polar 4 3354
+    write g add start S Wood
+    walking s lead 0 start Merchant 1
+    if inv :5 safeDescent s g air 3354 ::
+      return 1601
+    let danger add air mul S 9
+    write g danger Lava
+    if :5 descendTree s g lead 1 ::
+      return 1602
+    write g danger Air
+    if :5 safeDescent s g polar 4 3402 3402 ::
+      return 1603
+    put s add d Blocked 9
+    if ne :7 travelStep s g d lead 1 6 1 ::
+      return 1604
+    if or ne get s add lead 12 add air S :4 airborne s g lead ::
+      return 1605
+    for j 0 8 ::
+      let moved :6 traveler s g town d add d Guide
+    if or ne get s add lead 2 3341 :4 airborne s g lead ::
+      return 1606
+    let p polar 0 3341
+    walking s lead 0 p Merchant 1
+    if :5 descendTree s g lead 1 ::
+      return 1607
+    let herbAt add p 2; write g herbAt Grass; put s bag 3
+    if inv :7 gatherSupper s g q 0 d lead ::
+      return 1608
+    if or ne s.bag 4 ne material g herbAt Air ::
+      return 1609
+    if :7 gatherSupper s g q 0 d lead ::
+      return 1610
+    let river polar 6 3341
+    write g river Water; write g add river S Water
+    put s add d Blocked 0
+    let fire add p 5
+    write g fire Fire
+    if ne :7 travelStep s g d lead 1 6 0 ::
+      return 1613
+    if ne get s add d Launching 1 ::
+      return 1614
+    write g fire Air; put s add d Launching 0
+    let moved :7 travelStep s g d lead 1 6
+    if or le moved 6 or ne get s add d Raft 0 ne get s add d Launching 0 ::
+      return 1611
+    if :3 navigable g 0 ::
+      return 1615
+    let bead polar 32 3348
+    write g bead Water
+    if or :3 navigable g bead ne landingSite g 32 3348 0 ::
+      return 1612
+    return 0
   fn circuitTest i s:m g:m q:m ::
     tradingPost s g q
     for a 0 OrbitSize ::
@@ -483,6 +541,9 @@ decls :
     if ne code 0 ::
       return code
     set code pathChecks s g q
+    if ne code 0 ::
+      return code
+    set code ridgeChecks s g q
     if ne code 0 ::
       return code
     return circuitTest s g q

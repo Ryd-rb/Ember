@@ -135,7 +135,11 @@ decls :
     put s ++ d NextFair 512
     ret
   fn navigable b g:r p ::
-    return and eq material g p Water inv :3 ford g p
+    if eq p 0 ::
+      return -
+    let d nadir p
+    let deep or eq material g neighbor p d Water eq material g neighbor p ++ d 4 Water
+    return and eq material g p Water deep
   fn landingSite i g:r a h ::
     let origin polar a h
     let p foothold g origin 7 8
@@ -158,7 +162,7 @@ decls :
       if or hard sky or eq sky Water ne and :2 bits sky Hot 0 ::
         return 0
     let bad or hard material g p ne and :2 bits material g p Hot 0
-    let supported or stands g p nadir p eq material g p Water
+    let supported or stands g p nadir p navigable g p
     return select or bad inv supported 0 p
   fn clearStep b g:r p target ::
     let span distanceTo p target
@@ -245,19 +249,60 @@ decls :
     put s ++ id 9 contact; put s count -- s.count 1
     walking s id bearing next next select wet Boatman job dir
     return 1
+  fn hike i s:m g:r d id dir ::
+    let step usePath s g d id dir
+    if and gt step 0 gt get s ++ id 8 0 ::
+      let next usePath s g d id dir
+      set step ++ step next
+    return step
+  fn safeDescent b s:r g:r p h ::
+    for j 0 49 ::
+      let k material g p
+      if or hard k ne and :2 bits k :4 bits Fire Lava Water 0 ::
+        return -
+      let down nadir p
+      if stands g p down ::
+        let level radial p
+        let ground :3 elevation s bearing p
+        return and ge level -- ground 13 and ge level -- Sea 3 lt level -- h 4
+      set p neighbor p down
+    return -
+  fn descendTree b s:m g:r id dir ::
+    let h get s ++ id 2; let a get s ++ id 1
+    let b and ++ a ** dir 4 32767
+    if le h ++ max Sea :3 elevation s b 8 ::
+      return -
+    let pos get s ++ id 12; let out polar b h
+    if or inv clearStep g pos out inv safeDescent s g out h ::
+      return -
+    put s ++ id 8 0
+    walking s id b out Merchant dir
+    let start :4 fall s g id
+    return +
   fn travelStep i s:m g:r d id dir reach ::
+    if gt get s ++ d Blocked 8 ::
+      if descendTree s g id dir ::
+        return 1
     let turns ++ id 8
     if and gt s.turns 0 eq get s ++ id 3 dir ::
-      return usePath s g d id dir
+      return hike s g d id dir
     put s turns 0
     let step wayPoint s g id dir reach
     if or eq step 0 and le step 2 gt get s ++ d Blocked 2 ::
       if gt :5 planPath s g id dir 0 ::
-        return usePath s g d id dir
+        return hike s g d id dir
       return scramble s g d id dir
     let b and ++ get s ++ id 1 ** dir step 32767
     let p landingSite g b get s ++ id 2
     let water navigable g p
+    if and water ne get s ++ d Raft 2 ::
+      let from get s ++ id 12
+      for j ++ step 1 10 ::
+        let x and ++ get s ++ id 1 ** dir j 32767
+        let shore landingSite g x get s ++ id 2
+        if and ne shore 0 and le distanceTo from shore 6 inv navigable g shore ::
+          if clearStep g from shore ::
+            walking s id x shore Merchant dir; return j
     if water ::
       if inv boatyard s d id ::
         return 0
@@ -351,9 +396,22 @@ decls :
         put s wood ++ s.wood 1
       put s post 0
     put s ++ d Bivouac 0; ret
+  fn gatherSupper b s:m g:m q:m bank d lead ::
+    let box ++ d Cargo
+    if ge s.box 6 ::
+      return -
+    let pos get s ++ lead 12; let a get s ++ lead 1; let h get s ++ lead 2
+    for j 0 17 ::
+      let side select eq and j 1 0 1 neg 1
+      let x ++ a ** side >>> ++ j 1 1
+      let plant landingSite g x h
+      if and ne plant 0 and le distanceTo pos plant 6 eq material g plant Grass ::
+        place g q bank plant Air
+        put s box ++ s.box 1; return +
+    return -
   fn campTime b s:m g:m q:m bank d lead tail ::
     let stop ++ d Bivouac; let post get s ++ d Tent
-    let night lt daylight s get s ++ lead 1 neg 6700
+    let night lt daylight s get s ++ lead 1 neg 24100
     let anchor get s ++ lead 12
     let quiet and night and ne get s ++ d Raft 2 stands g anchor nadir anchor
     if ne s.stop 0 ::
@@ -364,6 +422,7 @@ decls :
       return -
     if eq s.stop 0 ::
       pitchCamp s g q bank d lead
+      let gathered gatherSupper s g q bank d lead
     put s ++ lead 7 Sit
     if ne tail 0 ::
       put s ++ tail 7 Rest
@@ -445,7 +504,7 @@ decls :
             return -
           if gt gap 16 ::
             return +
-    let step travelStep s g d captain heading select eq s.raft 2 8 5
+    let step travelStep s g d captain heading select eq s.raft 2 9 6
     if eq step 0 ::
       return -
     put s ++ d Footprint here; put s ++ d PrintAngle a

@@ -17,7 +17,8 @@ decls :
     let down nadir p
     if eq k Water ::
       let top material g neighbor p ++ down 4
-      let sealed or hard top or eq top Water ne and :2 bits top Hot 0
+      let exposed and inv stands g p down ne material g neighbor p down Water
+      let sealed or exposed or hard top or eq top Water ne and :2 bits top Hot 0
       return select sealed neg 1 8
     for j 0 8 ::
       let side and ++ down j 7
@@ -63,7 +64,10 @@ decls :
       let steps get s ++ Ranges first
       let progress ** dir arc bearing site a
       let rise -- abs -- target h abs -- target radial site
-      let gain -- ++ ** progress 12 ** rise 7 steps
+      let steep gt abs -- target h 10
+      let forward ** progress select steep 5 12
+      let climb ** rise select steep 16 7
+      let gain -- ++ forward climb steps
       if gt gain high ::
         set best first; set high gain
       if and lt steps 31 lt progress 21 ::
