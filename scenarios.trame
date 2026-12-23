@@ -2499,7 +2499,20 @@ decls :
     migrate s g crab Crab 2 20 1
     if or ne get s add crab 12 shelf ne get s add crab 3 neg 1 ::
       return 942
-    put s crab 0
+    spawn s crab Crab 0 h 0 350 10
+    for j 0 10 ::
+      write g add p mul S j Water
+    write g add p mul S 10 Rock
+    let speed add :2 dossier crab 11
+    for j 0 5 ::
+      let old get s add crab 12
+      behave s g q 0 crab 6
+      let step sub get s add crab 12 old
+      if or ne step select eq j 0 S mul S 2 :4 airborne s g crab ::
+        return 977
+    if or ne s.speed 0 ne get s add crab 12 add p mul S 9 ::
+      return 978
+    put s crab 0; write g deep Soil
     let man animal 0; let bio :2 dossier man
     spawn s man People 0 h home 370 10
     write g sub p S Air; write g base Air
@@ -2514,8 +2527,22 @@ decls :
     if or ne s.Suspended 1 or ne s.Longest 3 ne s.Adrift 1 ::
       return 945
     put s add man 7 Climb
-    if :4 airborne s g man ::
+    if inv :4 airborne s g man ::
       return 946
+    let d :2 storehouse home
+    let hatch polar 0 add h 9
+    put s add d Digger man; put s add d Cable 10; put s add d PitLevel add h 9
+    put s add d DigSite hatch; put s add d PitAngle 0; write g hatch Wood
+    put s add man 7 Pick
+    if :4 airborne s g man ::
+      return 974
+    put s add d Cable 9
+    if inv :4 airborne s g man ::
+      return 975
+    put s add d Cable 10; write g hatch Air
+    if inv :4 airborne s g man ::
+      return 976
+    put s add d Digger 0
     put s add man 7 Walk
     if inv :4 fall s g man ::
       return 947

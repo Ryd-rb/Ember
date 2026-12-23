@@ -495,12 +495,13 @@ decls :
       return +
     if stands g p dir ::
       put s speed 0; return -
-    put s speed min 6 ++ s.speed 1
+    let sinking and eq s.id Crab eq material g p Water
+    put s speed min select sinking 2 6 ++ s.speed 1
     for i 0 s.speed ::
       set p neighbor p dir; let k material g p
       if or le radial p 4 ne and Hot :2 bits k 0 ::
         perish s id; return +
-      if or eq k Water stands g p dir ::
+      if or and eq k Water inv sinking stands g p dir ::
         put s speed 0; put s pos p; put s high radial p
         return +
     put s pos p; put s high radial p; return +

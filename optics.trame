@@ -814,6 +814,15 @@ decls :
         return vec4 rock one
       return v4 one .413 .176 select hot mul .49 exp2 mul -.037 dot p p zero
     let depth float get state ++ d 17; let z round sub y mul depth .5
+    let miner get state ++ d 34
+    if ne miner 0 ::
+      let feet position >>> -- miner 73728 4
+      let platform relative sv feet; let spread abs round platform.x
+      let row floor add platform.y .5
+      if and eq row f-1 le spread f3 ::
+        return vec4 select eq spread f3 brass wood one
+      if and eq spread f3 and ge row zero le z f7 ::
+        return vec4 select eq row zero iron brass .96
     if and le u f2 and ge z neg depth le z f3 ::
       if eq u f2 ::
         return vec4 wood one
@@ -824,9 +833,6 @@ decls :
         return vec4 wood one
       if and le u one ge z f5 ::
         return vec4 iron one
-    let lift float get state ++ d 35
-    if and eq x f3 and le z f7 ge z sub f4 lift ::
-      return vec4 brass one
     return vec4 zero
   fn roofPos f2 item ::
     if eq and item 15 12 ::
