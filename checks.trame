@@ -773,12 +773,24 @@ decls :
     single e 1 1 172 74; interact s t v g q e
     if or ge findTouch t 1 0 inv yes s Mode ::
       return 220
+    for i 0 9 ::
+      single e 5 add 49 i 0 0; interact s t v g q e
+      let sky select eq i 0 Rain select eq i 1 Storm select eq i 2 Volcano Blizzard
+      let land select eq i 4 Forest select eq i 5 Gather select eq i 6 Quake select eq i 7 Tide Meteor
+      if or inv yes s Mode ne s.Selected select lt i 4 sky land ::
+        return 2043
     single e 5 71 0 0; interact s t v g q e
     if yes s Mode ::
       return 259
     single e 1 1 1770 1002; interact s t v g q e
     if ge findTouch t 1 0 ::
       return 221
+    for i 0 9 ::
+      single e 5 add 49 i 0 0; interact s t v g q e
+      let earth select eq i 0 Sand select eq i 1 Water select eq i 2 Rock select eq i 3 Lava Fire
+      let plant select eq i 5 Tree select eq i 6 Wood select eq i 7 Leaves Smoke
+      if or yes s Mode ne active s select lt i 5 earth plant ::
+        return 2044
     single e 5 54 0 0; interact s t v g q e
     if ne active s Tree ::
       return 222
@@ -786,7 +798,19 @@ decls :
     interact s t v g q e; single e 2 7 932 320; interact s t v g q e
     if or ne at g 2296 2456 Wood ne at g 3816 2456 Wood ::
       return 223
-    single e 3 7 0 0; interact s t v g q e; single e 1 Mouse 780 320; put e 20 1
+    single e 3 7 0 0; interact s t v g q e
+    let trunk index 2296 2456; let bark read g trunk
+    single e 5 50 0 0; interact s t v g q e; single e 1 Mouse 780 320
+    interact s t v g q e
+    if or ne active s Water or ne read g trunk Water ne :3 understory g trunk bark ::
+      return 2045
+    single e 3 Mouse 0 0; interact s t v g q e
+    single e 1 Mouse 780 320; put e 20 1; interact s t v g q e
+    if or ne read g trunk bark ne :3 understory g trunk 0 ::
+      return 2046
+    single e 3 Mouse 0 0; interact s t v g q e
+    single e 5 54 0 0; interact s t v g q e
+    single e 1 Mouse 780 320; put e 20 1
     interact s t v g q e
     if ne at g 2296 2456 Air ::
       return 224
