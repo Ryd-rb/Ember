@@ -657,6 +657,47 @@ decls :
       put s Trades or s.Trades bits trade
       let level ++ bio 1; put s level min 48 ++ s.level 1
     ret
+  fn laySpan b s:m g:m q:m bank id town start end ::
+    let distance max abs -- :2 col end :2 col start abs -- :2 row end :2 row start
+    if or lt distance 2 gt distance 11 ::
+      return -
+    let reeds ++ storehouse town Sticks; let logs ++ town 3; let count -- distance 1
+    let woven ge s.reeds count
+    if and inv woven le s.logs 0 ::
+      return -
+    for j 1 distance ::
+      let p :5 shaftPoint start end j distance
+      let k material g neighbor p ++ nadir p 4
+      if or ne material g p Air or hard k or eq k Water ne and Hot :2 bits k 0 ::
+        return -
+    let store select woven reeds logs
+    put s store -- s.store select woven count 1
+    for j 1 distance ::
+      let p :5 shaftPoint start end j distance
+      place g q bank p :3 cell select woven Thatch Wood hash id j s.Tick
+    loosen q start; occupy s id Joinery ++ 8 ** count 2; return +
+  fn footbridge b s:m g:m q:m bank id goal ::
+    let a get s ++ id 1; let h get s ++ id 2; let p get s ++ id 12
+    let town get s ++ id 6; let dist arc goal a
+    let side select gt dist 0 1 neg 1
+    if or eq side get s ++ id 3 or lt abs dist 4 gt abs arc a s.town 280 ::
+      return -
+    let d nadir p; let start neighbor p d
+    if eq and :2 bits material g start :4 bits Soil Rock Wood 0 ::
+      return -
+    let near polar ++ a << side 1 h
+    if ne foothold g near 5 6 0 ::
+      return -
+    for i 3 min 19 ++ abs dist 3 ::
+      let b ++ a ** side i
+      let tip foothold g polar b h 3 3
+      if ne tip 0 ::
+        let end neighbor tip nadir tip; let k material g tip
+        if or eq k Water ne and Hot :2 bits k 0 ::
+          return -
+        if ne and :2 bits material g end :4 bits Soil Rock Wood 0 ::
+          return laySpan s g q bank id town start end
+    return -
   fn behave v s:m g:m q:m bank id r ::
     let k s.id
     if eq k 0 ::
@@ -694,6 +735,9 @@ decls :
         breed s g id a :2 mix ++ r id
       put s goal wildlife s id a r
     if eq s.wait 0 ::
+      if and eq k People and inv danger ge s.age Adult ::
+        if footbridge s g q bank id s.goal ::
+          ret
       migrate s g id k a s.goal r
     ret
   fn watchSites v s:m g:m q:m bank town ::

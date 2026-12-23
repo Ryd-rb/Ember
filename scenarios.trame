@@ -3304,6 +3304,75 @@ decls :
     if or ne s.next Sapling ne get s add next 1 far ::
       return 1103
     return 0
+  fn crossing i s:m g:m q:m ::
+    blank s g q 201
+    let house village 0; let d :2 storehouse house; let wood add house 3; let reeds add d Sticks
+    for j 0 16 ::
+      put s add house j 0
+    for j 0 256 ::
+      put s add d j 0
+    let h 3351; let actor animal 0; let p polar 0 h; let start add p S; let end add start 5
+    let pos add actor 12; let face add actor 3; let task add actor 7
+    spawn s actor People 0 h house 900 9; put s face neg 1
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1106
+    write g start Soil
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1107
+    write g add start 1 Soil
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1108
+    write g add start 1 Air; write g end Rock
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1109
+    put s reeds 4
+    if :9 laySpan s g q 0 actor house start add start 15 ::
+      return 1110
+    write g add start 3 Water
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1111
+    if or ne s.reeds 4 ne material g add start 3 Water ::
+      return 1112
+    write g add start 3 Air; write g add p 3 Fire
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1113
+    write g add p 3 Air; write g add p 5 Water
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1114
+    write g add p 5 Air; write g end Ice
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1115
+    write g end Rock; put s face 1
+    if :7 footbridge s g q 0 actor 50 ::
+      return 1116
+    put s add actor 13 50; put s add actor 4 910
+    behave s g q 0 actor 9
+    if or ne s.pos p ne s.face neg 1 ::
+      return 1117
+    put s add actor 4 912; behave s g q 0 actor 9
+    if or ne s.task Joinery ne s.reeds 0 ::
+      return 1118
+    for i 1 5 ::
+      if ne material g add start i Thatch ::
+        return 1119
+    for j 0 4 ::
+      migrate s g actor People get s add actor 1 50 0
+      if :4 airborne s g actor ::
+        return 1120
+    if ne s.pos add p 5 ::
+      return 1121
+    for i 1 5 ::
+      write g add start i Air
+    put s wood 1; put s face 1
+    if inv :7 footbridge s g q 0 actor 32754 ::
+      return 1122
+    if or ne s.wood 0 ne material g add start 2 Wood ::
+      return 1123
+    place g q 0 start Air; place g q 0 end Air
+    collapse g q BankSize
+    if or ne material g add start 2 Air ne material g add add start 2 S Wood ::
+      return 1124
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3437,7 +3506,10 @@ decls :
     set code lateBranches s g q
     if ne code 0 ::
       return code
-    return timberTrip s g q
+    set code timberTrip s g q
+    if ne code 0 ::
+      return code
+    return crossing s g q
 entry 'validate'
 name scenarios
 )
