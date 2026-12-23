@@ -1746,6 +1746,108 @@ decls :
     if :5 preserve s g id house ::
       return 1753
     return 0
+  fn tidalVillage i s:m g:m q:m ::
+    blank s g q 122
+    for i Villages add Villages 256 ::
+      put s i 0
+    for i Industry Fauna ::
+      put s i 0
+    for i Houses Careers ::
+      put s i 0
+    let house village 0; let h add Sea 4; let bed sub Sea 8
+    let l :3 lodge house 0; let slot add l 8; let logs add house 3; let delay add house 10
+    let bankSide add C 16; let x sub C 24; let level sub C Sea; let bottom sub C bed
+    let r :4 hash house 0 s.Seed; let width add 7 and >>> r 4 3
+    put s house 32; put s add house 9 2; put s logs 6; put s Huts 0
+    for j neg 80 81 ::
+      put s add Heights and j 32767 bed
+    for i x bankSide ::
+      write g index i bottom Rock
+      for j level bottom ::
+        write g index i j Water
+    if ne :5 shoreSpan g width h 1 0 ::
+      return 2008
+    for j sub level 4 add bottom 1 ::
+      write g index sub x 1 j Rock; write g index bankSide j Rock
+    let landing polar 17 add h 1
+    write g landing Water
+    if :10 pier s g q 0 house 0 h width r ::
+      return 2009
+    write g landing Air
+    if or le :5 shoreSpan g width h 1 1 gt :5 shoreSpan g width h 1 32 ::
+      return 2010
+    put s logs 1
+    if :10 pier s g q 0 house 0 h width r ::
+      return 2011
+    put s logs 4
+    if :10 pier s g q 0 house 0 h width r ::
+      return 2012
+    put s logs 6; put s delay 63
+    if :7 cottage s g q 0 house 778 ::
+      return 2013
+    let root polar neg width bed; write g root Air
+    if or ne :4 pileLength g neg width h 0 :10 pier s g q 0 house 0 h width r ::
+      return 2014
+    write g root Rock
+    let wet polar neg width sub Sea 2
+    write g wet Ice
+    if :10 pier s g q 0 house 0 h width r ::
+      return 2015
+    write g wet Water; put s delay 64; put s slot 0
+    let deck polar 0 h; write g deck Water
+    if :7 cottage s g q 0 house 778 ::
+      return 2016
+    if or ne read g deck Water or ne s.logs 6 ne g.WetLive 0 ::
+      return 2017
+    write g deck Air; put s slot 0
+    if inv :7 cottage s g q 0 house 778 ::
+      return 2018
+    if or ne s.l polar 0 add h 10 or ge get s add l 7 0 or ne s.Huts 1 ne s.logs 1 ::
+      return 2019
+    if or ne and :3 understory g wet 143 LivingWood ne read g wet Water ::
+      return 2020
+    let dry polar width add Sea 2
+    if or inv :3 waterGap g dry ne material g deck Wood ::
+      return 2021
+    for i C bankSide ::
+      if ne material g index i sub level 4 Wood ::
+        return 2022
+    let side sub wet 1; let keep :3 understory g wet
+    write g side Air
+    exchange g q 0 wet side
+    if or ne read g wet keep ne read g side Water ::
+      return 2023
+    exchange g q 0 side wet
+    if or ne read g wet Water ne :3 understory g wet keep ::
+      return 2024
+    write g side Water
+    for j 0 16 ::
+      step s g q
+    upkeep s g q 0 house
+    if or eq s.l 0 ne s.Huts 1 ::
+      return 2025
+    for i x bankSide ::
+      for j level bottom ::
+        if ne material g index i j Water ::
+          return 2026
+    let pages g.WetLive; let last 0; let unique 0
+    for j 1 25 ::
+      let tile polar 4096 sub h j
+      write g tile Water
+      set unique add unique select eq tile last 0 1; set last tile
+    if ge unique 24 ::
+      return 2027
+    drivePile g q 0 4096 h 25 r
+    set last 0
+    for j 1 25 ::
+      let tile polar 4096 sub h j
+      if ne tile last ::
+        if or ne read g tile Water inv :2 permeable :3 understory g tile ::
+          return 2028
+        write g tile Air; set last tile
+    if ne g.WetLive pages ::
+      return 2029
+    return 0
   fn forestStreet i s:m g:m q:m ::
     tradingPost s g q
     for j Houses Careers ::
@@ -4850,6 +4952,9 @@ decls :
     if ne code 0 ::
       return code
     set code coldStores s g q
+    if ne code 0 ::
+      return code
+    set code tidalVillage s g q
     if ne code 0 ::
       return code
     set code forestStreet s g q

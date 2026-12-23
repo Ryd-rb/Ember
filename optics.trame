@@ -1334,6 +1334,15 @@ decls :
       set cap sub pitch mul add pitch f4 curve
     let top round cap; let streak fract mul add x mul y .31 .327
     let grain add .892 mul .13 streak; let edge max zero sub u sub width f2
+    if and lt get state ++ a 7 0 le y f-10 ::
+      let support round sub width f2
+      if and eq y f-10 le u round width ::
+        let board select eq fract mul x .5 zero straw timber
+        return vec4 mul board shade one
+      if and eq y f-11 le abs sub u support one ::
+        return vec4 mul dye shade one
+      if and ge y f-14 eq u sub support abs add y f11 ::
+        return vec4 mul timber shade one
     let crown select eq stone 4 pitch select eq style 1 add pitch f2 select eq style 2 f5 select eq style 3 f4 pitch
     if and ge y sub crown one le y add crown f4 ::
       if eq u abs sub sub y crown one ::
