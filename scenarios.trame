@@ -1662,8 +1662,24 @@ decls :
     if or ne s.slot 33 or ne s.Lumber 0 or ne read g roof trunk ne :3 understory g foot trunk ::
       return 1945
     write g foot Air; put s slot 32
-    if inv :7 cottage s g q 0 house 887 ::
+    let builder animal 0; let b sub a 11; let site polar b add h 1
+    walking s builder b site Walk 1; put s :2 dossier builder Builders
+    if or :7 buildingYard s g house builder b 23 :7 buildingYard s g house builder b 47 ::
+      return 1977
+    write g site Water
+    if :7 buildingYard s g house builder b 48 ::
+      return 1978
+    write g site Air; write g add site S Air
+    if :7 buildingYard s g house builder b 48 ::
+      return 1979
+    write g add site S Soil
+    let goal :8 decide s g q 0 builder b 887
+    if or ne goal b ne get s add builder 7 Build ::
       return 1946
+    put s house 224
+    if or inv :7 buildingYard s g house builder b 48 :7 buildingYard s g house animal 3 b 48 ::
+      return 1980
+    put s house 0
     if or ne s.l roof or ne read g outside trunk ne and read g roof 143 Wood ::
       return 1947
     if or ne get s add l 1 a or ne get s add house 3 14 ne s.Lumber 24 ::

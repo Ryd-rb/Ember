@@ -526,6 +526,20 @@ decls :
     if and free and eq get s ++ house 7 0 le abs arc get s ++ other 1 a 12 ::
       return meet s id house
     return -
+  fn buildingYard b s:r g:r house id a wait ::
+    let distance abs arc a s.house
+    if lt distance 19 ::
+      return +
+    if lt wait 24 ::
+      return -
+    let pos get s ++ id 12; let k material g pos
+    if or ne and :2 bits k :5 bits Water Ice Lava Fire 0 inv stands g pos nadir pos ::
+      return -
+    if lt distance select ge wait 48 64 40 ::
+      return +
+    let l get s ++ dossier id 2
+    let close and le abs arc get s ++ l 1 a 15 le abs -- radial pos get s ++ l 6 14
+    return and close and ne l 0 ne s.l 0
   fn decide i s:m g:m q:m bank id a r ::
     let house get s ++ id 6; let home s.house; let distance abs arc home a
     let bio dossier id; let role s.bio; let age get s ++ id 4; let stores ++ house 2
@@ -558,13 +572,14 @@ decls :
       if meet s id house ::
         return a
     let build or eq role Builders or ge help 22 and eq role Keepers ge help 5
-    if and build lt distance 19 ::
+    let yard buildingYard s g house id a help
+    if and build yard ::
       if and lt get s ++ house 4 Lots :3 canFrame s house ::
         if :7 cottage s g q bank house r ::
           occupy s id Build -- 32 >>> get s ++ bio 1 2; return a
     if and ge help 5 and ge s.stores 5 or build eq role Woodcutters ::
       let timber get s ++ house 3
-      if and :3 canFrame s house ge distance 19 ::
+      if and :3 canFrame s house inv yard ::
         return home
       if and lt timber 3 ne get s ++ d TreeTarget 0 ::
         return :8 logging s g q bank house id a
