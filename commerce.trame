@@ -611,6 +611,7 @@ decls :
     return -
   fn journey v s:m g:m q:m bank town d ::
     let first ++ d Guide; let second ++ d Porter
+    shiftIce s g q bank s.first; shiftIce s g q bank s.second
     let free traveler s g town d first
     let following traveler s g town d second
     if eq s.first 0 ::

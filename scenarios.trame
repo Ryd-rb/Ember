@@ -1183,6 +1183,58 @@ decls :
     if or ne s.first 0 ne s.Elders add old 1 ::
       return 530
     put s Solar 0; return 0
+  fn iceWindow i s:m g:m q:m ::
+    blank s g q 442
+    let h 3317; let p polar 0 h; let actor animal 0; let bio :2 dossier actor
+    let cap sub p S; let clear sub cap S; let left sub clear 1; let right add clear 1
+    let strain add bio 14; let fatigue add bio 15; let floe or Ice 32
+    let twig or Leaves 96; let pos add actor 12
+    spawn s actor People 0 h village 0 42 310
+    write g p Water; write g add p S Rock
+    write g cap twig; write g cap Water; write g cap floe
+    put s strain 42; shiftIce s g q 0 actor
+    if ne read g cap floe ::
+      return 1994
+    put s add actor 4 640; put s strain 15; shiftIce s g q 0 actor
+    if ne read g cap floe ::
+      return 1995
+    write g clear Ice; put s strain 19; shiftIce s g q 0 actor
+    if ne read g cap floe ::
+      return 1996
+    write g clear Air; write g left Rock; write g right Rock
+    shiftIce s g q 0 actor
+    if or ne read g cap floe ne :3 understory g cap twig ::
+      return 1997
+    write g left Air; shiftIce s g q 0 actor
+    if or ne read g cap twig or ne read g left floe ne g.WetLive 0 ::
+      return 1998
+    shiftIce s g q 0 actor
+    if or ne read g cap twig ne read g right Rock ::
+      return 2007
+    put s fatigue 32; put s add actor 7 Swim
+    if :6 footing s g actor People 0 ::
+      return 1999
+    if ne or s.strain s.fatigue 0 ::
+      return 2000
+    write g cap Soil; write g sub p 1 Rock
+    let bankSide add p 1; let floorCell add bankSide S
+    write g floorCell Rock; put s strain 4; put s fatigue 44
+    if inv :6 footing s g actor People 0 ::
+      return 2001
+    if or ne s.pos bankSide ne or s.strain s.fatigue 0 ::
+      return 2002
+    walking s actor 0 p Swim 1; put s strain 4; put s fatigue 44
+    write g bankSide Water; write g floorCell Water
+    if inv :6 footing s g actor People 0 ::
+      return 2003
+    if or ne s.pos bankSide ne get s add actor 7 Swim ::
+      return 2004
+    write g cap floe; write g right Air
+    spawn s actor Goblin 0 h Deep 640 33; put s strain 18
+    shiftIce s g q 0 actor
+    if or ne read g cap Air ne read g right floe ::
+      return 2005
+    return 0
   fn shallowsAtDusk i s:m g:m q:m ::
     blank s g q 7324
     let h 3376; let foot polar 0 h; let floorCell add foot S
@@ -2411,10 +2463,19 @@ decls :
     realms s g q 0
     if eq s.id 0 ::
       return 642
+    put s add id 12 exit; put s add id 2 3359; put s add id 1 0; put s deepBreath 20
+    put s add id 4 add Adult 10; realms s g q 0
+    if or ne s.leader id ne material g sub exit S Air ::
+      return 2006
+    let cover sub exit mul 2 S
+    write g sub exit 1 Rock; write g add exit 1 Rock
+    write g sub exit S Ice; write g cover Ice
     put s add id 12 exit; put s add id 2 3359; put s add id 1 0; put s deepBreath 95
     realms s g q 0; put s Tick saved
-    if ne s.leader 0 ::
+    if or ne s.leader 0 ne s.id 0 ::
       return 643
+    write g sub exit 1 Air; write g add exit 1 Air
+    write g cover Air; write g sub cover 1 Air; write g add cover 1 Air
     write g sub exit S Air; denizen s g den 4 -
     put s leader id; put s phase Mustering; put s add id 12 exit
     write g exit Fire
@@ -4762,6 +4823,9 @@ decls :
     if ne code 0 ::
       return code
     set code school s g q
+    if ne code 0 ::
+      return code
+    set code iceWindow s g q
     if ne code 0 ::
       return code
     set code shallowsAtDusk s g q

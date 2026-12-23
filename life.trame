@@ -824,6 +824,44 @@ decls :
     let same eq dest polar a high
     put s ++ id 12 dest; put s ++ id 2 select same high radial dest
     put s ++ id 1 select same a :2 bearing dest; ret
+  fn breatheSide b s:m g:r id pos d ::
+    let up ++ d 4
+    for i 0 4 ::
+      let gap ++ 1 >>> i 1
+      let turn select eq and i 1 0 gap neg gap
+      let tile neighbor pos ++ up turn; let k material g tile
+      if and or eq k Water eq k Air :4 openCorner g pos tile ::
+        let down nadir tile; let head neighbor tile ++ down 4
+        let sky material g head; let foot neighbor tile down
+        let dry stands g tile down
+        let floats and eq material g foot Water :4 openCorner g tile foot
+        let clear or eq sky Air :2 permeable :3 read g head
+        if and clear and or dry floats :4 openCorner g tile head ::
+          put s ++ id 12 tile; put s ++ id 1 :2 bearing tile; put s ++ id 2 radial tile
+          if dry ::
+            dryFeet s id
+          return +
+    return -
+  fn shiftIce v s:m g:m q:m bank id ::
+    if or eq id 0 or and ne s.id People ne s.id Goblin lt get s ++ id 4 Adult ::
+      ret
+    let strain get s ++ dossier id 14
+    if lt strain 16 ::
+      ret
+    let pos get s ++ id 12; let up ++ nadir pos 4
+    let cap neighbor pos up
+    if or ne material g pos Water or ne material g cap Ice inv :4 openCorner g pos cap ::
+      ret
+    let air neighbor cap up
+    if or ne material g air Air inv :4 openCorner g cap air ::
+      ret
+    for i 0 2 ::
+      let side neighbor air ++ up select eq i 0 2 neg 2
+      if and eq material g side Air :4 openCorner g air side ::
+        let floe :3 read g cap
+        place g q bank cap Air; place g q bank side floe
+        loosen q side; ret
+    ret
   fn swim b s:m g:r id ::
     let bio dossier id; let lungs ++ bio 14; let fatigue ++ bio 15
     let a get s ++ id 1; let h get s ++ id 2; let pos get s ++ id 12
@@ -848,6 +886,10 @@ decls :
     let tired gt s.fatigue select young 380 720
     let up neighbor pos ++ d 4; let ceiling material g up
     let sealed inv :4 openCorner g pos up
+    let blocked or sealed or hard ceiling eq ceiling Ash
+    if and blocked ge s.lungs 4 ::
+      if breatheSide s g id pos d ::
+        return +
     let trapped or tired or sealed or eq head Water or eq head Ice hard ceiling
     put s lungs select trapped ++ s.lungs 1 max 0 -- s.lungs 4
     if ge s.lungs select young 64 96 ::
@@ -1187,6 +1229,7 @@ decls :
       if drawBreath s g id ::
         ret
     if eq k People ::
+      shiftIce s g q bank id
       if :6 delving s g q bank id ::
         ret
       if eq s.task Scramble ::
