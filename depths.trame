@@ -13,6 +13,12 @@ Branch 160
 Elbows 176
 Neighbors 192
 Crossings 155
+Stations 208
+Sentinel 211
+WatchRest 212
+LastStop 213
+OutpostVisits 156
+Circuits 157
 )
 decls :
   fn cavern i i ::
@@ -129,18 +135,39 @@ decls :
         if eq material g stone Air ::
           write g stone :3 cell Wood ++ j id
     ret
+  fn dockIndex i segment ::
+    return select eq segment 2 0 select eq segment 6 1 select eq segment 9 2 neg 1
+  fn platform v s:m g:m den n ::
+    let segment select eq n 0 2 select eq n 1 6 9
+    let a ++ ++ den Trail segment; let start s.a; let end get s ++ a 1
+    let width max 1 distanceTo start end
+    for i neg 22 ++ width 23 ::
+      let path between start end i width; let d :2 nadir path
+      let p :3 neighbor path d
+      for j 0 2 ::
+        if eq material g p Air ::
+          write g p :3 cell Wood hash i j den
+        set p :3 neighbor p d
+    let middle between start end >>> width 1 width
+    put s ++ ++ den Stations n :3 neighbor middle :2 nadir middle
+    ret
   fn shaft v s:m g:m q:m id ::
     let a get s ++ id 1; let h get s ++ id 2; let start get s ++ id 3
     let high get s ++ id 4; let seed get s ++ id 8
     let first ++ id Trail; let root get s ++ id 12
     put s first offsetAt root 0 -- 3 >>> s.id 2
-    let delta :3 arc a start
+    let delta :3 arc a start; let rise 0
     for i 1 ++ Passes 1 ::
       let r hash id i seed; let bend select eq i Passes 0 -- and r 127 64
-      let angle ++ ++ start */ i delta Passes bend
-      let level ++ high */ i -- h high Passes
-      let p polar angle level; let last get s -- ++ first i 1
-      bore g last p ++ 6 and >>> r 10 3 r
+      let last get s -- ++ first i 1; let channel ge dockIndex -- i 1 0
+      set rise ++ rise select channel 0 1
+      let angle ++ ++ start */ rise delta 9 bend
+      let level ++ high */ rise -- h high 9
+      let p polar angle level
+      if channel ::
+        let side select eq and r 32 0 neg 1 1
+        set p offsetAt last ** side ++ 31 and r 15 0
+      bore g last p select channel 15 ++ 6 and >>> r 10 3 r
       put s ++ first i p
     let exitPos get s ++ first Passes
     put s ++ id TieOff :3 neighbor exitPos :2 nadir exitPos
@@ -279,6 +306,11 @@ decls :
       if ne floor 0 ::
         plantFeet s slot floor; put s ++ slot 1 bearing floor
     put s ++ slot 7 pos; put s ++ slot 9 ++ j 1; put s ++ slot 15 0; ret
+  fn furnish v s:m g:m den ::
+    if gt get s ++ den 2 Sea ::
+      for n 0 3 ::
+        platform s g den n
+    ret
   fn excavate v s:m g:m q:m ::
     for i 0 Towns ::
       hollow s g q i
@@ -293,7 +325,9 @@ decls :
         beast s g cavern i i j
     bySize s
     for i 0 6 ::
-      flagstones s g get s ++ Order i
+      let den get s ++ Order i
+      flagstones s g den
+      furnish s g den
     ret
   fn walkTunnel b s:m g:r id target speed ::
     let p get s ++ id 12; let n max 1 distanceTo p target

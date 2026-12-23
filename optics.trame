@@ -383,11 +383,16 @@ decls :
     return v2 dot d v2 neg up.y up.x dot d up
   fn anchor i item ::
     return ++ ++ 65552 << >>> item 4 8 and item 15
+  fn shaftHome i item ::
+    return ++ 65536 << >>> item 4 8
   fn climb f4 index item ::
-    let a anchor item
-    if or gt fixed 6 1.8 or ge and item 15 12 ge get state ++ 65542 << >>> item 4 8 6 ::
+    let a anchor item; let den shaftHome item; let n and item 15
+    if or ge n 12 ge get state ++ den 6 6 ::
       return v4 f-2 f-2 zero one
-    let support get state ++ 65565 << >>> item 4 8
+    let top select le n 2 208 select le n 6 209 select le n 9 210 29
+    let support get state ++ den top
+    if eq support 0 ::
+      return v4 f-2 f-2 zero one
     let k kind at add unpack support f4096
     if eq and 45642 << 1 k 0 ::
       return v4 f-2 f-2 zero one
@@ -395,20 +400,67 @@ decls :
     let d sub y x; let tangent div d max one length d
     let side v2 neg tangent.y tangent.x; let corner vertexOffset index
     let end select lt corner.y zero x y
-    let p add end add mul tangent corner.y mul side mul f3 corner.x
-    let xy div add localSpace p v2 zero fixed 7 fixed 6
+    let px fixed 6; let breadth max f4 mul 1.24 px
+    let p add end add mul tangent mul corner.y max one mul .5 px mul side mul breadth corner.x
+    let xy div add localSpace p v2 zero fixed 7 px
     return vec4 div mul xy f2 bounds zero one
   fn rung f4 sv:f2 item ::
-    let a anchor item; let p unpack get state a
+    let a anchor item; let p unpack get state a; let n and item 15
     let end unpack get state ++ a 1; let d sub end p; let tangent div d max one length d
     let delta sub world sv p; let h dot delta tangent
     let x abs dot delta v2 neg tangent.y tangent.x
+    let deck or eq n 2 or eq n 6 eq n 9
     let strap lt abs sub x 1.54 .41
-    let rail and le x 2.2 lt fract mul h .24 .23
+    let rail and le x 2.2 lt fract mul h .24 select deck .86 .23
     let frame select strap v3 .461 .271 .158 v3 .704 .474 .237
     let cap or lt h .88 gt h sub length d .88
     let visible or strap or rail and cap le x 2.3
-    return vec4 select cap v3 .61 .428 .295 frame select visible .87 zero
+    let near select cap v3 .61 .428 .295 frame
+    let px fixed 6; let blend smooth .48 1.86 px
+    let limit max 1.34 mul .66 px
+    let wide sub one smooth mul limit .39 mul limit 1.62 x
+    let coverage mul wide mix .79 .245 smooth f3 f16 px
+    let far select deck v3 .824 .579 .333 v3 .713 .49 .284
+    return vec4 mix near far blend mix select visible .87 zero coverage blend
+  fn relay i item ::
+    return ++ ++ 65744 << >>> item 2 8 and item 3
+  fn outpost f4 index item ::
+    let p get state relay item
+    if or eq and item 3 3 eq p 0 ::
+      return v4 f-2 f-2 zero one
+    let k kind at add unpack p f4096
+    if eq and 45642 << 1 k 0 ::
+      return v4 f-2 f-2 zero one
+    return quad index unpack p max f23 mul f3 fixed 6
+  fn station f4 sv:f2 item ::
+    let a relay item; let p round relative sv unpack get state a
+    let x p.x; let y p.y; let q abs x; let h add f8 float and item 3
+    let timber v3 .457 .278 .178; let frame v3 .248 .153 .134
+    let coal v3 .161 .153 .196; let brass v3 .834 .561 .272
+    let t add float item mul val 2 .12
+    let fire mul v3 one .615 .226 add .94 mul .066 sin t
+    let lamp sub p v2 f-4 sub h f2; let torch dot lamp lamp
+    let visible sub one smooth 1.14 5.2 fixed 6
+    let corona mul .73 exp2 mul -.044 torch
+    let dye mix frame timber select lt x zero .73 .95
+    let cap sub y h
+    let bar and lt q f10 and ge y one le y f3
+    let brace and gt q f5 and le q f8 and ge y zero lt y h
+    let roof and le q f11 and ge cap zero le cap sub f5 floor mul q .44
+    let chain and le q f13 and le y zero ge y f-2
+    let flag and eq x zero and gt cap f4 lt cap f9
+    let wall or chain or brace or roof or flag bar
+    let fade max .001 fixed 6
+    let distant exp2 mul -.32 dot div p fade div p fade
+    if le torch f2 ::
+      return vec4 fire one
+    if wall ::
+      let beam select eq y f3 brass select eq fract mul x .25 zero frame dye
+      let tile select eq fract mul add x y .25 zero coal frame
+      let body select roof tile select flag brass beam
+      return vec4 add body mul fire mul .29 corona max visible mul .72 distant
+    let mask mix mul .74 distant corona visible
+    return vec4 fire mask
   fn kelp f4 index item ::
     let a ++ 14336 << item 3
     if or ne get state a 3 gt fixed 6 f4 ::
@@ -1259,7 +1311,7 @@ decls :
 entries ::
   vertex 'screen'; fragment 'sky'; fragment 'light'; fragment 'survey'; fragment 'scene'; vertex 'panel'
   fragment 'ink'; vertex 'life'; fragment 'actor'; vertex 'home'; fragment 'shelter'
-  vertex 'climb'; fragment 'rung'
+  vertex 'climb'; fragment 'rung'; vertex 'outpost'; fragment 'station'
   vertex 'tower'; fragment 'citadel'; vertex 'vapor'; fragment 'storm'
   vertex 'fort'; fragment 'guardPost'; vertex 'arrow'; fragment 'shaft'
   vertex 'kelp'; fragment 'frond'; vertex 'industry'; fragment 'workshop'

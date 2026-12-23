@@ -46,6 +46,7 @@ loop ::
   draw screen scene display 3 1 opaque always
   draw kelp frond display 6 2048 blend always
   draw climb rung display 6 256 blend always
+  draw outpost station display 6 64 blend always
   draw tower citadel display 6 128 blend always
   draw fort guardPost display 6 64 blend always
   draw arrow shaft display 6 16 blend always

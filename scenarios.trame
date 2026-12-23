@@ -203,6 +203,89 @@ decls :
     if ne s.oak 0 ::
       return 354
     return 0
+  fn guardRoad i s:m g:m q:m ::
+    blank s g q 607
+    let den Deep
+    for j 0 256 ::
+      put s add den j 0
+    for j 0 16 ::
+      put s :3 goblin den j 0
+    put s den 112; put s add den 4 2770; put s add den 2 3350
+    put s add den 12 polar 0 2770
+    shaft s g q den
+    let first add den Trail; let base s.first
+    write g add base S Rock
+    put s add den 2 sub Sea 8; furnish s g den
+    if ne get s add den Stations 0 ::
+      return 1278
+    put s add den 2 3350; furnish s g den
+    for i 0 3 ::
+      let p get s add add den Stations i
+      if ne material g p Wood ::
+        return 1264
+    let dock get s add den Stations
+    let guard add den Sentinel; let rest add den WatchRest
+    let count add den Tenants
+    put s count 7
+    watchRoute s g den
+    if ne s.guard 0 ::
+      return 1265
+    let id :3 goblin den 4
+    let phase add id 15
+    spawn s id Goblin 0 2745 den 520 812
+    for i 1 6 ::
+      write g add add base S i Rock
+    plantFeet s id add base 4; put s add id 9 4
+    let visits s.OutpostVisits; let before s.Circuits; let previous base
+    for i 0 1200 ::
+      if eq s.Circuits before ::
+        watchRoute s g den
+        let now get s add id 12
+        if gt :3 distanceTo previous now 5 ::
+          return 1266
+        set previous now
+    if or ne s.Circuits add before 1 ne s.OutpostVisits add visits 6 ::
+      return 1267
+    if or ne s.guard 0 or ne s.phase 0 ne previous base ::
+      return 1268
+    watchRoute s g den; put s rest 0
+    watchRoute s g den
+    if or ne s.guard id ne s.phase Climbing ::
+      return 1269
+    for i 0 4 ::
+      watchRoute s g den
+    place g q 0 dock Air
+    if :4 tied s g den ::
+      return 1270
+    watchRoute s g den
+    if or ne s.guard 0 ne s.phase 0 ::
+      return 1271
+    put s rest 0; watchRoute s g den
+    if ne s.guard 0 ::
+      return 1272
+    write g dock Wood; put s guard id; put s phase Climbing
+    put s add id 12 base; put s add id 14 base; enterPass s den id +
+    let block :5 between base get s add first 1 1 :4 spanOn s den 0
+    write g block Rock; watchRoute s g den
+    if ne s.phase Descending ::
+      return 1273
+    put s add id 13 3; put s add id 12 :5 between base get s add first 1 3 :4 spanOn s den 0
+    watchRoute s g den
+    if ne s.guard 0 ::
+      return 1274
+    put s guard id; put s phase 0; watchRoute s g den
+    if ne s.guard 0 ::
+      return 1275
+    put s guard id; put s phase Mustering; put s rest 0; put s add id 12 sub base 15
+    put s add id 1 0; put s add id 2 2745; put s add id 9 0
+    write g add sub base 15 S Rock; watchRoute s g den
+    if ne s.guard 0 ::
+      return 1276
+    put s guard id; put s phase Mustering; put s rest 0; write g add sub base 15 S Air
+    watchRoute s g den
+    if ne s.guard 0 ::
+      return 1277
+    return 0
   fn cavernRoute i s:m g:m q:m ::
     blank s g q 330
     let den Deep; let id animal Monsters; let p index C 1792
@@ -1141,7 +1224,7 @@ decls :
     for i 0 16 ::
       put s add home i 0
       put s :3 goblin den i 0
-    for i 64 160 ::
+    for i 64 256 ::
       put s add den i 0
     for i 0 Roster ::
       put s animal i 0
@@ -3706,7 +3789,10 @@ decls :
     set code :4 groundwater s g q
     if ne code 0 ::
       return code
-    return cavernRoute s g q
+    set code cavernRoute s g q
+    if ne code 0 ::
+      return code
+    return guardRoad s g q
 entry 'validate'
 name scenarios
 )

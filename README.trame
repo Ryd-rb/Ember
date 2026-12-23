@@ -85,6 +85,7 @@ notes :
   'Children learn from nearby adults and enter the trades their village needs. Look for the straw hats of the farmers and colorful headbands of the hunters, anglers, builders, woodcutters and fire keepers.'
   'Anglers cast from a dry bank. Families talk by the fire at dusk and return to their own lodges at night. Food, apprenticeships, old age and changing households shape each generation.'
   'depths.trame cuts 16 cave systems. Each great hall branches into 8 to 15 secondary rooms. Spans, winding passages, ledges, mineral ribs, intersections and dead ends depend on the seed. Wisps and bats choose routes at junctions and turn back at obstacles. Slimes and wyrms inhabit the chamber floors.'
+  'Four flights and three timber outposts connect a settled hall to the surface. Lookouts travel both ways and stop at each landing. A broken connection can strand a patrol or free a captive.'
   'Goblins settle the six largest halls. They walk on live floors and climb rope ladders to timber bridges at the cave mouths. Cutting the tie at the cave mouth drops climbers and frees a carried captive. Replacing the support restores the route. Miners dig real stone and ore. Masons, smiths and mushroom growers expand the settlement and feed new generations.'
   'On some nights a goblin leaves by a real passage to hunt or carry off an adult. Erase the stone beneath the stockade to help them escape. They can also get away with time.'
   'Heights and ore depths use cell units. Water pressure and heat use bounded searches. Loose clusters translate without rotating. Air mixes within sectors, and tides sample the moon, sun and local sea surface. God tools can replace material directly.'
@@ -112,6 +113,7 @@ notes :
   'Case 20 counts sea evaporation, condensed vapor, water returned to air by dissipating clouds and precipitation in 10, 10, 6 and 5 bits.'
   'Case 21 reports aquifers and magma chambers in the low and high 16 bits.'
   'Case 22 counts cave chambers and secondary connections in the low and high 16 bits.'
+  'Case 23 counts lookout stops and completed patrols in the low 16 and high 15 bits.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -122,8 +124,8 @@ entry main
 sources :30 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks waterChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1516563; :4 6221105 1 720 3388404; :4 6221105 2 720 261343
-  :4 20261222 0 720 1837504; :4 20261222 1 720 3415760; :4 20261222 2 720 363496
-  :4 neg 123456789 0 720 1788363; :4 neg 123456789 1 720 3434951; :4 neg 123456789 2 720 283731
-  :4 6221105 3 720 456711; :4 6221105 4 960 2047
+  :4 6221105 0 720 1507727; :4 6221105 1 720 3359362; :4 6221105 2 720 257081
+  :4 20261222 0 720 1820385; :4 20261222 1 720 3387369; :4 20261222 2 720 333929
+  :4 neg 123456789 0 720 1785539; :4 neg 123456789 1 720 3427442; :4 neg 123456789 2 720 277395
+  :4 6221105 3 720 455488; :4 6221105 4 960 2047
 )

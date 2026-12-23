@@ -25,7 +25,15 @@ Fleeing 18
 decls :
   fn tied b s:r g:r den ::
     let top get s ++ ++ den Trail Passes
-    return :4 stands g top :2 nadir top
+    if inv :4 stands g top :2 nadir top ::
+      return -
+    for j 0 3 ::
+      let anchor get s ++ ++ den Stations j
+      if ne anchor 0 ::
+        let k material g anchor
+        if and ne k Wood inv :2 hard k ::
+          return -
+    return +
   fn spanOn i s:r den n ::
     let p ++ ++ den Trail n
     return max 1 distanceTo s.p get s ++ p 1
@@ -117,7 +125,7 @@ decls :
     let pick 0
     for j 0 16 ::
       let id goblin den j
-      if and eq s.id Goblin and ge get s ++ id 4 220 ne get s ++ id 7 Swim ::
+      if and eq s.id Goblin and eq get s ++ id 15 0 and ge get s ++ id 4 220 ne get s ++ id 7 Swim ::
         set pick id
     return pick
   fn launch b s:m den ::
@@ -386,6 +394,65 @@ decls :
     if tied s g den ::
       campaign s den
     ret
+  fn endWatch v s:m den id ::
+    put s ++ den Sentinel 0; put s ++ den WatchRest 48
+    put s ++ id 15 0; put s ++ id 7 Walk; put s ++ id 8 0; put s ++ id 9 0
+    ret
+  fn watchRoute v s:m g:r den ::
+    let ward ++ den Sentinel; let rest ++ den WatchRest
+    let report ++ den LastStop; let id s.ward
+    if eq id 0 ::
+      if gt s.rest 0 ::
+        put s rest -- s.rest 1; ret
+      if or lt get s ++ den Tenants 7 eq get s ++ den Stations 0 ::
+        ret
+      if inv tied s g den ::
+        ret
+      set id enlist s den
+      if eq id 0 ::
+        ret
+      put s ward id; put s ++ id 15 Mustering; put s ++ id 7 Guard
+      put s ++ id 8 0; put s report 0
+    if or ne s.id Goblin eq get s ++ id 15 0 ::
+      put s ward 0; ret
+    let pos get s ++ id 12; put s ++ id 14 pos
+    let phase ++ id 15
+    if inv tied s g den ::
+      endWatch s den id
+      let dropped :6 footing s g id Goblin get s ++ id 1
+      ret
+    if gt s.rest 0 ::
+      put s rest -- s.rest 1; ret
+    if eq s.phase Mustering ::
+      if :6 footing s g id Goblin get s ++ id 1 ::
+        endWatch s den id; ret
+      if inv corridor s g den id 0 ::
+        endWatch s den id; ret
+      if eq get s ++ id 12 get s ++ den Trail ::
+        enterPass s den id +; put s phase Climbing
+      ret
+    let up eq s.phase Climbing
+    let segment get s ++ id 9; let dock :2 dockIndex segment
+    if ge dock 0 ::
+      let mark ++ segment select up 0 16
+      let progress get s ++ id 13; let mid >>> spanOn s den segment 1
+      if and ne s.report mark le abs -- progress mid 2 ::
+        put s report mark; put s rest ++ 16 and hash id mark s.Tick 15
+        put s OutpostVisits ++ s.OutpostVisits 1; ret
+    let status passage s g den id up
+    if lt status 0 ::
+      otherwise up ::
+        put s phase Descending
+      ::
+        endWatch s den id
+        let dropped :6 footing s g id Goblin get s ++ id 1
+      ret
+    if gt status 0 ::
+      otherwise up ::
+        put s rest 40; put s phase Descending; enterPass s den id -
+      ::
+        put s Circuits ++ s.Circuits 1; endWatch s den id
+    ret
   fn realms v s:m g:m q:m bank ::
     for i 0 Chiefdoms ::
       let den get s ++ Order i
@@ -411,14 +478,14 @@ decls :
               let trip get s ++ slot 15
               if and eq material g pos Water or eq trip Climbing eq trip Descending ::
                 let afloat :4 swim s g slot
-                if eq s.slot 0 ::
+                if and eq s.slot 0 eq get s ++ den Captain slot ::
                   abandon s den slot
       if eq and s.Tick 7 i ::
         watchHall s g den
         let hero get s ++ den Captain
         if ne hero 0 ::
           put s ++ hero 14 get s ++ hero 12
-        patrol s g den
+        watchRoute s g den; patrol s g den
     ret
 entry 'realms'
 name raids
