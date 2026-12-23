@@ -1,0 +1,24 @@
+!k2 (
+const (
+ActionCount 4918320
+ActionError 4918321
+ActionLog 4918336
+ActionLimit 1026
+)
+decls :
+  fn fresh v s:m g:m q:m seed ::
+    put s Seed seed; put s Tick 0; put s Animate 0; put s Active neg 1
+    put q ActionCount 0; ret
+  fn toolStroke v s:m g:m q:m p k size ax ay bx by ::
+    let n q.ActionCount
+    if ge n ActionLimit ::
+      put q ActionError 1; ret
+    let at ++ ActionLog << n 3
+    put q at p; put q ++ at 1 k; put q ++ at 2 size
+    put q ++ at 3 ax; put q ++ at 4 ay; put q ++ at 5 bx; put q ++ at 6 by
+    put q ActionCount ++ n 1; ret
+  fn toolPower v s:m g:m q:m p ::
+    toolStroke s g q p neg 1 s.Selected 0 0 0 0; ret
+entry 'fresh'
+name requestSeed
+)

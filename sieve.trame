@@ -79,7 +79,7 @@ decls :
     if eq laneID 255 ::
       put ranks ++ 32768 group 0 sum
     ret
-  fn choose v ::
+  fn selectTiles v ::
     let demand 0
     for i 0 128 ::
       let at ++ 32768 i; let n ranks.at
@@ -103,7 +103,7 @@ decls :
         put status 31 ++ status.31 1
       put status 6 sum
     ret
-  fn scatter v ::
+  fn emitTiles v ::
     let i gid 0; let bitsHere masks.i
     let bank ctl.DBank; let next xor bank BankSize
     put queue ++ bank i 0

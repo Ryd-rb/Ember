@@ -128,9 +128,7 @@ decls :
     if eq and r 31 0 ::
       let born scatter s g q bank id r
     ret
-  fn floatKelp v s:m g:r q:r id ::
-    if ne s.id Algae ::
-      ret
+  fn floatWith v s:m g:r id velocity ::
     let hold ++ id 6
     if ne s.hold 0 ::
       if :2 soil material g s.hold ::
@@ -154,7 +152,6 @@ decls :
       let afloat and rise :4 corner g p ++ dir 4
       let slack and eq material g drift Water :4 corner g p ++ dir sign
       set dest select afloat lift select slack drift p
-      let velocity :4 incoming q p s.Tick
       if ge velocity 16 ::
         let face and velocity 7; let next :3 neighbor p face
         if and eq material g next Water :4 corner g p face ::
@@ -163,6 +160,10 @@ decls :
       if and :4 corner g p dir or eq below Water ne and Breath :2 bits below 0 ::
         set dest base
     put s place dest; put s ++ id 1 :2 bearing dest; put s ++ id 2 radial dest; ret
+  fn floatKelp v s:m g:r q:r id ::
+    if eq s.id Algae ::
+      floatWith s g id :4 incoming q get s ++ id 3 s.Tick
+    ret
   fn orchard v s:m g:m q:m bank ::
     for j 0 64 ::
       floatKelp s g q herb and ++ << s.Tick 6 j 2047
@@ -193,9 +194,8 @@ decls :
       remember s id Sapling a p 1 seed; put s ++ id 6 min 88 ++ 22 ** 4 size
       put s Planted ++ s.Planted 1
     ret
-  fn garden v s:m g:m q:m ::
-    put s Trees 0
-    for i 0 768 ::
+  fn sowRange v s:m g:m q:m first last ::
+    for i first last ::
       let r hash i 42 s.Seed; let a ++ */ i OrbitSize 768 and r 31
       let wet lt elevation s a Sea
       let biome :3 habitatOf s a
@@ -210,6 +210,8 @@ decls :
           for j 0 ++ 2 and r 7 ::
             flourish s g q 0 id
     ret
+  fn garden v s:m g:m q:m ::
+    put s Trees 0; sowRange s g q 0 768; ret
 entry 'garden'
 name flora
 )

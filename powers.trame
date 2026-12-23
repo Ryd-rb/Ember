@@ -173,7 +173,7 @@ decls :
       blast s g q next x y 28 Air r; blast s g q next x y 16 Lava r
       blast s g q next x y 22 Fire r
     put s charge -- s.charge Cost; put s LastCast ++ 1 s.Tick; ret
-  fn awaken v s:m g:m q:m ::
+  fn seedClimate v s:m ::
     for i 0 9 ::
       put s ++ Energy i Charge
     put s Moon 3800; put s Separation :2 lunarRange s.Moon; put s Fresh 1
@@ -190,7 +190,21 @@ decls :
       condense s j temp
       put s ++ CloudBulk j << min 64 get s zone << j 8 8
     put s Condensed 0
+    ret
+  fn awaken v s:m g:m q:m ::
+    seedClimate s
     garden s g q; populate s g; excavate s g q; aquifers s g; colonize s g; ret
+  fn applyStroke v s:m g:m q:m p k size ax ay bx by ::
+    otherwise eq k Tree ::
+      let distance max abs sub bx ax abs sub by ay
+      let n :4 clamp div distance max 23 mul size 5 1 32
+      for i 1 add n 1 ::
+        sow s g q add ax */ i sub bx ax n add ay */ i sub by ay n size
+    ::
+      stroke s g q bank s ax ay bx by size k xor s.Seed s.Tick
+      if ne and Bound :2 bits k 0 ::
+        loosen q p
+    ret
 entry 'cast'
 name powers
 )

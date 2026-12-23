@@ -142,7 +142,7 @@ decls :
     if ge coast 0 ::
       let seaLife habitat s g animal ++ Marine town Minnow coast r
     ret
-  fn populate v s:m g:r ::
+  fn settlements v s:m g:r ::
     for town 0 Towns ::
       let base << town 11; let site neg 1; let score 1000
       for j 0 128 ::
@@ -152,7 +152,9 @@ decls :
           set site a; set score cost
       if ge site 0 ::
         settle s g town site hash town site s.Seed
-    for i ++ Land Towns Shallows ::
+    ret
+  fn hatchRange v s:m g:r first last ::
+    for i first last ::
       let id animal i; let r hash i 7 s.Seed
       let land select eq and i 7 0 Fox select eq and i 1 0 Deer Hare
       let bird ++ Gull rem i 3; let swimmer select eq and i 3 0 Crab select eq and i 1 0 Tuna Minnow
@@ -161,6 +163,9 @@ decls :
         if eq s.id 0 ::
           let a and hash i j r 32767; let ok habitat s g id species a r
     ret
+  fn populate v s:m g:r ::
+    settlements s g
+    hatchRange s g ++ Land Towns Shallows; ret
   fn prey i s:r a marine:b ::
     let start select marine Marine Land; let best 0; let gap 261
     for i start ++ start 192 ::
@@ -914,14 +919,13 @@ decls :
       set direction swimToward s g id a h direction
       if eq direction 0 ::
         return +
-    let next and ++ a << direction 1 32767
-    if inv paddle s g id next h ::
-      let short and ++ a direction 32767
-      if inv paddle s g id short h ::
-        if and inv tired inv hard ceiling ::
-          if haulOut s g id direction ::
-            return +
-        let turn paddle s g id and -- a << direction 1 32767 h
+    for trial 0 3 ::
+      if and eq trial 2 and inv tired inv hard ceiling ::
+        if haulOut s g id direction ::
+          return +
+      let stride select eq trial 0 2 select eq trial 1 1 neg 2
+      if paddle s g id and ++ a ** direction stride 32767 h ::
+        return +
     return +
   fn fall b s:m g:r id ::
     let pos ++ id 12; let high ++ id 2; let speed ++ dossier id 11
@@ -970,11 +974,11 @@ decls :
     if or hard material g p inv stands g p d ::
       let moved fall s g id
     ret
-  fn rideStream v s:m g:r q:r id ::
+  fn rideWith v s:m g:r id flow ::
     let k s.id
     if or eq k 0 inv or eq get s ++ id 7 Swim or eq k Minnow eq k Tuna ::
       ret
-    let p get s ++ id 12; let flow :4 incoming q p ++ s.Tick 1
+    let p get s ++ id 12
     if lt flow 16 ::
       ret
     if and eq k People or ne get s ++ dossier id 6 0 :3 away s id ::
@@ -985,6 +989,8 @@ decls :
     if wetStroke g p dest ::
       put s ++ id 12 dest; put s ++ id 1 :2 bearing dest; put s ++ id 2 radial dest
     ret
+  fn rideStream v s:m g:r q:r id ::
+    rideWith s g id :4 incoming q get s ++ id 12 ++ s.Tick 1; ret
   fn afterFlow v s:m g:r q:r ::
     for j 0 >>> Actors 3 ::
       let i ++ << j 3 and s.Tick 7; let id animal i
@@ -1015,25 +1021,31 @@ decls :
     let pos ++ id 12; let high ++ id 2; let here material g s.pos
     if or le s.high 4 or eq here Fire eq here Lava ::
       perish s id; return +
-    if and ge k Gull le k Heron ::
-      if eq here Water ::
-        let tip neighbor s.pos ++ nadir s.pos 4
-        let up material g tip
-        if or inv :4 openCorner g s.pos tip or eq up Water or hard up ne and Hot :2 bits up 0 ::
-          return swim s g id
+    let bird and ge k Gull le k Heron
+    let drop -
+    otherwise bird ::
+      if ne here Water ::
+        return -
+      let tip neighbor s.pos ++ nadir s.pos 4
+      let up material g tip
+      if inv or inv :4 openCorner g s.pos tip or eq up Water or hard up ne and Hot :2 bits up 0 ::
         put s pos tip; put s high radial tip; put s ++ id 1 :2 bearing tip
         dryFeet s id; put s ++ id 8 0; return +
-      return -
-    if and ge k Minnow le k Crab ::
-      return stranded s g id eq here Water
-    if eq here Water ::
-      let d nadir s.pos
-      let free ne and Breath :2 bits material g neighbor s.pos d 0
-      let top neighbor s.pos ++ d 4
-      if and free and :4 openCorner g s.pos top ne and Breath :2 bits material g top 0 ::
-        dryFeet s id; return fall s g id
-    if swim s g id ::
-      put s ++ dossier id 11 0; return +
+    ::
+      if and ge k Minnow le k Crab ::
+        return stranded s g id eq here Water
+      if eq here Water ::
+        let d nadir s.pos
+        let free ne and Breath :2 bits material g neighbor s.pos d 0
+        let top neighbor s.pos ++ d 4
+        if and free and :4 openCorner g s.pos top ne and Breath :2 bits material g top 0 ::
+          dryFeet s id; set drop +
+    if inv drop ::
+      let afloat swim s g id
+      if bird ::
+        return afloat
+      if afloat ::
+        put s ++ dossier id 11 0; return +
     return fall s g id
   fn migrate v s:m g:r id k a goal r ::
     let face ++ id 3; let height ++ id 2; let bird and ge k Gull le k Heron
@@ -1293,7 +1305,7 @@ decls :
     if ne s.tree 0 ::
       releaseCut s q town; put s ++ d Litter 0
     ret
-  fn community v s:m g:m q:m bank ::
+  fn townTurn v s:m g:m q:m bank ::
     if eq and s.Tick 7 0 ::
       for j 0 Towns ::
         let id village j; let heatTime ++ id 5; let birth ++ id 7
@@ -1303,11 +1315,14 @@ decls :
           tendRow s g q bank patchAt id and >>> s.Tick 6 3
         if gt get s ++ id 4 0 ::
           upkeep s g q bank id
-    watchSites s g q bank village and s.Tick 15
+    watchSites s g q bank village and s.Tick 15; ret
+  fn socialTurn v s:m g:m q:m bank ::
     for j 0 >>> Animals 3 ::
       let i ++ << j 3 and s.Tick 7; let id animal i
       behave s g q bank id hash i s.Tick s.Seed
     ret
+  fn community v s:m g:m q:m bank ::
+    townTurn s g q bank; socialTurn s g q bank; ret
 entry 'community'
 name life
 )

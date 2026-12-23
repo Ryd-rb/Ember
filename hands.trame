@@ -76,13 +76,6 @@ decls :
         put s Angle << s.homeID 7; put s Zoom 524288
         put s Altitude :2 whole add get s add homeID 1 22; ret
     home s; ret
-  fn fresh v s:m g:m q:m seed ::
-    put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
-    for i Season Heights ::
-      put s i 0
-    for i Deep Records ::
-      put s i 0
-    generate s g q seed; awaken s g q; home s; ret
   fn accept v s:m t:m g:m q:m opt ::
     if ne opt s.Choice ::
       put s Choice opt; put s Confirm 0
@@ -123,15 +116,7 @@ decls :
       ::
         if and eq p b inv and pour flag Pour :2 bits k ::
           ret
-    otherwise eq k Tree ::
-      let distance max abs sub bx ax abs sub by ay
-      let n clamp div distance max 23 mul size 5 1 32
-      for i 1 add n 1 ::
-        sow s g q add ax */ i sub bx ax n add ay */ i sub by ay n size
-    ::
-      stroke s g q :2 bank s ax ay bx by size k xor s.Seed s.Tick
-      if ne and Bound :2 bits k 0 ::
-        loosen q p
+    toolStroke s g q p k size ax ay bx by
     put t add a 4 p; put t add a 5 k; ret
   fn press v s:m t:m v:r g:m q:m id x y erase ::
     release s t id
@@ -140,7 +125,7 @@ decls :
     let action select eq id Trigger 0 :5 hit s v x y
     if eq action 0 ::
       if yes s Mode ::
-        cast s g q :4 point v x y
+        toolPower s g q :4 point v x y
         if eq id Trigger ::
           let inputSlot findTouch t 0
           if ge inputSlot 0 ::

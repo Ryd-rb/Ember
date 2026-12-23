@@ -91,7 +91,7 @@ decls :
       if eq neighbor cursor :2 nadir p dest ::
         return dest
     return neighbor cursor and >>> plan 26 7
-  fn claim v keys:m p packed token clear:b ::
+  fn reservePath v keys:m p packed token clear:b ::
     let dest and packed PosMask
     otherwise clear ::
       atomAnd keys p 0; atomAnd keys dest 0

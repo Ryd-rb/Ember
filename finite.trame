@@ -1,0 +1,50 @@
+!d2 (
+name finite
+title 'Ember • Physical laws'
+graphics viewer
+kernels :29 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers referenceSeed hands interface laws domains
+memory ::
+  events input; words cells 19922960; words status 64
+labels :0
+images :0
+report status
+entries ::
+  domainInit 1 1 1 0 1 :1 input :1 status
+  testaddressLaw 128 1 1 0 256 :0 :1 status
+  testdownLaw 128 1 1 0 256 :0 :1 status
+  testorbitLaw 128 1 1 0 256 :0 :1 status
+  teststickLaw 128 1 1 0 256 :0 :1 status
+  testtimeLaw 128 1 1 0 256 :0 :1 status
+  teststampLaw 128 1 1 0 256 :0 :1 status
+  testpackingLaw 128 1 1 0 256 :0 :1 status
+  testmaterialsLaw 128 1 1 0 256 :0 :1 status
+  testpaletteLaw 128 1 1 0 256 :0 :1 status
+  testdepthLaw 128 1 1 0 256 :0 :1 status
+  testcompassLaw 128 1 1 0 256 :0 :1 status
+  testcoreLaw 128 1 1 0 256 :0 :1 status
+  testlavaLaw 128 1 1 0 256 :0 :1 status
+  testlunarLaw 128 1 1 0 256 :0 :1 status
+  domainEnd 1 1 1 0 14 :0 :1 status
+indirect :0
+startup ::
+  run domainInit 1 1 1
+  run testaddressLaw 8192 1 1
+  run testdownLaw 16289 1 1
+  run testorbitLaw 32768 1 1
+  run teststickLaw 1024 1 1
+  run testtimeLaw 3126 1 1
+  run teststampLaw 32 1 1
+  run testpackingLaw 256 1 1
+  run testmaterialsLaw 1152 1 1
+  run testpaletteLaw 1 1 1
+  run testdepthLaw 317 1 1
+  run testcompassLaw 1 1 1
+  run testcoreLaw 516 1 1
+  run testlavaLaw 2 1 1
+  run testlunarLaw 256 1 1
+frame ::
+  run domainEnd 1 1 1
+loop ::
+  poll input
+  draw triangle terrain display 3 1 opaque always; present
+)

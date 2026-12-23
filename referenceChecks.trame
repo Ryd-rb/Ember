@@ -1,0 +1,12 @@
+!k2 (
+const ()
+decls :
+  fn validatePlanet i s:m t:m v:m g:m q:m e:m d:m m:r ::
+    let code :9 validate s t v g q e d m
+    if ne code 0 ::
+      return code
+    blank s g q 173
+    return :3 checkBacking g q
+entry 'validatePlanet'
+name referenceChecks
+)

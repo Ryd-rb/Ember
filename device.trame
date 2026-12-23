@@ -20,8 +20,8 @@ entries ::
   seedLoad 256 1 1 0 1 :1 ctl :2 cells queue
   packet 1 1 1 0 1024 :1 input :2 ctl status
   tally 256 1 1 256 1 :2 ctl queue :2 masks ranks
-  choose 1 1 1 0 128 :0 :3 ctl ranks status
-  scatter 256 1 1 0 32 :2 masks ranks :3 ctl queue work
+  selectTiles 1 1 1 0 128 :0 :3 ctl ranks status
+  emitTiles 256 1 1 0 32 :2 masks ranks :3 ctl queue work
   offer 64 1 1 0 128 :5 ctl work cells stamps momentum :3 plans claims change
   resolve 64 1 1 0 32 :5 ctl work cells plans claims :4 payload counts queue change
   commit 64 1 1 0 32 :4 ctl work payload change :6 plans cells stamps momentum claims queue
@@ -39,8 +39,8 @@ startup ::
 frame ::
   run packet 1 1 1
   run tally 128 1 1
-  run choose 1 1 1
-  run scatter 128 1 1
+  run selectTiles 1 1 1
+  run emitTiles 128 1 1
   via witness checkOrder
   repeat 2 ::
     via offer jobs

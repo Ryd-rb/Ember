@@ -1,0 +1,57 @@
+!c2 uses palette:1 centerOf:2 journal:3 observatory:2 supportAudit:2
+(
+name workloads
+const ()
+decls :
+  fn wallTrial v ::
+    if and eq ctl.DDev 70 eq status.187 0 ::
+      let code :3 checkBacking cells queue
+      put status 1 code; put status 187 1
+    ret
+  fn testWorld v ::
+    let mode ctl.DDev; let i input.14
+    if eq mode 100 ::
+      let k palette rem div i 20 9; let x ++ 1096 rem ** i 9 6000
+      let y ++ 540 ** rem div i 20 7 71; let seed xor state.Seed state.Tick
+      let bank << and state.Tick 1 15
+      if or ne k Tree eq rem i 6 0 ::
+        stroke state cells queue bank x y ++ x 9 ++ y 3 select eq k Tree 6 10 k seed
+      if eq rem i 45 0 ::
+        stroke state cells queue bank 3560 780 3580 1090 5 Air seed
+    if and eq mode 1 lt rem i 480 240 ::
+      flood state cells queue
+    if eq mode 3 ::
+      voyage state cells queue i
+      project state view input.0 input.1
+    if and or eq mode 30 eq mode 31 eq i 0 ::
+      for j 0 Sectors ::
+        put state ++ WindOrigins j centerOf state j
+    ret
+  fn outcomes v ::
+    let mode ctl.DDev; let total state.Active
+    if eq mode 31 ::
+      set total journal state cells and input.14 63
+    if and ge mode 4 le mode 30 ::
+      let level 0
+      otherwise eq mode 17 ::
+        set level supportAudit state cells
+      ::
+        set level observatory state mode
+      set total -- level state.Sample
+      put state Sample level
+    put status 60 total; put status 61 ++ status.61 total
+    put status 62 state.Births; put status 63 state.Deaths
+    put status 64 state.Families; put status 65 state.Huts; put status 66 state.Growth
+    put status 67 state.Rainfall; put status 68 state.Evaporated; put status 69 state.Condensed
+    put status 70 state.RaidCount; put status 71 state.Parties; put status 72 state.Taken
+    put status 73 state.Rescued; put status 74 state.Circuits; put status 75 state.Crossings
+    put status 76 state.Smelted; put status 77 state.Felled; put status 78 state.Excavated
+    put status 79 state.Departure; put status 80 state.Deals; put status 81 state.Returned
+    put status 82 state.Transpired; put status 83 state.Absorbed; put status 84 state.Seeps
+    put status 85 state.Quenched; put status 86 state.Crusted; put status 87 state.Swimmers
+    put status 88 state.Drowned; put status 89 state.Flocks; put status 90 state.Trades
+    put status 91 state.Attacks; put status 92 state.Crafted; put status 93 state.Dug
+    put status 94 state.Camps; put status 95 state.Launches; put status 96 state.Landings
+    put status 97 state.Wrecks; put status 98 state.Farthest; put status 99 state.OutpostVisits
+    ret
+)

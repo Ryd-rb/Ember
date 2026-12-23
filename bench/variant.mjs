@@ -60,10 +60,10 @@ if(kind.startsWith('dense')){
   // Never service an inactive tile or change the order used to choose work.
   const large=kind==='dense32',groups=large?65536:262144,passes=large?4:1
   edit('device','words work 1048576','words denseRanks 1048576; words work 1048576')
-  edit('device','  scatter 256 1 1 0 32 :2 masks ranks :3 ctl queue work',
-       '  wipe 256 1 1 0 1 :0 :1 denseRanks\n  scatter 256 1 1 0 32 :2 masks ranks :4 ctl queue work denseRanks')
-  edit('device','  run scatter','  run wipe 4096 1 1\n  run scatter')
-  edit('sieve','  fn scatter v ::','  fn wipe v ::\n    put denseRanks gid 0 0; ret\n  fn scatter v ::')
+  edit('device','  emitTiles 256 1 1 0 32 :2 masks ranks :3 ctl queue work',
+       '  wipe 256 1 1 0 1 :0 :1 denseRanks\n  emitTiles 256 1 1 0 32 :2 masks ranks :4 ctl queue work denseRanks')
+  edit('device','  run emitTiles','  run wipe 4096 1 1\n  run emitTiles')
+  edit('sieve','  fn emitTiles v ::','  fn wipe v ::\n    put denseRanks gid 0 0; ret\n  fn emitTiles v ::')
   edit('sieve','put work rank id','put work rank id; put denseRanks id ++ rank 1')
   edit('sieve','launch jobs select fair 0 count 1 1','launch jobs select or fair eq count 0 0 '+groups+' 1 1')
   edit('device','jobs 81920','jobs '+groups)

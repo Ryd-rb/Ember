@@ -1,0 +1,196 @@
+!c2 uses damp:1 mix:1 zone:1 parcel:2 storehouse:1 village:1 permeable:1 label:8
+(
+name observe
+const ()
+decls :
+  fn inspection v ::
+    let deep eq ctl.DDev 65
+    put status 128 ctl.DInitial; put status 129 ctl.DSearched; put status 130 ctl.DReplayed
+    put status 131 ctl.DBudget; put status 132 ctl.DGeneration
+    let test or or eq ctl.DDev 32 eq ctl.DDev 64 deep
+    for i 100 122 ::
+      put status i 0
+    for i 10 21 ::
+      put status i 0
+    launch inventory select test 65536 0 1 1
+    launch atmosphereCheck select test 1 0 1 1
+    launch books select test 19213 0 1 1
+    launch trajectories select deep 262144 0 1 1
+    launch wetClear select test 512 0 1 1
+    launch wetLedger select test 4096 0 1 1
+    for i 181 187 ::
+      put status i 0
+    for i 159 168 ::
+      put status i 0
+    ret
+  fn inventoryTile v ::
+    let i gid 0; let word cells.i
+    if ne word 0 ::
+      let tag mix xor word ** i 1393835911
+      atomXor shared 4 tag; atomAdd shared 5 tag
+      for j 0 4 ::
+        let value and word 255; let k and value 15
+        if ne k Air ::
+          atomAdd shared ++ 6 k 1
+        if eq k Water ::
+          atomAdd shared 0 1
+        if damp value ::
+          atomAdd shared 1 1
+        if or eq k Ice eq k Snow ::
+          atomAdd shared 2 1
+        if eq k Steam ::
+          atomAdd shared 3 1
+        set word >>> word 8
+    barrier
+    let j local 0
+    if lt j 16 ::
+      let sum get shared ++ 6 j
+      if ne sum 0 ::
+        atomAdd status ++ 100 j sum
+    if eq local 0 0 ::
+      if ne or shared.0 shared.1 0 ::
+        atomAdd status 11 shared.0; atomAdd status 12 shared.1
+      if ne or shared.2 shared.3 0 ::
+        atomAdd status 14 shared.2; atomAdd status 17 shared.3
+      atomXor status 19 shared.4; atomAdd status 20 shared.5
+    ret
+  fn recordTag v scratch:m j i value ::
+    if ne value 0 ::
+      let tag mix xor value ** i 1393835911
+      atomXor scratch j tag; atomAdd scratch ++ j 1 tag
+    ret
+  fn inventoryBooks v ::
+    let i gid 0
+    if lt i -- WallEnd WallBase ::
+      let packed get cells ++ WallBase i
+      recordTag shared 6 i packed
+      for j 0 16 ::
+        atomAdd shared ++ 8 and >>> packed << j 1 3 1
+    if lt i 524288 ::
+      recordTag shared 0 i state.i
+    if lt i QueueSize ::
+      let value queue.i
+      recordTag shared 2 i value
+      let stable or le i Survey or and ge i Seen lt i Shifting ge i Headers
+      if and stable and ne i Outflow ne i Forebay ::
+        recordTag shared 4 i value
+    barrier
+    if eq local 0 0 ::
+      if lt i -- WallEnd WallBase ::
+        atomXor status 181 shared.6; atomAdd status 182 shared.7
+        for j 0 4 ::
+          atomAdd status ++ 183 j get shared ++ 8 j
+      atomXor status 116 shared.0; atomAdd status 117 shared.1
+      atomXor status 118 shared.2; atomAdd status 119 shared.3
+      atomXor status 159 shared.4; atomAdd status 160 shared.5
+    ret
+  fn inventoryMotion v ::
+    let i gid 0
+    recordTag shared 0 i xor stamps.i ** momentum.i 879
+    barrier
+    if eq local 0 0 ::
+      atomXor status 120 shared.0; atomAdd status 121 shared.1
+    ret
+  fn clearWetAudit v ::
+    put work gid 0 0; ret
+  fn validPage b page tail ::
+    return and and ge page WetStore eq and page 15 0 lt >>> -- page WetStore 4 min WetLimit tail
+  fn wetAudit v ::
+    let t gid 0; let key get cells ++ Words t
+    if ne key 0 ::
+      let base and key 33554431
+      otherwise validPage base cells.WetNext ::
+        atomAdd work >>> -- base WetStore 4 1
+        let live 0; let invalid 0
+        recordTag shared 0 ++ Words t key
+        for a 0 16 ::
+          let addressOf ++ base a; let data cells.addressOf
+          if ne data 0 ::
+            recordTag shared 0 addressOf data
+            let terrain get cells or << t 4 a
+            for j 0 4 ::
+              let laneID << j 3; let plant and >>> data laneID 255
+              if ne plant 0 ::
+                set live ++ live 1
+                let wet and >>> terrain laneID 15
+                if or inv permeable plant eq and Carriers :2 bits wet 0 ::
+                  set invalid 1
+        if or eq live 0 ne live >>> key 25 ::
+          set invalid 1
+        atomAdd shared 2 1; atomAdd shared 3 live
+        if ne invalid 0 ::
+          atomAdd shared 4 1
+      ::
+        atomAdd shared 4 1
+    barrier
+    if eq local 0 0 ::
+      if ne or shared.2 shared.4 0 ::
+        atomXor status 161 shared.0; atomAdd status 162 shared.1
+        atomAdd status 163 shared.2; atomAdd status 164 shared.3
+        atomAdd status 165 shared.4
+    ret
+  fn freeAudit v ::
+    let free cells.WetFree; let n 0
+    let bad or gt cells.WetNext WetLimit gt cells.WetLive cells.WetNext
+    while and ne free 0 inv bad ::
+      otherwise validPage free cells.WetNext ::
+        let i >>> -- free WetStore 4
+        if ne work.i 0 ::
+          set bad +
+        put work i 1
+        recordTag status 161 free cells.free
+        set free cells.free; set n ++ n 1
+      ::
+        set bad +
+    put status 166 n
+    if or bad or ne status.165 0 or ne status.163 cells.WetLive ne ++ n cells.WetLive cells.WetNext ::
+      put status 1 12
+    ret
+  fn uniqueWetPages v ::
+    let i gid 0
+    if lt i cells.WetNext ::
+      if ne work.i 1 ::
+        atomAdd status 167 1
+    ret
+  fn storedWater v ::
+    if ne status.167 0 ::
+      put status 1 13
+    let vapor 0; let clouds 0; let stored 0; let drops 0
+    for i 0 Sectors ::
+      let z zone << i 8; set clouds ++ clouds state.z
+      for b 0 4 ::
+        let d parcel << i 8 b
+        set vapor ++ vapor get state ++ d Vapour
+      for n 0 128 ::
+        let cellAt ++ Droplets ++ << i 7 n
+        set drops ++ drops >>> state.cellAt 8
+    for j 0 Towns ::
+      let d storehouse village j
+      set stored ++ stored get state ++ d Cask
+    put status 10 ++ ++ ++ status.11 status.12 ++ status.17 status.14 ++ vapor ++ clouds stored
+    put status 13 vapor; put status 15 clouds; put status 16 stored; put status 18 drops
+    put status 122 cells.WetLive; put status 123 cells.WetNext; put status 124 cells.WetFree
+    put status 125 queue.FirstIn; put status 126 queue.Falling; put status 127 queue.Survey
+    if ne clouds drops ::
+      put status 1 2
+    ret
+  fn layoutFrame v ::
+    if and eq state.Sleep 0 eq state.Exit 0 ::
+      compose state touches view shapes type
+      if ne state.Paused 0 ::
+        label state shapes type GuideRock >>> state.ViewW 1 ++ >>> state.ViewH 1 287 Accent 255
+    put status 0 or state.Exit status.1; put status 8 state.Tick; put status 9 state.Drawn
+    put status 21 view.0; put status 22 view.1; put status 23 state.Active
+    put status 24 state.Regions; put status 25 state.FocusHeight
+    put status 26 state.Accum; put status 27 state.Animate; put status 28 state.Live
+    put status 29 state.Sleep; put status 30 state.Paused; put status 31 state.Slow
+    put status 32 state.Calendar; put status 33 state.Season
+    put status 34 state.Angle; put status 35 state.Altitude; put status 36 state.Zoom
+    put status 37 state.Selected; put status 38 state.Mode; put status 39 state.Destination
+    put status 133 state.Choice; put status 134 state.Confirm; put status 135 state.Buttons
+    put status 136 state.Radius; put status 137 state.Following; put status 138 state.CaveFocus
+    put status 139 state.LastCast; put status 140 state.Planted
+    for i 0 9 ::
+      put status ++ 141 i get state ++ Energy i
+    ret
+)

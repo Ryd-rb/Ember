@@ -1,12 +1,18 @@
 # Ember GPU simulation design
 
-Proposed replacement architecture | Ember `cf9f215` | Trame baseline `45f93d298d19da2d791d1561b368db4a3932c423`
+Development implementation | Ember baseline `cf9f215` | Original Trame baseline `45f93d298d19da2d791d1561b368db4a3932c423`
 
 ## Decision and scope
 
 Make the GPU the sole authority for the playable world, from seeded creation through the last tick. Keep the CPU as a platform host. Ship one simulation path. Retain the old revision as a compatibility reference and small independent test oracles outside the player. There is no CPU physics fallback, CPU replay on a missed deadline, permanent split between physics and strategy, or round trip through host terrain to draw a frame.
 
-The goal is more useful work during large disturbances without degrading settled worlds or changing the meaning of a second of game time. Throughput is an experiment. The design is unimplemented and no speedup is established.
+[The integrated development build](play.trame) runs a closed GPU graph. [The default player](main.trame) remains the reference until release qualification. [The verification record](GPU-VERIFICATION.md) separates measured results from planned experiments.
+
+## Owner amendments of 23 December 2026
+
+* The normal simulation target is 60 ticks/s. Quarter speed runs at 15 ticks/s. Preserve individual tick rules and all existing tick-count expectations. At the same number of ticks per year, a year now takes twice as long in real time. The 120 Hz packet replay remains available for compatibility checks.
+* Underground support can come from an indestructible background. Generate only common solid rock. The player can remove foreground cells, expose the backing and continue using the cleared space. A complete aligned 4×4 block of foreground rock or soil in a backed tile provides a fixed contact. Retain the original connected support search, movement checks, saturation handling and buoyancy elsewhere. A small isolated fragment can still fall.
+* Keep the original scale per tick, frame-time limits, useful progress, correctness and publication conditions. Report the original 629,145,600 positions/s comparison as well as the rate implied by the new clock.
 
 | Owner | Responsibilities |
 |---|---|
@@ -18,7 +24,7 @@ Host scheduling may change latency. Under identical submitted input packets, com
 
 ## Baseline and acceptance
 
-[Program](main.trame) links 31 kernels and a graphics module. [Tick](hands.trame) calls weather, settlements and other living systems on fresh worlds, then matter, seepage, pressure, eligible collapse and post-flow movement. Preserve the actual guards and order at the selected implementation base. [Matter](matter.trame) visits a tick-permuted set of awake tiles in place. Four byte cells share a word. Movement flags prevent duplicate updates. A change can affect later reads during the same sweep. [Planet](planet.trame) wakes overlapping tiles and initializes activity flags lazily. [Build and verification](README.trame) pins Trame and records scenario outputs.
+The original [program](main.trame) linked 31 kernels and a graphics module. [Tick](hands.trame) calls weather, settlements and other living systems on fresh worlds, then matter, seepage, pressure, eligible collapse and post-flow movement. Preserve the actual guards and order at the selected implementation base. [Matter](matter.trame) visits a tick-permuted set of awake tiles in place. Four byte cells share a word. Movement flags prevent duplicate updates. A change can affect later reads during the same sweep. [Planet](planet.trame) wakes overlapping tiles and initializes activity flags lazily. [Build and verification](README.trame) pins Trame and records scenario outputs.
 
 The pinned Trame files `bootstrap/surface/src/vulkan/{mod,memory,commands,pipeline,descriptors,device}.rs` implement a graphics path with per-slot uploads. Inspect the chosen upstream again before extending it. Reuse any compute support already landed. Keep gameplay in Ember Trame sources and generic services in Trame. No game-specific Rust solver.
 
@@ -26,11 +32,11 @@ The pinned Trame files `bootstrap/surface/src/vulkan/{mod,memory,commands,pipeli
 |---|---|
 | 8,192² cells | 67,108,864 positions, 1,048,576 logical 8×8 tiles |
 | 8,192 tiles per tick | Current configured primary sweep ceiling, 524,288 positions. Secondary work is extra. |
-| 120 Hz | 8.333 ms per world tick on average. At 60 frames/s two ticks share 16.667 ms with drawing and host overhead. |
-| First scale gate | 81,920 distinct eligible tiles serviced per tick under sustained demand, 5,242,880 positions per tick or 629,145,600/s at 120 Hz |
+| 60 Hz | 16.667 ms per tick including drawing and host overhead at 60 frames/s |
+| First scale gate | 81,920 distinct eligible tiles serviced per tick under sustained demand, 5,242,880 positions per tick or 314,572,800/s at 60 Hz |
 | Stretch experiment | One billion positions/s with full rules. Whole-world 120 Hz would require 8.05 billion/s. Neither is promised. |
 
-Proposed release gate on the local Radeon 890M at 1920×1080 with rendering enabled, normal speed, no profiling layers in timed runs. Sustain 120 completed simulation ticks/s within 1% over each 60 s dense run, meet the first scale gate when demand exists, p95 GPU frame time ≤16.67 ms and p99 ≤25 ms. Require no lost simulation time from catch-up clamping in steady scripted runs. Measure pacing and presentation separately. Report worst run. Also require faster completion of the same physical tasks than the fastest correct CPU configuration at the same clock, including measured results at equal budgets. If the CPU already meets the goal or GPU throughput fails to improve useful outcomes, report that before retiring the reference.
+Proposed release gate on the local Radeon 890M at 1920×1080 with rendering enabled, normal speed, no profiling layers in timed runs. Sustain 60 completed simulation ticks/s within 1% over each 60 s dense run, meet the first scale gate when demand exists, p95 GPU frame time ≤16.67 ms and p99 ≤25 ms. Require no lost simulation time from catch-up clamping in steady scripted runs. Measure pacing and presentation separately. Report worst run. Also require faster completion of the same physical tasks than the fastest correct CPU configuration at the same clock, including measured results at equal budgets. If the CPU already meets the goal or GPU throughput fails to improve useful outcomes, report that before retiring the reference.
 
 Count each serviced tile once per tick. Report occupied movable candidates, attempted and accepted moves, displacement, reactions, resolved pressure requests, overdue age by queue, outstanding work and time to settle separately. Never count halo loads, retries, dummy cells, repeated subpasses or padding as new throughput. A continuously fed workload must replace consumed matter through explicit sources and sinks with a ledger. A static scan cannot satisfy the gate.
 

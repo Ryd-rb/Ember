@@ -612,8 +612,13 @@ decls :
   fn journey v s:m g:m q:m bank town d ::
     let first ++ d Guide; let second ++ d Porter
     shiftIce s g q bank s.first; shiftIce s g q bank s.second
-    let free traveler s g town d first
-    let following traveler s g town d second
+    let free -; let following -
+    for j 0 2 ::
+      let ready traveler s g town d select eq j 0 first second
+      otherwise eq j 0 ::
+        set free ready
+      ::
+        set following ready
     if eq s.first 0 ::
       if eq s.second 0 ::
         roadLoss s g q bank d; ret

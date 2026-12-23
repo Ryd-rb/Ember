@@ -262,3 +262,144 @@ contributes to the service count.
 These are short initial comparisons of specific physical loads. They do
 not establish full-player equivalence, sustained 120 Hz, the billion-position
 goal or full-game frame pacing. The original reference remains available.
+
+## Integrated development player
+
+The pinned compiler for this integration is Trame
+`50e18b7295a3254e43dc5b0258cde9cb6ca1f684`. Run the following in a parent
+directory containing that checkout and Ember. Use fresh output filenames.
+
+```powershell
+node Trame/tools/tramec-device.mjs Ember Integrated.exe play
+node Ember/bench/world.mjs ./Integrated.exe
+node Trame/tools/tramec-device.mjs Ember Physical.exe finite
+./Physical.exe --probe 3 --workload --seed 6221105 --validation --samples
+node Trame/tools/tramec-device.mjs Ember Trial.exe device
+node Ember/bench/material.mjs validate ./Trial.exe
+```
+
+[The device plan](play.trame) links Trame simulation functions directly
+into compute entries. Input is a bounded host packet. Creation and
+regeneration expand the seed in dependency order. Separate device entries
+prepare terrain, climate, trees, towns, fauna, underground habitats,
+excavations and aquifers. A request to change planets resets queues,
+motion history and clocks before accepting further tool edits.
+The display reads the same resident storage that compute updates. An
+interactive run uses the platform event stream. Probe cases inject their
+own explicit test packets on the device.
+
+[Clock and gameplay](turns.trame) use integer accumulation. The normal
+target is 60 ticks/s with a quarter-speed rate of 15. The duration of
+a rule expressed in ticks is unchanged in the simulation. It takes
+twice as long on the wall clock as it did at 120 Hz. The six den passes
+run in order. The same applies to the interdependent town, person,
+construction, raid and trade decisions. Many decisions still execute
+serially on the GPU. Neither commands nor completion reports ask the
+host to pick a target, a path or a winner.
+
+[Material service](reactions.trame) compacts eligible tiles in rotating
+order. It reserves a prefix that can be serviced within 1,024 ordered
+reaction units and carries the suffix. A thermal tile costs one unit
+in addition to its marked cells. The prefix also runs two rounds of
+[proposal, arbitration and commit](transport.trame) for ordinary sand
+and water. One packed byte belongs to a single accepted transfer.
+A deterministic integer priority claims both endpoints and the intervening
+path. Atomic XOR composes disjoint byte updates to a common word. A
+particle marked as updated in this tick cannot win a second movement.
+A lost claim wakes the source for retry. A separate displacement counter
+records occupied exchanges. Heat, fire, phase changes, saturated sediment,
+flooded vegetation and interactions with the wet store use the ordered
+rules. Proposal retries do not add to the tile count.
+
+[Pressure](pressure.trame) searches independent candidate inlets in
+private workgroup scratch before ordered application. A conservative
+read radius includes both the inlet and the shores searched. Replay
+an affected proposal against current cells if a previous transfer
+changed its region or wet storage is nearly full. The validation mode
+also compares candidate results with the connected-flow solver.
+
+[Support](anchors.trame) snapshots the pending queue, predicts the next
+twelve tiles and prepares a local 128×128 contact graph for each. The
+10×10 seed region includes the one-cell halo. Only a fixed result can
+skip the ordered search. Movement, a patch boundary, a direction mismatch
+or stale evidence sends work to [the ordered solver](rubble.trame).
+The validation mode repeats accepted searches against current state.
+
+### Underground backing
+
+The last 65,536 words of the extended cell allocation hold two bits per
+8×8 tile. Zero means no backing. Codes one, two and three mean basalt,
+granite and limestone respectively. The seed, two noise scales and
+depth below the original terrain determine the strata. Backing begins
+at a tile-center depth of 12 cells. The foreground ore, fluid, gas
+and temperature generators never supply these codes. Generation clears
+the entire backing before rebuilding it. Gameplay writes, wet allocation,
+digging and inventory accounting stay in their own address ranges.
+
+A filled, aligned 4×4 block of rock or soil can hold a larger connected
+formation against the backing. Foreground ice, timber, foliage and
+individual loose pieces retain their movement and buoyancy rules.
+The camera can see dark rock through a dug opening. The backing cannot
+be mined, erased, flooded or collected. A pause-menu hint explains the
+support rule. The CPU reference creates no backing in ordinary play.
+Its new check runs the same small support experiment as device case 70
+after all original checks have returned success.
+
+### Test coverage and limits
+
+[The integrated checker](bench/world.mjs) observes simulation words only.
+Cases 66 and 67 exercise the old clock and wrap path. Cases 68 and 69
+exercise the new rate, slow motion, pause, resize, reset, controller
+and tool input, sleep and elapsed-time clamping. Case 65 checks pressure
+and structural decisions and tracks motion. Case 32 follows all seven
+water inventories, cloud consistency, wet page ownership, free-list
+membership and the immutable backing. Repeated rendered and compute-only
+runs compare every retired observation. These reductions provide strong
+regression checks but cannot establish full state identity by themselves.
+Case 70 tests the four backing codes, support of a complete block,
+release of a broken block and changes of foreground material.
+No image data is read back by these checks.
+
+The original checks, water checks, commerce checks, scenarios and physical
+law expectations remain intact. The portable build runs the installed
+candidate and the independent source evaluator. The device experiments
+do not by themselves establish equivalence to the old sequential sweep,
+sustained performance, or qualification for production.
+
+### Integration observations on the Radeon 890M
+
+The portable reference and three device programs were built against the
+same source inventory, SHA-256
+`8e73c113ac858b8b5e5695506d6cbe1735ec185fc98c9eadf737885eda6310e6`.
+The reference matched all twelve installed observations. The independent
+replay observed 3,976 of 3,976 startup and frame decision outcomes,
+11 original project workloads, 8,160 steps and 134 gameplay checkpoints.
+All 11 reference tests passed. An earlier build had an unwitnessed branch
+in the floating kelp helper. Both callers already checked the plant kind.
+Removing the redundant inner branch restored full coverage.
+
+The backing preview at seed 6221105 recorded 469,997 unbacked tiles,
+184,215 basalt tiles, 225,369 granite tiles and 168,995 limestone tiles.
+On a 721-step neutral trace the number of ordered support members
+accounted for fell from 2,932,727 to 2,529,199. Both versions recorded
+131 tumbles. With the new backing the 720 GPU frame samples after
+initialization had a median of 15.685 ms, a p95 of 47.343 ms and a p99
+of 61.270 ms. These are exploratory battery-powered measurements under
+concurrent reference verification. The long tail remains a release
+blocker. A first launch at the new executable path spent 216.49 s
+compiling the largest society pipeline. The same pipeline took 28.5 ms
+on a subsequent launch at that path. The Vulkan driver cache is external
+to Ember. A display driver change or a new location can incur preparation
+again. The startup window remains visible during interactive preparation.
+
+The integrated executable had SHA-256
+`5470fe5472ba9b55e75cbcb3107f874da5c255ea814b96ed43fad29f5628b94e`.
+It passed the scripted control checks and the backing experiment. For
+seed 6221105 all 192 diagnostic words matched at each of 112 paired
+structural and motion observations and 721 paired water observations
+with and without drawing. Total water stayed at 624,028 units for the
+initial state and all 720 subsequent steps. Both backing reductions
+and all four backing counts were invariant. The device law executable
+reported the original 14 case counts, 8,182,819 cases in all, and a
+zero failure mask. The separate material validation suite passed.
+No production switch has been made.

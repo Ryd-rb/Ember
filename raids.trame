@@ -300,14 +300,16 @@ decls :
     put s ++ person 7 Captive; dismiss s den id; ret
   fn letGo v s:m g:r den id ::
     let person get s ++ den Hostage
-    if ne person 0 ::
-      free s den person
-      put s ++ person 14 get s ++ person 12
-      let drop :6 footing s g person People get s ++ person 1
-    if ne id 0 ::
-      abandon s den id
-      put s ++ id 15 0; put s ++ id 9 0; put s ++ id 7 Walk; put s ++ id 8 0
-      let slip :6 footing s g id Goblin get s ++ id 1
+    for j 0 2 ::
+      let actor select eq j 0 person id
+      if ne actor 0 ::
+        otherwise eq j 0 ::
+          free s den person
+          put s ++ person 14 get s ++ person 12
+        ::
+          abandon s den id
+          put s ++ id 15 0; put s ++ id 9 0; put s ++ id 7 Walk; put s ++ id 8 0
+        let drop :6 footing s g actor select eq j 0 People Goblin get s ++ actor 1
     put s ++ den Chase 0; put s Lost ++ s.Lost 1
     ret
   fn suspended b s:m g:r den id status ::
@@ -550,29 +552,35 @@ decls :
         put s siege ++ s.siege 1; put s ++ id 7 Guard
         put s HeldLine ++ s.HeldLine 1; return +
     put s ++ id 7 Walk; return -
-  fn patrol v s:m g:r den ::
-    for j 0 3 ::
-      marchWing s g den wing den j j
-    let hero get s ++ den Captain; let person get s ++ den Hostage
-    if ne hero 0 ::
-      let state get s ++ hero 15
-      if and ne state Climbing ne state Descending ::
-        if :6 footing s g hero Goblin get s ++ hero 1 ::
-          if eq s.hero 0 ::
-            abandon s den hero
-          ret
-      if muster s den hero ::
+  fn captainTurn v s:m g:r den hero ::
+    let state get s ++ hero 15
+    if and ne state Climbing ne state Descending ::
+      if :6 footing s g hero Goblin get s ++ hero 1 ::
+        if eq s.hero 0 ::
+          abandon s den hero
         ret
-      if inv intercept s g den hero ::
-        travel s g den hero
-      let captive get s ++ den Hostage
-      if ne captive 0 ::
-        follow s hero captive
+    if muster s den hero ::
       ret
+    if inv intercept s g den hero ::
+      travel s g den hero
+    let captive get s ++ den Hostage
+    if ne captive 0 ::
+      follow s hero captive
+    ret
+  fn keeperTurn v s:m g:r den person ::
     if ne person 0 ::
       held s g den person; ret
     if tied s g den ::
       campaign s den
+    ret
+  fn patrol v s:m g:r den ::
+    for j 0 3 ::
+      marchWing s g den wing den j j
+    let hero get s ++ den Captain
+    otherwise ne hero 0 ::
+      captainTurn s g den hero
+    ::
+      keeperTurn s g den get s ++ den Hostage
     ret
   fn endWatch v s:m den id ::
     put s ++ den Sentinel 0; put s ++ den WatchRest 48
@@ -633,40 +641,48 @@ decls :
       ::
         put s Circuits ++ s.Circuits 1; endWatch s den id
     ret
+  fn denCrew v s:m g:m q:m bank i ::
+    let den get s ++ Order i
+    if eq and s.Tick 255 0 ::
+      clockHall s g den
+    for b 0 2 ::
+      let j ++ and s.Tick 7 << b 3; let slot goblin den j
+      if eq s.slot Goblin ::
+        shiftIce s g q bank slot
+        let pos get s ++ slot 12
+        let age ++ slot 4; put s age ++ s.age 1
+        let faint :4 drawBreath s g slot
+        otherwise or faint ne and Hot :2 bits material g pos 0 ::
+          if eq get s ++ den Captain slot ::
+            abandon s den slot
+          if inv faint ::
+            perish s slot
+        ::
+          otherwise eq get s ++ slot 15 0 ::
+            put s ++ slot 14 pos
+            if inv :6 footing s g slot Goblin get s ++ slot 1 ::
+              labor s g q bank den slot j
+          ::
+            let trip get s ++ slot 15
+            if and eq material g pos Water or eq trip Climbing eq trip Descending ::
+              let afloat :4 swim s g slot
+              if and eq s.slot 0 eq get s ++ den Captain slot ::
+                abandon s den slot
+    ret
+  fn denWatch v s:m g:r den ::
+    watchHall s g den
+    let hero get s ++ den Captain
+    if ne hero 0 ::
+      put s ++ hero 14 get s ++ hero 12
+    watchRoute s g den
+    ret
   fn realms v s:m g:m q:m bank ::
     for i 0 Chiefdoms ::
-      let den get s ++ Order i
-      if eq and s.Tick 255 0 ::
-        clockHall s g den
-      for b 0 2 ::
-        let j ++ and s.Tick 7 << b 3; let slot goblin den j
-        if eq s.slot Goblin ::
-          shiftIce s g q bank slot
-          let pos get s ++ slot 12
-          let age ++ slot 4; put s age ++ s.age 1
-          let faint :4 drawBreath s g slot
-          otherwise or faint ne and Hot :2 bits material g pos 0 ::
-            if eq get s ++ den Captain slot ::
-              abandon s den slot
-            if inv faint ::
-              perish s slot
-          ::
-            otherwise eq get s ++ slot 15 0 ::
-              put s ++ slot 14 pos
-              if inv :6 footing s g slot Goblin get s ++ slot 1 ::
-                labor s g q bank den slot j
-            ::
-              let trip get s ++ slot 15
-              if and eq material g pos Water or eq trip Climbing eq trip Descending ::
-                let afloat :4 swim s g slot
-                if and eq s.slot 0 eq get s ++ den Captain slot ::
-                  abandon s den slot
+      denCrew s g q bank i
       if eq and s.Tick 7 i ::
-        watchHall s g den
-        let hero get s ++ den Captain
-        if ne hero 0 ::
-          put s ++ hero 14 get s ++ hero 12
-        watchRoute s g den; patrol s g den
+        let den get s ++ Order i
+        denWatch s g den
+        patrol s g den
     ret
 entry 'realms'
 name raids

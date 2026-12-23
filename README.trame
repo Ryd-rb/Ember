@@ -28,11 +28,16 @@ requires :
 build :
   'In PowerShell, start in the parent folder of this checkout. Rename a GitHub source ZIP folder to Ember if necessary.'
   'Use the compiler revision below for the CPU reference and the !c2 and !d2 device trials.'
+  'To play the GPU development build, run node Trame/tools/tramec-device.mjs Ember Ember-GPU.exe play and then ./Ember-GPU.exe.'
+  'The first launch prepares Vulkan pipelines. The startup window shows progress. Later launches from the same location usually reuse the driver cache.'
+  'The GPU build uses 60 ticks per second or 15 in slow motion. Tick counts for seasons and powers are unchanged.'
+  'The dark basalt, granite and limestone behind deep excavations is permanent. It holds large blocks in place. You can dig the foreground and still see this backing.'
+  'The default build below remains the CPU reference until the replacement passes the release checks.'
   'For the independent GPU material trial, use node Trame/tools/tramec-device.mjs Ember Trial.exe device.'
   'The trial runs a test load. See GPU-VERIFICATION.md for scope, measurement and reference checks.'
   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
-  'git -C Trame -c core.autocrlf=false checkout --detach ddbbe562ae8b9e7a6502e00d563dc8d462ebae39'
+  'git -C Trame -c core.autocrlf=false checkout --detach 50e18b7295a3254e43dc5b0258cde9cb6ca1f684'
   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
   './Ember.exe --check | Out-String'
@@ -148,7 +153,7 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :33 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers hands interface checks waterChecks commerceChecks scenarios laws optics
+sources :36 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers referenceSeed hands interface checks waterChecks commerceChecks scenarios laws wallChecks referenceChecks optics
 
 verify :
   :4 6221105 0 720 1737604; :4 6221105 1 720 3602873; :4 6221105 2 720 492819

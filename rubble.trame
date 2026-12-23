@@ -1,5 +1,5 @@
 !k2 uses material:2 inside:2 col:1 row:1 neighbor:2
-  nadir:1 read:2 index:2 moved:3 understory:2
+  nadir:1 read:2 index:2 moved:3 understory:2 wallHolds:2
 (
 const (
 Free bits Air Smoke Steam
@@ -63,6 +63,8 @@ decls :
       let dense ne and Ground :2 bits k0 0
       let mask select dense Ground select eq k0 Ice :2 bits Ice or Fuel Ground
       if dense ::
+        if wallHolds g p ::
+          return neg end
         let above material g neighbor p ++ dir 4
         if or eq and Ground :2 bits above 0 eq and -- i start 15 0 ::
           if substrate g p dir ::

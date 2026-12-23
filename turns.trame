@@ -1,0 +1,158 @@
+!c2 uses yes:2 stepTime:3 stepsDue:1 carryTime:2 clamp:3 nextTick:1 mix:1 herb:1 animal:1 hash:3 incoming:3
+(
+name turns
+const (
+DTake 29
+DOrder 30
+DPosition 31
+DBacklog 32
+DTimeCount 33
+DPending 34
+DRoll 35
+DChief 36
+DDen 37
+DLead 38
+)
+decls :
+  fn accumulate v ::
+    let ok and and eq state.Paused 0 eq state.Sleep 0 eq state.Exit 0
+    let time state.Accum; let count 0
+    let legacy or eq ctl.DDev 66 eq ctl.DDev 67
+    let slow yes state Slow; let rate select slow 15 60
+    put status 156 select legacy << rate 1 rate
+    let census and eq ctl.DDev 32 eq trial.14 0
+    if and ok inv census ::
+      let dt clamp trial.2 0 50000
+      if eq ctl.DDev 32 ::
+        set dt select eq rem -- trial.14 1 3 2 16666 16667
+      otherwise legacy ::
+        set time stepTime time dt slow
+      ::
+        set time ++ time ** dt rate
+      set count stepsDue time
+      let extra max 0 -- -- time ** count 1000000 1000000
+      put ctl DDropped ++ ctl.DDropped extra
+      put state Accum carryTime time count
+    put status 157 trial.2
+    put status 158 ++ status.158 select ok max 0 -- trial.2 50000 0
+    put ctl DRemaining count; put ctl DTimeCount count
+    put status 41 count; put status 42 ctl.DDropped
+    put status 43 0; put status 44 0; put status 45 0
+    put status 46 0; put status 47 0; put status 48 0
+    put status 49 0; put status 50 0; put status 51 0
+    put status 52 0; put status 53 0
+    for i 54 60 ::
+      put status i 0
+    ret
+  fn enterStep v ::
+    let run gt ctl.DRemaining 0
+    let jobs select run 1 0
+    put ctl DRun jobs
+    if run ::
+      let tick state.Tick
+      put ctl DBank << and tick 1 15; put ctl DStep tick
+      put ctl DSalt and mix xor tick state.Seed 67108863
+      put ctl DRound 0; put ctl DChief 0
+    launch wrapMotion select and run eq state.Tick 2147450879 262144 0 1 1
+    launch turn jobs 1 1
+    launch freshTurn select and run ne state.Fresh 0 1 0 1 1
+    launch pages ** jobs 128 1 1
+    launch clearMoves ** jobs 8192 1 1
+    ret
+  fn paintStep v ::
+    for j 0 Touches ::
+      let a ** j Stride
+      if yes touches a ::
+        mark state touches view cells queue a +
+    ret
+  fn stepWeather v ::
+    clockwork state cells queue ctl.DBank; ret
+  fn waterVector i q:r marks:r velocity:r p tick ::
+    if eq marks.p tick ::
+      if ne velocity.p 0 ::
+        return velocity.p
+    return incoming q p tick
+  fn stepPlants v ::
+    let tick state.Tick
+    for j 0 64 ::
+      let id herb and ++ << tick 6 j 2047
+      if eq state.id Algae ::
+        let p get state ++ id 3
+        floatWith state cells id waterVector queue stamps momentum p tick
+    for j 0 8 ::
+      let i and ++ << tick 3 j 2047
+      tend state cells queue ctl.DBank herb i hash i tick state.Seed
+    ret
+  fn stepTowns v ::
+    townTurn state cells queue ctl.DBank; ret
+  fn stepSociety v ::
+    socialTurn state cells queue ctl.DBank; ret
+  fn stepCaves v ::
+    underground state cells queue ctl.DBank; ret
+  fn stepCrowns v ::
+    let i ctl.DChief
+    denCrew state cells queue ctl.DBank i
+    put ctl DDen select eq and state.Tick 7 i get state ++ Order i 0
+    put ctl DChief ++ i 1
+    ret
+  fn stepGuard v ::
+    if ne ctl.DDen 0 ::
+      denWatch state cells ctl.DDen
+    ret
+  fn stepWing v ::
+    if ne ctl.DDen 0 ::
+      for j 0 3 ::
+        marchWing state cells ctl.DDen :3 wing ctl.DDen j j
+    ret
+  fn stepHero v ::
+    let den ctl.DDen
+    if ne den 0 ::
+      let hero get state ++ den Captain
+      put ctl DLead hero
+      if ne hero 0 ::
+        captainTurn state cells den hero
+    ret
+  fn stepCaptives v ::
+    let den ctl.DDen
+    if and ne den 0 eq ctl.DLead 0 ::
+      keeperTurn state cells den get state ++ den Hostage
+    ret
+  fn stepCommerce v ::
+    tradeRoad state cells queue ctl.DBank; ret
+  fn settleWater v ::
+    for j 0 >>> Actors 3 ::
+      let i ++ << j 3 and state.Tick 7; let id animal i
+      resettle state cells id
+      if ne state.id 0 ::
+        let p get state ++ id 12
+        rideWith state cells id waterVector queue stamps momentum p ++ state.Tick 1
+    ret
+  fn stepDrain v ::
+    let bank xor ctl.DBank BankSize
+    if ne queue.Seeping 0 ::
+      drain state cells queue bank state.Tick
+    ret
+  fn leaveStep v ::
+    put state Active ctl.DCount
+    put state Tick nextTick state.Tick
+    put state Animate rem ++ state.Animate 1 491520
+    put ctl DCursor ctl.DTarget; put ctl DRemaining -- ctl.DRemaining 1
+    put status 43 ++ status.43 ctl.DCount
+    put status 44 ctl.DDemand; put status 45 -- ctl.DDemand ctl.DCount
+    put status 46 queue.Headers; put status 47 queue.Seeping; put status 48 queue.Loads
+    put status 49 ++ status.49 ctl.DOrder; put status 50 ++ status.50 ctl.DBacklog
+    put status 51 ctl.DCursor; put status 52 ctl.DStep
+    put status 53 ++ status.53 1
+    ret
+  fn followFrame v ::
+    if ne ctl.DRemaining 0 ::
+      put status 1 4
+    if ne status.53 ctl.DTimeCount ::
+      put status 1 5
+    if or ne state.Paused 0 or ne state.Sleep 0 ne state.Exit 0 ::
+      ret
+    put view 2 state.Animate
+    if ne state.Following 0 ::
+      track state; project state view view.0 view.1
+    ret
+)

@@ -1,6 +1,6 @@
 !g2 (
 bindings ::
-  words view 32; words cells 19922960; words shapes 16384; words state 524288
+  words view 32; words cells 19988496; words shapes 16384; words state 524288
   image stars; image field; image chart; image letters
 decls :
   fn screen f4 index item ::
@@ -127,6 +127,9 @@ decls :
     let t or >>> u 3 << >>> v 3 10; let j or << and v 7 1 and >>> u 2 1
     let q get cells or << t 4 j
     return and >>> q << and u 3 3 255
+  fn backStratum i p:f2 ::
+    let t or >>> int p.x 3 << >>> int p.y 3 10
+    return and >>> get cells ++ 19922960 >>> t 4 << and t 15 1 3
   fn floodedPlant i p:f2 ::
     let u int p.x; let v int p.y
     let tile or >>> u 3 << >>> v 3 10
@@ -167,19 +170,25 @@ decls :
     let tile ++ x << y 10
     let bits get state ++ 262144 >>> tile 2
     return div float and >>> bits << and tile 3 3 255 f255
+  fn lightPoint f4 v start:f2 ::
+    let k kind v
+    let hot select or eq k 4 eq k 5 one zero
+    if eq v 19 ::
+      set hot mul .67 smooth .22 .89 substrateHeat start
+    let open select or eq k 0 or eq k 8 eq k 10 one zero
+    let wet select eq k 2 one zero
+    let opacity select or eq k 8 eq k 10 mul float >>> v 4 .065 zero
+    return v4 hot open wet opacity
   fn light f4 sv:f2 item ::
-    let start mul floor sv f8; let sum vec4 zero
-    for j 0 2 ::
-      for i 0 2 ::
-        let v at add start add f2 mul f4 v2 float i float j; let k kind v
-        let hot select or eq k 4 eq k 5 one zero
-        if eq v 19 ::
-          set hot mul .67 smooth .22 .89 substrateHeat start
-        let open select or eq k 0 or eq k 8 eq k 10 one zero
-        let wet select eq k 2 one zero
-        let opacity select or eq k 8 eq k 10 mul float >>> v 4 .065 zero
-        set sum add sum v4 hot open wet opacity
-    let fieldData mul sum .25
+    let start mul floor sv f8
+    let base << or int sv.x << int sv.y 10 4
+    let a and >>> get cells or base 4 16 255; let b and >>> get cells or base 5 16 255
+    let c and >>> get cells or base 12 16 255; let d and >>> get cells or base 13 16 255
+    let fieldData lightPoint a start
+    if ne or xor a b or xor a c xor a d 0 ::
+      set fieldData add fieldData lightPoint b start
+      set fieldData add fieldData lightPoint c start
+      set fieldData mul add fieldData lightPoint d start .25
     if gt fieldData.y zero ::
       let veil hazeAt sub add start f4 f4096
       return vec4 fieldData.xyz sat add fieldData.w mul veil fieldData.y
@@ -217,14 +226,20 @@ decls :
     if eq ore 15 ::
       return v3 .997 .82 .585
     return base
+  fn orePoint f4 v ::
+    if eq kind v 3 ::
+      return vec4 lode >>> v 4 one
+    return vec4 zero
   fn survey f4 sv:f2 item ::
-    let p mul floor sv f8; let total vec4 zero
-    for j 0 2 ::
-      for i 0 2 ::
-        let v at add p add f2 mul f4 v2 float i float j
-        if eq kind v 3 ::
-          set total add total vec4 lode >>> v 4 one
-    return mul total .25
+    let base << or int sv.x << int sv.y 10 4
+    let a and >>> get cells or base 4 16 255; let b and >>> get cells or base 5 16 255
+    let c and >>> get cells or base 12 16 255; let d and >>> get cells or base 13 16 255
+    let total orePoint a
+    if eq or xor a b or xor a c xor a d 0 ::
+      return total
+    set total add total orePoint b
+    set total add total orePoint c
+    return mul add total orePoint d .25
   fn magma f3 p:f2 r:f32 time:f32 grain:f32 edge:f32 ::
     let a v2 add p.x mul p.y .23 sub p.y mul p.x .23
     let swirl noise add mul a .041 mul v2 .33 -.28 time
@@ -402,6 +417,14 @@ decls :
     let seams noise add mul spin p .026 mul f2 noise mul p .008
     let cavernShade add mul seams .18 mul local.y .58
     set caves add caves mul v3 .055 .071 .128 mul cavernShade mid.y
+    let backing backStratum cell
+    if ne backing 0 ::
+      let slate select eq backing 1 v3 .061 .079 .121 select eq backing 2 v3 .118 .099 .138 v3 .125 .141 .166
+      let grainLine fract add mul r .079 mul seams 1.46
+      let bedding mul sub one smooth .012 .098 grainLine sub one smooth .74 2.4 fixed 6
+      let recess add .66 add mul .29 mid.y mul .21 grain
+      set caves mul slate sub recess mul .21 bedding
+      set ground one
     set air mix air caves ground; let flicker add .59 mul .20 sin add mul time f3 mul pos.y .036
     set air add air add mul glow flicker near
     let soot add mul local.w .91 add mul mid.w 1.12 mul far.w .16

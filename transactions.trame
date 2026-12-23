@@ -1,4 +1,4 @@
-!c2 uses origin:2 read:2 kind:1 movement:7 priority:2 claim:5 owns:4
+!c2 uses origin:2 read:2 kind:1 movement:7 priority:2 reservePath:5 owns:4
   address:1 deltaWord:3 merge:3 applyByte:3 activate:3 block:1 disturb:3
 (
 name transactions
@@ -26,7 +26,7 @@ decls :
     put plans i plan
     if ne and ctl.DVariant 4 0 ::
       atomAnd change address p 0; atomAnd change address and plan PosMask 0
-    claim claims p plan priority p ctl.DSalt -
+    reservePath claims p plan priority p ctl.DSalt -
     ret
   fn resolve v ::
     let i gid 0
@@ -59,7 +59,7 @@ decls :
     if eq plan 0 ::
       ret
     let p origin work i; let d and plan PosMask
-    claim claims p plan 0 +
+    reservePath claims p plan 0 +
     let delta payload.i
     if eq delta 0 ::
       ret

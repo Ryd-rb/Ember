@@ -1,0 +1,17 @@
+!k2 (
+const ()
+decls :
+  fn fresh v s:m g:m q:m seed ::
+    put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
+    for i Season Heights ::
+      put s i 0
+    for i Deep Records ::
+      put s i 0
+    generate s g q seed; awaken s g q; home s; ret
+  fn toolStroke v s:m g:m q:m p k size ax ay bx by ::
+    applyStroke s g q p k size ax ay bx by; ret
+  fn toolPower v s:m g:m q:m p ::
+    cast s g q p; ret
+entry 'fresh'
+name referenceSeed
+)

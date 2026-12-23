@@ -1,0 +1,190 @@
+!c2 uses activate:3 radial:1 bearing:1 elevation:2 index:2 shoreline:3 geology:7 noise:4
+(
+name formation
+const (
+DGeneration 16
+DForest 17
+DDepth 18
+DCarve 19
+DPockets 20
+DRemaining 21
+DFrame 22
+DDropped 23
+DInitial 24
+DFirst 25
+DTime 26
+DDev 27
+DCheck 28
+)
+decls :
+  fn newPlayer v ::
+    put state Radius 6; put state Hint 4300000; put state Live 1
+    put state Seed input.3; put state Active neg 1
+    put ctl DFirst 1; put ctl DLanes 64; put ctl DBudget Cap
+    let mode input.15
+    if ge mode 1000000 ::
+      let budget rem mode 1000000
+      if or lt budget 1 gt budget Cap ::
+        put status 1 9; put status 150 budget; put status 151 Cap; put state Exit 1
+      put ctl DBudget min Cap budget
+      set mode div mode 1000000
+    put ctl DDev mode
+    let trialMode or and ge mode 33 le mode 36 eq mode 39
+    if or trialMode eq mode 70 ::
+      put state Active 0; put ctl DSeed input.3
+      home state
+    launch isolated select trialMode select eq mode 39 4096 384 0 1 1
+    put status 2 2; ret
+  fn isolatedLoad v ::
+    let i gid 0
+    let mode ctl.DDev
+    let tx ++ 320 rem i 384; let ty ++ 32 div i 384
+    if eq mode 39 ::
+      set tx and i 1023; set ty >>> i 10
+      if or eq min tx ty 0 eq max tx ty 1023 ::
+        ret
+    let id ++ tx << ty 10
+    if eq mode 35 ::
+      ret
+    if and eq mode 36 ne and i 1023 0 ::
+      ret
+    let a << id 4; let parity << and xor tx ty 1 3
+    let top << 65537 parity
+    let low << select or eq mode 34 eq mode 39 131074 65537 xor parity 8
+    put cells ++ a 2 top; put cells ++ a 3 top
+    put cells ++ a 10 low; put cells ++ a 11 low
+    if and eq and ty 31 31 lt and tx 7 3 ::
+      put cells ++ a 14 50529027; put cells ++ a 15 50529027
+    activate queue 0 id; ret
+  fn takeInput v ::
+    if or lt state.Active 0 eq ctl.DFrame ++ trial.14 1 ::
+      ret
+    interact state touches view cells queue trial
+    put ctl DFrame ++ trial.14 1; put ctl DFirst 0; ret
+  fn playTools v ::
+    if ne queue.ActionError 0 ::
+      put status 1 3; ret
+    let n queue.ActionCount
+    let selected state.Selected
+    for i 0 n ::
+      let at ++ ActionLog << i 3
+      let p queue.at; let k get queue ++ at 1; let size get queue ++ at 2
+      otherwise lt k 0 ::
+        put state Selected size
+        cast state cells queue p
+        put state Selected selected
+      ::
+        applyStroke state cells queue p k size get queue ++ at 3 get queue ++ at 4 get queue ++ at 5 get queue ++ at 6
+    put status 40 ++ status.40 n; put queue ActionCount 0; ret
+  fn beginPlanet v ::
+    let reset and lt state.Active 0 eq state.Exit 0
+    if reset ::
+      put ctl DGeneration ++ ctl.DGeneration 1; put ctl DCursor 0
+      put ctl DInitial 0; put ctl 39 0; put ctl 40 0
+      put ctl DForest 0; put ctl DDepth 0; put ctl DCarve 0; put ctl DPockets 0
+      put ctl DSeed state.Seed; put ctl DStep 0
+      put state Tick 0; put state Animate 0
+    launch clearing select reset 19213 0 1 1
+    launch reliefMap select reset 128 0 1 1
+    launch initial select reset 1 0 1 1
+    launch strataMap select reset 16384 0 1 1
+    launch wildlife select reset 8 0 1 1
+    launch clearMotion select and reset gt ctl.DGeneration 1 262144 0 1 1
+    ret
+  fn resetMotion v ::
+    let i gid 0; put stamps i 0; put momentum i 0; ret
+  fn clearPlanet v ::
+    let i gid 0
+    if lt i QueueSize ::
+      put queue i 0
+    if or and ge i Season lt i Heights and ge i Deep lt i Records ::
+      put state i 0
+    if lt i -- WallEnd Words ::
+      put cells ++ i Words 0
+    ret
+  fn heightMap v ::
+    let i gid 0
+    put state ++ Heights i :3 relief i state.Seed; ret
+  fn climatology v ::
+    atlasOf state state.Seed; ret
+  fn wallRock i x y seed depth ::
+    if lt depth 12 ::
+      return 0
+    let fold noise x y xor seed 287 7
+    let stratum ++ depth >> fold 1
+    let fleck noise x y xor seed 413 5
+    let layer and ++ stratum >> fleck 3 127
+    return select lt layer 37 Limestone select lt layer 87 Granite Basalt
+  fn geologyMap v ::
+    let t gid 0; let x ++ 4 << and t 1023 3; let y ++ 4 << >>> t 10 3; let p index x y
+    let r radial p; let h elevation state bearing p; let depth -- h r; let a << t 4; let seed state.Seed
+    if eq t 0 ::
+      put cells WallReady 1
+    let stone wallRock x y seed depth
+    if ne stone 0 ::
+      atomOr cells ++ WallBase >>> t 4 << stone << and t 15 1
+    if or le abs -- r Sea 8 and ge depth neg 38 lt depth 48 ::
+      for j 0 16 ::
+        let pos index ++ -- x 4 << and j 1 2 ++ -- y 4 >>> j 1
+        let lo or shoreline state pos seed << shoreline state ++ pos 1 seed 8
+        let hi or shoreline state ++ pos 2 seed << shoreline state ++ pos 3 seed 8
+        put cells ++ a j or lo << hi 16
+      if and le abs -- r Sea 8 le depth 15 ::
+        activate queue 0 t
+      ret
+    let k select le r Sea Water Air
+    if gt depth 0 ::
+      set k geology cells a x y seed depth r
+      if lt k 0 ::
+        ret
+    let pack ** k 16843009
+    for j 0 16 ::
+      put cells ++ a j pack
+    ret
+  fn climateStart v ::
+    seedClimate state; ret
+  fn groveStart v ::
+    let i ctl.DForest
+    sowRange state cells queue i ++ i 32
+    put ctl DForest ++ i 32; ret
+  fn townsStart v ::
+    settlements state cells; ret
+  fn faunaStart v ::
+    let i ++ ++ Land Towns gid 0
+    if lt i Shallows ::
+      hatchRange state cells i ++ i 1
+    ret
+  fn hollowStart v ::
+    let i ctl.DDepth; hollow state cells queue i; put ctl DDepth ++ i 1; ret
+  fn shaftsStart v ::
+    let i ctl.DCarve; let den :2 cavern i
+    shaft state cells queue den; wings state cells den
+    if gt get state ++ den 2 Sea ::
+      let first ++ den Trail; let exitPos get state ++ first Passes
+      for j 0 get state ++ den RoomCount ::
+        linkAir state get state ++ ++ den Rooms j first exitPos
+    put ctl DCarve ++ i 1; ret
+  fn caveStart v ::
+    for i 0 Towns ::
+      for j 0 8 ::
+        beast state cells :2 cavern i i j
+    bySize state
+    for i 0 6 ::
+      let den get state ++ Order i
+      flagstones state cells den
+      furnish state cells den
+    ret
+  fn reserveStart v ::
+    let i ctl.DPockets
+    waterRange state cells i ++ i 8; put ctl DPockets ++ i 8; ret
+  fn landStart v ::
+    colonize state cells
+    if or ne ctl.DForest 768 or ne ctl.DDepth 16 or ne ctl.DCarve 16 ne ctl.DPockets 704 ::
+      put status 1 1
+    put state Active 0; home state
+    if :3 fit input.0 input.1 ::
+      project state view input.0 input.1
+    put status 3 ctl.DGeneration; put status 4 state.Seed
+    put status 5 state.Trees; put status 6 state.MagmaBeds; put status 7 state.Aquifers
+    ret
+)

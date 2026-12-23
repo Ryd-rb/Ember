@@ -1,11 +1,11 @@
 !a2 (
 bench :7 call workload state view cells queue input
-check :10 call validate state touches view cells queue trial shapes type
+check :10 call validatePlanet state touches view cells queue trial shapes type
 graphics optics
 images ::
   screen stars; texture field 1024 1024 7; texture chart 1024 1024 6; atlas letters
 init :7 call boot state view cells queue input
-kernels :31 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers hands interface checks waterChecks commerceChecks scenarios laws
+kernels :34 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers referenceSeed hands interface checks waterChecks commerceChecks scenarios laws wallChecks referenceChecks
 labels ::
   GodName 'God' 25 bold; SandboxName 'Sandbox' 25 bold
   SpringName Spring 19 bold; SummerName Summer 19 bold
@@ -58,7 +58,7 @@ loop ::
   draw vapor storm display 6 128 blend always
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
 memory ::
-  events input; words state 524288; words touches 96; words cells 19922960; words queue 4918320
+  events input; words state 524288; words touches 96; words cells 19988496; words queue 4918320
   words view 32; words shapes 16384; metrics type; words trial 6160
 name Ember
 proofs ::

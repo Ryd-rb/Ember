@@ -1,0 +1,244 @@
+!d2 (
+name Ember
+title 'Ember  •  Trame'
+graphics optics
+images ::
+  screen stars; texture field 1024 1024 7; texture chart 1024 1024 6; atlas letters
+labels ::
+  GodName 'God' 25 bold; SandboxName 'Sandbox' 25 bold
+  SpringName Spring 19 bold; SummerName Summer 19 bold
+  FallName Autumn 19 bold; WinterName Winter 19 bold
+  RainName Rain 24 bold; StormName Storm 24 bold; VolcanoName Eruption 24 bold
+  FrostName Frost 24 bold; GroveName Bloom 24 bold; LifeName Wildlife 24 bold
+  FaultName Quake 24 bold; TideName Tide 24 bold; MeteorName Meteor 24 bold
+  SeedLabel SEED 17 bold; FastLabel '1×' 24 bold; SlowLabel '¼×' 24 bold; CycleLabel X 28 bold
+  LeftLabel L 19 bold; RightLabel R 19 bold; BackLabel B 19 bold; OrbitLabel Orbit 21 regular
+  ZoomLabel Zoom 21 regular; EraseLabel Erase 21 regular
+  TouchLabel 'G  /  A     Mode' 19 regular; VisitLabel 'Tab  /  LT    Village' 19 regular
+  CaveLabel 'C   Caves' 19 regular; PauseTitle Paused 40 bold
+  ResumeLabel Resume 25 bold; ResetLabel 'Reset view' 25 bold; NewLabel 'New planet' 25 bold
+  QuitLabel Quit 25 bold; ReplaceLabel 'Replace this planet?' 25 bold
+  ConfirmQuit 'Quit without saving?' 25 bold
+  GuideA 'G  Mode    Tab  Village    C  Caves    F  Raid    T  Trade' 20 regular
+  GuideB 'L  Orbit     R  Zoom     RT  Use' 21 regular
+  GuideC 'X  Cycle     B  Erase     Y  Slow' 21 regular
+  GuideD 'Tap   /   A   /   Enter' 17 bold; NameEraser Eraser 27 bold
+  NameSand Sand 27 bold; NameWater Water 27 bold; NameRock Rock 27 bold; NameLava Lava 27 bold
+  NameFire Fire 27 bold; NameWood Wood 27 bold; NameLeaves Leaves 27 bold; NameSmoke Smoke 27 bold
+  NameTree Tree 27 bold; Digit0 '0' 16 bold; Digit1 '1' 16 bold; Digit2 '2' 16 bold
+  Digit3 '3' 16 bold; Digit4 '4' 16 bold; Digit5 '5' 16 bold; Digit6 '6' 16 bold; Digit7 '7' 16 bold
+  Digit8 '8' 16 bold; Digit9 '9' 16 bold; DigitA A 16 bold; DigitB B 16 bold; DigitC C 16 bold
+  DigitD D 16 bold; DigitE E 16 bold; DigitF F 16 bold; Size1 '1' 27 bold; Size2 '2' 27 bold
+  Size3 '3' 27 bold; Size4 '4' 27 bold; Size5 '5' 27 bold; Size6 '6' 27 bold; Size7 '7' 27 bold
+  Size8 '8' 27 bold; Size9 '9' 27 bold; Size10 '10' 27 bold; Size11 '11' 27 bold
+  Size12 '12' 27 bold; Size13 '13' 27 bold; Size14 '14' 27 bold; Size15 '15' 27 bold
+  Size16 '16' 27 bold; Size17 '17' 27 bold; Size18 '18' 27 bold; Size19 '19' 27 bold
+  Size20 '20' 27 bold; Size21 '21' 27 bold; Size22 '22' 27 bold; Size23 '23' 27 bold
+  Size24 '24' 27 bold; Size25 '25' 27 bold; Size26 '26' 27 bold; Size27 '27' 27 bold
+  Size28 '28' 27 bold
+  GuideRock 'Solid bedrock holds large underground blocks in place' 17 regular
+kernels :40 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers requestSeed hands interface checks sieve packets formation drift turns reactions transport pressure anchors observe wallChecks workloads
+memory ::
+  events input; words state 524288; words touches 96; words cells 19988496; words queue 4926544
+  words view 32; words shapes 16384; metrics type; words trial 6160; words ctl 128; words status 192
+  words masks 32768; words ranks 32896; words work 1048576
+  words plans 5242880; words payload 5242880; words claims 67108864
+  words stamps 67108864; words momentum 67108864; words requests 327680
+  words streams 9216; words counts 20480
+report status
+entries ::
+  newPlayer 1 1 1 0 1 :1 input :3 state ctl status
+  isolatedLoad 256 1 1 0 1 :1 ctl :2 cells queue
+  copyFrame 128 1 1 0 1 :1 input :1 trial
+  exercise 1 1 1 0 16 :1 ctl :2 trial state
+  takeInput 1 1 1 0 4194304 :1 trial :6 ctl state touches view cells queue
+  playTools 1 1 1 0 16777216 :0 :4 state cells queue status
+  beginPlanet 1 1 1 0 1 :0 :2 ctl state
+  clearPlanet 256 1 1 0 1 :0 :3 queue cells state
+  heightMap 256 1 1 0 512 :0 :1 state
+  climatology 1 1 1 0 1048576 :0 :1 state
+  geologyMap 64 1 1 0 4096 :1 state :2 cells queue
+  climateStart 1 1 1 0 4194304 :0 :1 state
+  groveStart 1 1 1 0 4194304 :0 :4 ctl state cells queue
+  townsStart 1 1 1 0 4194304 :1 cells :1 state
+  faunaStart 64 1 1 0 65536 :1 cells :1 state
+  hollowStart 1 1 1 0 4194304 :0 :4 ctl state cells queue
+  shaftsStart 1 1 1 0 4194304 :0 :4 ctl state cells queue
+  caveStart 1 1 1 0 4194304 :0 :2 state cells
+  reserveStart 1 1 1 0 4194304 :0 :3 ctl state cells
+  landStart 1 1 1 0 4194304 :3 input cells ctl :3 state view status
+  resetMotion 256 1 1 0 1 :0 :2 stamps momentum
+  accumulate 1 1 1 0 32 :1 trial :3 state ctl status
+  enterStep 1 1 1 0 1 :1 state :1 ctl
+  paintStep 1 1 1 0 65536 :1 view :4 state touches cells queue
+  stepWeather 1 1 1 0 4194304 :1 ctl :3 state cells queue
+  stepPlants 1 1 1 0 4194304 :3 ctl stamps momentum :3 state cells queue
+  stepTowns 1 1 1 0 4194304 :1 ctl :3 state cells queue
+  stepSociety 1 1 1 0 16777216 :1 ctl :3 state cells queue
+  stepCaves 1 1 1 0 4194304 :1 ctl :3 state cells queue
+  stepCrowns 1 1 1 0 16777216 :0 :4 ctl state cells queue
+  stepGuard 1 1 1 0 4194304 :2 cells ctl :1 state
+  stepWing 1 1 1 0 4194304 :2 cells ctl :1 state
+  stepHero 1 1 1 0 4194304 :1 cells :2 state ctl
+  stepCaptives 1 1 1 0 4194304 :2 cells ctl :1 state
+  stepCommerce 1 1 1 0 16777216 :1 ctl :3 state cells queue
+  settleWater 1 1 1 0 4194304 :4 cells queue stamps momentum :1 state
+  tally 256 1 1 256 1 :2 ctl queue :2 masks ranks
+  planWork 1 1 1 0 128 :0 :2 ctl ranks
+  emitTiles 256 1 1 0 32 :2 masks ranks :3 ctl queue work
+  clearFlags 256 1 1 0 1 :0 :2 queue streams
+  identify 64 1 1 2 16 :5 ctl work cells state queue :2 streams requests
+  orderWork 1 1 1 0 8192 :2 work requests :2 ctl streams
+  carryTiles 256 1 1 0 1 :2 ctl work :1 queue
+  reactSection 1 1 1 0 4194304 :3 work requests streams :6 ctl state cells queue stamps momentum
+  absorbStamps 256 1 1 0 32 :2 ctl queue :2 stamps momentum
+  offerFlow 64 1 1 0 128 :5 ctl work cells stamps momentum :5 plans claims queue requests streams
+  resolveFlow 64 1 1 0 32 :5 ctl work cells plans claims :4 payload counts queue state
+  commitFlow 64 1 1 0 32 :3 ctl work payload :6 plans cells stamps momentum claims queue
+  repeatFlow 1 1 1 0 1 :0 :1 ctl
+  capturePool 1 1 1 0 131072 :4 ctl streams requests cells :2 status queue
+  flowTotals 256 1 1 0 16 :0 :2 counts status
+  stepDrain 1 1 1 0 4194304 :1 ctl :3 state cells queue
+  poolCount 1 1 1 0 1 :2 ctl queue :0
+  probePool 64 1 1 5637 16777216 :3 cells queue ctl :1 streams
+  certifyPool 1 1 1 0 4194304 :3 cells ctl streams :2 queue status
+  applyPools 1 1 1 0 4194304 :0 :6 streams cells queue ctl stamps momentum
+  loadInputs 1 1 1 0 1 :2 state queue :1 ctl
+  snapshotLoads 256 1 1 0 1 :1 queue :1 work
+  previewLoads 1 1 1 0 4096 :0 :2 ctl work
+  mapLoads 256 1 1 0 40 :3 ctl queue cells :1 work
+  proveRoots 64 1 1 4608 4194304 :1 cells :1 work
+  stepRock 1 1 1 0 16777216 :1 work :4 ctl cells queue status
+  leaveStep 1 1 1 0 1 :1 queue :3 state ctl status
+  followFrame 1 1 1 0 65536 :1 ctl :3 state view status
+  wallTrial 1 1 1 0 16777216 :1 ctl :3 cells queue status
+  testWorld 1 1 1 0 16777216 :2 ctl input :4 state cells queue view
+  outcomes 1 1 1 0 1048576 :3 input ctl cells :2 state status
+  inspection 1 1 1 0 128 :1 ctl :1 status
+  inventoryTile 256 1 1 22 4 :1 cells :1 status
+  clearWetAudit 256 1 1 0 1 :0 :1 work
+  wetAudit 256 1 1 5 256 :1 cells :2 work status
+  freeAudit 1 1 1 0 131072 :1 cells :2 work status
+  uniqueWetPages 256 1 1 0 1 :2 cells work :1 status
+  inventoryBooks 256 1 1 12 20 :3 state queue cells :1 status
+  inventoryMotion 256 1 1 2 1 :2 stamps momentum :1 status
+  storedWater 1 1 1 0 32768 :3 state queue cells :1 status
+  layoutFrame 1 1 1 0 16777216 :3 touches view type :3 state shapes status
+indirect ::
+  isolated 4096 1 1; wrapMotion 262144 1 1
+  clearing 19213 1 1; reliefMap 128 1 1; initial 1 1 1; strataMap 16384 1 1; wildlife 8 1 1
+  clearMotion 262144 1 1; turn 1 1 1; freshTurn 1 1 1; pages 128 1 1; clearMoves 8192 1 1
+  candidates 81920 1 1; requeue 320 1 1; jobs 81920 1 1
+  ordered 1 1 1; synchronize 8192 1 1; pressureJobs 12 1 1
+  loadCopy 133 1 1; loadField 768 1 1; loadRoots 1200 1 1
+  wetClear 512 1 1; wetLedger 4096 1 1
+  inventory 65536 1 1; atmosphereCheck 1 1 1; books 19213 1 1; trajectories 262144 1 1
+startup ::
+  run newPlayer 1 1 1
+  via isolatedLoad isolated
+frame ::
+  run copyFrame 49 1 1
+  run exercise 1 1 1
+  run takeInput 1 1 1
+  run beginPlanet 1 1 1
+  via clearPlanet clearing
+  via resetMotion clearMotion
+  via heightMap reliefMap
+  via climatology initial
+  via geologyMap strataMap
+  via climateStart initial
+  repeat 24 ::
+    via groveStart initial
+  via townsStart initial
+  via faunaStart wildlife
+  repeat 16 ::
+    via hollowStart initial
+  repeat 16 ::
+    via shaftsStart initial
+  via caveStart initial
+  repeat 88 ::
+    via reserveStart initial
+  via landStart initial
+  run takeInput 1 1 1
+  run playTools 1 1 1
+  run wallTrial 1 1 1
+  run testWorld 1 1 1
+  run accumulate 1 1 1
+  repeat 5 ::
+    run enterStep 1 1 1
+    via paintStep turn
+    via playTools turn
+    via stepWeather freshTurn
+    via stepPlants freshTurn
+    via stepTowns freshTurn
+    via stepSociety freshTurn
+    via stepCaves freshTurn
+    repeat 6 ::
+      via stepCrowns freshTurn
+      via stepGuard freshTurn
+      via stepWing freshTurn
+      via stepHero freshTurn
+      via stepCaptives freshTurn
+    via stepCommerce freshTurn
+    via tally pages
+    run planWork 1 1 1
+    via emitTiles pages
+    via clearFlags clearMoves
+    via identify candidates
+    run orderWork 1 1 1
+    via carryTiles requeue
+    repeat 16 ::
+      via reactSection ordered
+    via absorbStamps synchronize
+    repeat 2 ::
+      via offerFlow jobs
+      via resolveFlow jobs
+      via commitFlow jobs
+      via repeatFlow turn
+    via capturePool turn
+    via stepDrain turn
+    run poolCount 1 1 1
+    via probePool pressureJobs
+    via certifyPool turn
+    via applyPools turn
+    run loadInputs 1 1 1
+    via snapshotLoads loadCopy
+    run previewLoads 1 1 1
+    via mapLoads loadField
+    via proveRoots loadRoots
+    via stepRock freshTurn
+    via settleWater freshTurn
+    via leaveStep turn
+    via resetMotion wrapMotion
+  run flowTotals 5 1 1
+  run followFrame 1 1 1
+  run outcomes 1 1 1
+  run inspection 1 1 1
+  via inventoryTile inventory
+  via inventoryBooks books
+  via clearWetAudit wetClear
+  via wetAudit wetLedger
+  via freeAudit atmosphereCheck
+  via uniqueWetPages wetClear
+  via inventoryMotion trajectories
+  via storedWater atmosphereCheck
+  run layoutFrame 1 1 1
+loop ::
+  poll input
+  draw screen sky stars 3 1 opaque always
+  draw screen light field 3 1 opaque always; draw screen survey chart 3 1 opaque always
+  draw screen scene display 3 1 opaque always
+  draw kelp frond display 6 2048 blend always
+  draw climb rung display 6 256 blend always
+  draw outpost station display 6 64 blend always
+  draw gallery arcade display 6 384 blend always
+  draw tower citadel display 6 128 blend always
+  draw fort guardPost display 6 64 blend always
+  draw arrow shaft display 6 16 blend always
+  draw industry workshop display 6 32 blend always
+  draw home shelter display 6 256 blend always; draw convoy roadside display 6 16 blend always
+  draw life actor display 6 1280 blend always
+  draw screen immersion display 3 1 blend always
+  draw vapor storm display 6 128 blend always
+  draw panel ink display 6 :3 state Drawn 1024 blend always; present
+)

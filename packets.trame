@@ -1,0 +1,87 @@
+!c2 uses single:5
+(
+name packets
+const ()
+decls :
+  fn copyFrame v ::
+    let i gid 0
+    if lt i ++ 16 ** 6 input.12 ::
+      put trial i input.i
+    ret
+  fn exercise v ::
+    let mode ctl.DDev; let i trial.14
+    if eq mode 67 ::
+      if eq i 1 ::
+        put state Tick 2147450879; put state Animate 491519
+      if eq i 0 ::
+        put trial 2 0
+      ret
+    if eq mode 69 ::
+      put trial 2 select eq rem i 3 2 16666 16667
+      if eq i 6 ::
+        single trial 5 89 0 0
+      if eq i 18 ::
+        single trial 5 89 0 0
+      if eq i 19 ::
+        put trial 2 75000
+      ret
+    if and ne mode 66 ne mode 68 ::
+      if and ne mode 0 ne mode 32 ::
+        put trial 2 select eq rem i 3 2 16666 16667
+      ret
+    put trial 2 0
+    if or eq i 1 eq i 3 ::
+      single trial 5 32 0 0
+      put trial 2 50000
+    if eq i 2 ::
+      put trial 2 50000
+    if or eq i 5 eq i 6 ::
+      single trial 5 89 0 0
+      if eq i 5 ::
+        put trial 2 33334
+    if eq i 7 ::
+      single trial 5 50 0 0
+      put trial 12 3; put trial 22 1; put trial 23 Mouse; put trial 24 905; put trial 25 392
+      put trial 26 0; put trial 28 3; put trial 29 Mouse
+    if eq i 8 ::
+      single trial 5 9 0 0
+    if eq i 9 ::
+      single trial 5 67 0 0
+    if eq i 10 ::
+      single trial 5 32 0 0
+    if or eq i 11 eq i 12 ::
+      single trial 5 40 0 0
+    if or eq i 13 eq i 14 ::
+      single trial 5 13 0 0
+    if eq i 15 ::
+      put trial 4 Cycle
+    if eq i 16 ::
+      put trial 4 Cycle
+    if eq i 17 ::
+      single trial Focus 0 0 0; put trial 11 0
+    if eq i 18 ::
+      single trial Focus 1 0 0
+    if eq i 19 ::
+      put trial 4 Menu
+    if eq i 20 ::
+      put trial 0 0; put trial 1 0
+    if eq i 21 ::
+      put trial 0 1280; put trial 1 720
+    if eq i 22 ::
+      put trial 2 8334
+    if eq i 23 ::
+      single trial 5 71 0 0
+    if eq i 24 ::
+      single trial 5 49 0 0
+    if eq i 25 ::
+      single trial 1 Mouse 940 390
+    if eq i 26 ::
+      single trial 3 Mouse 940 390
+    if eq i 27 ::
+      single trial 5 84 0 0
+    if eq i 28 ::
+      single trial 5 70 0 0
+    if eq i 29 ::
+      single trial 5 82 0 0
+    ret
+)

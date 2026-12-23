@@ -1,0 +1,43 @@
+!k2 uses index:2 block:1 material:2 wallKind:2 wallHolds:2 tileContact:6
+(
+const ()
+decls :
+  fn checkBacking i g:m q:m ::
+    put g WallReady 1; put q Falling 0
+    for i 0 4 ::
+      let x ++ 4096 << i 5; let y 960; let p index x y; let t block p
+      let place ++ WallBase >>> t 4; let bit << and t 15 1
+      put g place or g.place << i bit
+      for a 0 4 ::
+        for b 0 4 ::
+          write g index ++ x a ++ y b select eq a 3 Soil Rock
+      if ne wallKind g p i ::
+        return 7601
+      if ne select wallHolds g ++ p 8193 1 0 select eq i 0 0 1 ::
+        return 7602
+      let prior q.Falling
+      let n tileContact g q 0 p x y
+      otherwise eq i 0 ::
+        if or ne n 16 ne q.Falling ++ prior 1 ::
+          return 7603
+      ::
+        if or ne n 1 ne q.Falling prior ::
+          return 7604
+        write g index ++ x 3 ++ y 3 Air
+        if wallHolds g p ::
+          return 7605
+        set n tileContact g q 0 p x y
+        if or ne n 15 ne q.Falling ++ prior 1 ::
+          return 7606
+      if or ne material g p Air ne material g index x ++ y 4 Rock ::
+        return 7607
+      write g p Water
+      if or ne material g p Water ne wallKind g p i ::
+        return 7608
+      write g p Steam; write g p Air
+      if or ne material g p Air ne wallKind g p i ::
+        return 7609
+    return 0
+entry 'checkBacking'
+name wallChecks
+)
