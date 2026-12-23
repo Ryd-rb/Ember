@@ -32,7 +32,7 @@ decls :
     let a postAt s home j; let floor surface s g a
     if or eq floor 0 lt radial floor Sea ::
       return -
-    let h radial floor; let base polar a ++ h 1
+    let h radial floor; let base :3 neighbor floor ++ 4 :2 nadir floor
     let height select tower 19 7
     let top polar a ++ h height
     let k material g top

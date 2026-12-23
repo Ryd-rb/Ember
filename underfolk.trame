@@ -74,8 +74,14 @@ decls :
     let k material g pos
     if or ne s.lot 0 and ne k Air and ne k Wood ne k Rock ::
       return -
+    if eq k Air ::
+      let held -
+      for side 0 8 ::
+        set held or held :4 stands g pos side
+      if inv held ::
+        return -
     let foundation or Rock << select eq j 3 Iron Slate 4
-    place g q bank pos foundation
+    place g q bank pos foundation; loosen q pos
     put s lot pos; put s ++ lot 1 seed; put s ++ lot 2 s.Tick
     put s ++ lot 3 foundation
     if ge j 3 ::

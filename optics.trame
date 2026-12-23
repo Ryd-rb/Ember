@@ -787,7 +787,8 @@ decls :
     let p get state ++ d select forge 13 16
     if or eq p 0 gt fixed 6 f4 ::
       return v4 f-2 f-2 zero one
-    if and ne and item 1 0 ne kind at add unpack p f4096 6 ::
+    let cell at add unpack p f4096
+    if select forge ne cell 19 ne kind cell 6 ::
       return v4 f-2 f-2 zero one
     let h float get state ++ d 17
     return quad index sitePoint item select forge f15 add f14 mul h .5
@@ -842,6 +843,15 @@ decls :
     let pos roofPos item
     if or gt and item 15 12 gt length pos f4400 ::
       return v4 f-2 f-2 zero one
+    if eq and item 15 12 ::
+      let bed get state ++ 69728 << >>> item 4 8
+      let k kind at add unpack bed f4096
+      if and ne k 1 and ne k 3 and ne k 12 ne k 13 ::
+        return v4 f-2 f-2 zero one
+    if lt and item 15 12 ::
+      let k kind at add pos f4096
+      if and ne k 6 ne k 5 ::
+        return v4 f-2 f-2 zero one
     return quad index pos f24
   fn dyed f3 n ::
     let lapis v3 .174 .562 .629; let cinnabar v3 .861 .281 .143
@@ -851,6 +861,9 @@ decls :
   fn fort f4 index item ::
     let p get state fieldPost item
     if or eq p 0 gt fixed 6 f4 ::
+      return v4 f-2 f-2 zero one
+    let top get state ++ fieldPost item 1
+    if or ne kind at add unpack p f4096 6 ne kind at add unpack top f4096 6 ::
       return v4 f-2 f-2 zero one
     return quad index unpack p f29
   fn guardPost f4 sv:f2 item ::
@@ -1017,6 +1030,8 @@ decls :
   fn tower f4 index item ::
     let p get state underSlot item
     if or eq p 0 gt fixed 6 f4 ::
+      return v4 f-2 f-2 zero one
+    if ne at add unpack p f4096 get state ++ underSlot item 3 ::
       return v4 f-2 f-2 zero one
     return quad index unpack p f27
   fn citadel f4 sv:f2 item ::

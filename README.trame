@@ -63,7 +63,7 @@ notes :
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
   'villageLife.trame assigns a lodge to each family. Builders raise and replace timber frames for up to 12 families per village. Families can take over vacant homes and other adults help when a builder is away. Patterns, roof profiles and dyes vary by household.'
   'Timber and thatch can ignite. Adults interrupt work and rest to beat back flames and use rain barrels. Surviving roofs need replacement timber. Ash goes back into the soil.'
-  'Each grass blade grows from the previous cell. Crops follow their stems. Removing their footing releases fire pits, mineheads and stone furnace bases.'
+  'Each grass blade grows from the previous cell. Crops follow their stems. Removing their footing releases fire pits, mineheads and stone furnace bases. Abandoned settlements still check their foundations. Homes, defenses and workshops disappear from their old positions when their supporting matter moves.'
   'Miners prospect for buried ore and dig a shaft with a hoist. Settlements with little ore can make basic equipment from stone and timber. The hoist platform follows the worker. Water, heat and alarms cut trips short. Forges consume ore and wood to make ingots, tools, spears, bows, arrows and stone footings.'
   'Watchtowers extend sight. Palisades hold up raids. Nearby adults form a party while others seek cover. A bow consumes real arrows and a successful interception can free a captive.'
   'Woodcutters grow groves and fell trees for building timber. Builders cut terraces into hills and recover stone, soil and ore from the site.'
@@ -102,7 +102,7 @@ sources :26 main planet orbit crust atmosphere matter support rubble hydraulics 
 
 verify :
   :4 6221105 0 720 1355450; :4 6221105 1 720 3106006; :4 6221105 2 720 212841
-  :4 20261222 0 720 1673218; :4 20261222 1 720 3187757; :4 20261222 2 720 334681
-  :4 neg 123456789 0 720 1611727; :4 neg 123456789 1 720 3197932; :4 neg 123456789 2 720 240788
+  :4 20261222 0 720 1669828; :4 20261222 1 720 3187757; :4 20261222 2 720 334681
+  :4 neg 123456789 0 720 1611768; :4 neg 123456789 1 720 3197932; :4 neg 123456789 2 720 240788
   :4 6221105 3 720 428269; :4 6221105 4 960 2047
 )

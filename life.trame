@@ -674,6 +674,24 @@ decls :
     if eq s.wait 0 ::
       migrate s g id k a s.goal r
     ret
+  fn watchSites v s:m g:m q:m bank town ::
+    tendPit s g q bank town; foundry s g town
+    if gt get s ++ town 9 0 ::
+      surveyPlot s g q bank town; standWatch s g town; splitLogs s g q bank town
+      if eq and s.Tick 112 0 ::
+        commons s g q bank town
+      ret
+    inspect s g town
+    let d storehouse town
+    if or ne get s ++ d Enemy 0 ne get s ++ d Volley 0 ::
+      standDown s town d
+    let tree ++ d BaseCut
+    if ne s.tree 0 ::
+      let stack :2 bundle town
+      for j get s ++ d CutStart get s ++ d CutEnd ::
+        loosen q get s ++ stack and j 511
+      loosen q s.tree; put s tree 0; put s ++ d Litter 0
+    ret
   fn community v s:m g:m q:m bank ::
     if eq and s.Tick 7 0 ::
       for j 0 Towns ::
@@ -683,12 +701,7 @@ decls :
           redistribute s id; field s g q bank id
         if gt get s ++ id 4 0 ::
           upkeep s g q bank id
-    let town village and s.Tick 15
-    if gt get s ++ town 9 0 ::
-      tendPit s g q bank town; foundry s g town; surveyPlot s g q bank town; standWatch s g town
-      splitLogs s g q bank town
-      if eq and s.Tick 112 0 ::
-        commons s g q bank town
+    watchSites s g q bank village and s.Tick 15
     for j 0 >>> Animals 3 ::
       let i ++ << j 3 and s.Tick 7; let id animal i
       behave s g q bank id hash i s.Tick s.Seed
