@@ -33,6 +33,8 @@ decls :
     if or eq floor 0 lt radial floor Sea ::
       return -
     let h radial floor; let base :3 neighbor floor ++ 4 :2 nadir floor
+    if eq and :2 bits material g base :5 bits Air Wood Leaves Grass 0 ::
+      return -
     let height select tower 19 7
     let top polar a ++ h height
     let k material g top

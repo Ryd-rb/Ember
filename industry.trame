@@ -67,6 +67,7 @@ decls :
     if eq get s ++ d DigDepth 0 ::
       if or lt s.wood 1 inv :2 soil material g p ::
         return -
+      salvage s house read g p
       place g q bank p :3 cell Wood id
       put s wood -- s.wood 1
     if ne material g p Wood ::

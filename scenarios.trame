@@ -1240,6 +1240,39 @@ decls :
     if or ne get s add z 6 2 ne get s add sap 4 6 ::
       return 584
     return 0
+  fn wetWorks i s:m g:m q:m ::
+    tradingPost s g q
+    let house village 0; let d :2 storehouse house; let tank add d Cask
+    let litter add d Litter; let saved s.litter
+    let p polar 0 3341
+    write g p Snow; put s Heights 3341
+    grade s g q 0 house 0 3340 0
+    if or ne material g p Air or ne s.tank 1 ne s.litter saved ::
+      return 1650
+    let id animal 0; let gate polar 24 3340
+    put s add d DigSite gate; put s add d PitAngle 24; put s add d PitLevel 3340
+    write g gate or Soil 128
+    if inv :7 enterMine s g q 0 house id ::
+      return 1651
+    if or ne s.tank 2 or ne s.litter add saved 1 ne material g gate Wood ::
+      return 1652
+    let a :4 postAt s house 1; let foundation surface s g a
+    let level :3 neighbor foundation add 4 :2 nadir foundation
+    let logs get s add house 3; write g level Water
+    if :7 buildPost s g q 0 house 1 ::
+      return 1653
+    if or ne material g level Water ne get s add house 3 logs ::
+      return 1654
+    write g level Air
+    if inv :7 buildPost s g q 0 house 1 ::
+      return 1655
+    let target polar 0 3347; write g target Fire
+    let steam :3 ambient s target; let mist add steam Vapour; let before s.mist
+    write g polar 0 3349 Wood
+    bucket s g q 0 d target
+    if or ne s.tank 1 ne s.mist add before 1 ::
+      return 1656
+    return 0
   fn kitchenTests i s:m g:m q:m ::
     tradingPost s g q
     let house village 0; let d :2 storehouse house; let id animal 0
@@ -4019,6 +4052,9 @@ decls :
     if ne code 0 ::
       return code
     set code estuary s g q
+    if ne code 0 ::
+      return code
+    set code wetWorks s g q
     if ne code 0 ::
       return code
     set code kitchenTests s g q
