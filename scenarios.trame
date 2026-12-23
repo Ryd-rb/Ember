@@ -1395,6 +1395,57 @@ decls :
     if :5 preserve s g id house ::
       return 1753
     return 0
+  fn drownedField i s:m g:m q:m ::
+    tradingPost s g q
+    let house village 0; let id animal 0; let stores add house 2
+    put s stores 1; put s :2 dossier id Farmers
+    put s Calendar 17280; put s Season 1; put s Solar 0
+    put s add house 13 0; put s add house 6 0; put s add house 15 0
+    for j 0 4 ::
+      field s g q 0 house
+    let crown get s add house 6
+    if or eq crown 0 ne get s add house 15 4 ::
+      return 1864
+    let root add crown mul 3 S; let before read g root
+    write g root Water; field s g q 0 house
+    reap s g q 0 id house
+    if or ne s.stores 1 or ne get s add house 15 4 ne get s add house 6 crown ::
+      return 1865
+    if or ne material g root Water or ne :3 understory g root before ne material g crown Grass ::
+      return 1866
+    let bed :3 patchAt house 0; let b 45
+    put s add id 1 b
+    if inv :8 plantRow s g q 0 id bed 5 ::
+      return 1867
+    for j 0 3 ::
+      tendRow s g q 0 bed
+    let ripe get s add bed 1; let tip :3 shootAt s.bed 4
+    put s add id 1 2
+    if ne :6 ripeBed s g id house 2 bed ::
+      return 1868
+    write g tip Water
+    if ne :6 ripeBed s g id house 2 0 ::
+      return 1869
+    write g tip Air
+    put s add id 2 3362
+    if ne :6 ripeBed s g id house 2 0 ::
+      return 1870
+    put s add id 2 3341
+    let goal :8 decide s g q 0 id 2 5
+    if or ne goal ripe ne s.stores 1 ::
+      return 1871
+    put s add id 1 ripe
+    set goal :8 decide s g q 0 id ripe 5
+    if or ne goal ripe or ne s.stores 9 ne s.bed 0 ::
+      return 1872
+    write g root Air
+    if or ne read g root before inv :4 dryField s g house ::
+      return 1873
+    put s add id 1 2
+    set goal :8 decide s g q 0 id 2 5
+    if or ne s.stores 17 or ne get s add house 15 0 ne material g root Air ::
+      return 1874
+    return 0
   fn kitchenTests i s:m g:m q:m ::
     tradingPost s g q
     let house village 0; let d :2 storehouse house; let id animal 0
@@ -4246,6 +4297,9 @@ decls :
     if ne code 0 ::
       return code
     set code coldStores s g q
+    if ne code 0 ::
+      return code
+    set code drownedField s g q
     if ne code 0 ::
       return code
     set code kitchenTests s g q
