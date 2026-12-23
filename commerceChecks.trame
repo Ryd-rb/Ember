@@ -133,7 +133,7 @@ decls :
       journey s g q 0 town d
     if or eq get s add d Launching 0 ne s.raft 0 ::
       return 1385
-    for i 0 23 ::
+    for i 0 16 ::
       journey s g q 0 town d
     if or ne s.Launches 1 or ne s.raft 2 ne s.wood sub before 2 ::
       return 1386
@@ -198,6 +198,74 @@ decls :
     write g dry Fire
     if ne landingSite g 0 3341 0 ::
       return 1404
+    return 0
+  fn handholds i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town
+    if inv depart s g town d ::
+      return 1441
+    let lead get s add d Guide; let tail get s add d Porter
+    let start polar 0 3341
+    walking s lead 0 start Merchant 1; walking s tail 0 start Merchant 1
+    put s add d Market village 1; put s add d Direction 1
+    for i 1 36 ::
+      for j 0 24 ::
+        write g sub add start i mul S j Rock
+    for j 0 11 ::
+      journey s g q 0 town d
+    let ledge get s add lead 12
+    if or le get s add lead 2 3349 inv :4 liveGrip s g lead ::
+      return 1442
+    if or ne get s add d Way 0 :4 airborne s g lead ::
+      return 1443
+    resettle s g lead
+    if ne get s add lead 12 ledge ::
+      return 1444
+    let side get s add lead 9
+    let hold :3 neighbor ledge side
+    write g hold Air
+    if or :4 liveGrip s g lead inv :4 airborne s g lead ::
+      return 1445
+    resettle s g lead
+    if ne get s add lead 12 add ledge S ::
+      return 1446
+    write g hold Rock
+    put s add :2 dossier lead 11 0
+    walking s lead 0 start Merchant 1; walking s tail 0 start Merchant 1
+    for j 0 68 ::
+      let prior get s add lead 12
+      journey s g q 0 town d
+      if or gt :3 distanceTo prior get s add lead 12 9 :4 airborne s g lead ::
+        return 1447
+    if or lt get s add d Way 92 ne get s add d RecallTrip 0 ::
+      return 1448
+    let high polar 4 3355
+    if ne :5 traverseEdge g high 2 1 0 ::
+      return 1449
+    let unsupported polar 120 3372
+    walking s lead 120 unsupported Merchant 1
+    if ne :6 scramble s g d lead 1 0 ::
+      return 1450
+    let deck polar 15 3370
+    write g deck Wood
+    if ne landingSite g 15 3369 sub deck S ::
+      return 1451
+    for i 0 6 ::
+      write g sub add start 1 mul i S Air
+    write g add start 1 Water; write g add add start 1 S Water
+    walking s lead 0 start Merchant 1
+    let wood add add d Cargo 1
+    put s wood 2; put s add d Launching 14
+    if ne :6 scramble s g d lead 1 0 ::
+      return 1452
+    if or ne :6 scramble s g d lead 1 1 ne s.wood 0 ::
+      return 1453
+    if or ne get s add lead 7 Boatman ne get s add d Raft 2 ::
+      return 1454
+    put s add d RecallTrip 1; put s add d Way 32768
+    put s add d Ports 1; finishTrip s town d
+    if ne s.Voyages 0 ::
+      return 1455
     return 0
   fn circuitTest i s:m g:m q:m ::
     tradingPost s g q
@@ -348,6 +416,9 @@ decls :
     if ne code 0 ::
       return code
     set code roughRoad s g q
+    if ne code 0 ::
+      return code
+    set code handholds s g q
     if ne code 0 ::
       return code
     return circuitTest s g q

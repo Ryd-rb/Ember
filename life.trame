@@ -564,6 +564,10 @@ decls :
         put s speed select and eq s.id Crab inv landed 1 0; put s pos p; put s high radial p; put s ++ id 1 :2 bearing p
         return +
     put s pos p; put s high radial p; put s ++ id 1 :2 bearing p; return +
+  fn liveGrip b s:r g:r id ::
+    let p get s ++ id 12; let grip get s ++ id 9
+    let free and inv hard material g p eq and Hot :2 bits material g p 0
+    return and free and eq get s ++ id 7 Scramble and :3 away s id stands g p grip
   fn resettle v s:m g:r id ::
     let k s.id
     if or eq k 0 or and ge k Gull le k Tuna or eq k Wisp eq k Bat ::
@@ -572,6 +576,8 @@ decls :
     if ne get s ++ bio 11 0 ::
       ret
     if eq k People ::
+      if and eq get s ++ id 7 Scramble liveGrip s g id ::
+        ret
       let yard storehouse get s ++ id 6
       if or ne get s ++ bio 6 0 eq get s ++ yard Digger id ::
         ret

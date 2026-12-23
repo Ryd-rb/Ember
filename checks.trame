@@ -34,6 +34,8 @@ decls :
       return -
     if eq k People ::
       let den get s add bio 6
+      if :4 liveGrip s g id ::
+        return -
       if or onCable s g id and ne den 0 ne get s add den Captain 0 ::
         return -
       if and ne den 0 eq get s add den Evacuation 2 ::

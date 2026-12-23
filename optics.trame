@@ -573,10 +573,16 @@ decls :
     let coat mix v3 .153 .681 .744 v3 .981 .353 .175 step .5 tint
     let boot v3 .182 .134 .208
     let swing round mul f2 gait; let arm round sin mul tick f6
-    let stride select or eq job 0 eq job 29 swing zero
+    let stride select or eq job 0 or eq job 29 eq job 33 swing zero
     let a round sub u.x mul .08 stride; let b floor u.y
     let ribbon select eq role 0 v3 .945 .504 .203 select eq role 1 v3 .159 .724 .821 select eq role 2 v3 .507 .698 .254 select eq role 3 v3 .954 .273 .144 select eq role 4 v3 .953 .771 .238 v3 .66 .424 .75
-    if or eq job 29 eq job 32 ::
+    if eq job 33 ::
+      let hand round mul f2 sin mul tick f9
+      if and eq a f2 le abs sub b add f5 hand one ::
+        return skin
+      if and eq a f-2 le abs sub b sub f4 hand one ::
+        return v3 .789 .447 .137
+    if or eq job 29 or eq job 32 eq job 33 ::
       if and le abs add a f2 one and ge b f2 le b f5 ::
         let strap or eq a f-2 eq b f4
         return select strap v3 .879 .641 .361 v3 .493 .259 .103

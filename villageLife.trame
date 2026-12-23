@@ -67,6 +67,7 @@ Merchant 29
 Boatman 30
 Packing 31
 Stall 32
+Scramble 33
 Tickets 151040
 Guide 100
 Porter 101
@@ -86,6 +87,7 @@ RecallTrip 119
 Cache 120
 Wares 121
 Tent 122
+Furthest 123
 Departure 164
 Deals 165
 Camps 166
