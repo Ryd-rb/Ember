@@ -3048,6 +3048,63 @@ decls :
     if or ne s.plate 0 ne material g add square S Rock ::
       return 1055
     return 0
+  fn rigging i s:m g:m q:m ::
+    blank s g q 790
+    let den Deep; let town village 0
+    for i 0 256 ::
+      put s add den i 0
+    let bottom index C 986; let top index C 746; let bolt add top S
+    for j 0 add Passes 1 ::
+      put s add add den Trail j :5 between bottom top j Passes
+    let runner :3 goblin den 0; let person animal 0
+    let captain add den Captain; let captive add den Hostage; let state add den Evacuation
+    let phase add runner 15; let bio :2 dossier person; let time add den Chase
+    let here index C 910
+    spawn s runner Goblin 0 3186 den 609 23
+    spawn s person People 0 3186 town 600 149
+    put s captain runner; tether s den runner person
+    put s phase Descending; put s add den TieOff bolt; write g bolt Wood
+    if inv :4 tied s g den ::
+      return 1056
+    if :4 airborne s g runner ::
+      return 1057
+    place g q 0 bolt Air
+    if inv :4 airborne s g runner ::
+      return 1058
+    travel s g den runner
+    if or ne s.captain 0 or ne s.captive 0 ne get s add bio 6 0 ::
+      return 1059
+    if or ne s.phase 0 ne get s add runner 12 add here S ::
+      return 1060
+    if or ne get s add person 12 add here S ne get s add bio 11 1 ::
+      return 1061
+    put s time 0; put s state 2; put s captive person
+    put s add bio 6 den; put s add bio 11 0
+    if inv :4 airborne s g person ::
+      return 1062
+    held s g den person
+    if or ne s.captive 0 ne get s add person 12 add here mul S 2 ::
+      return 1063
+    write g bolt Rock
+    if inv :4 tied s g den ::
+      return 1064
+    spawn s runner Goblin 0 3350 den 609 23
+    put s phase Descending; put s captain runner; put s time 22
+    enterPass s den runner -
+    travel s g den runner
+    if or ne s.time 23 ne s.captain runner ::
+      return 1065
+    travel s g den runner
+    if or ne s.captain 0 ne s.phase 0 ::
+      return 1066
+    spawn s person People 0 3110 town 600 149
+    put s add bio 6 den; put s captive person; put s state 2
+    put s time 23; enterPass s den person +
+    write g sub bottom S Rock
+    held s g den person
+    if or ne s.captive 0 ne s.state 0 ::
+      return 1067
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3166,7 +3223,10 @@ decls :
     set code blastChecks s g q
     if ne code 0 ::
       return code
-    return ruins s g q
+    set code ruins s g q
+    if ne code 0 ::
+      return code
+    return rigging s g q
 entry 'validate'
 name scenarios
 )

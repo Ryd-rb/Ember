@@ -23,6 +23,9 @@ Captive 17
 Fleeing 18
 )
 decls :
+  fn tied b s:r g:r den ::
+    let top get s ++ ++ den Trail Passes
+    return :4 stands g top :2 nadir top
   fn spanOn i s:r den n ::
     let p ++ ++ den Trail n
     return max 1 distanceTo s.p get s ++ p 1
@@ -245,8 +248,29 @@ decls :
     put s ++ den Term ++ 380 and get s ++ id 10 255
     put s ++ den Evacuation 0; put s Delivered ++ s.Delivered 1
     put s ++ person 7 Captive; dismiss s den id; ret
+  fn letGo v s:m g:r den id ::
+    let person get s ++ den Hostage
+    if ne person 0 ::
+      free s den person
+      put s ++ person 14 get s ++ person 12
+      let drop :6 footing s g person People get s ++ person 1
+    if ne id 0 ::
+      abandon s den id
+      put s ++ id 15 0; put s ++ id 9 0; put s ++ id 7 Walk; put s ++ id 8 0
+      let slip :6 footing s g id Goblin get s ++ id 1
+    put s ++ den Chase 0; put s Lost ++ s.Lost 1
+    ret
+  fn suspended b s:m g:r den id status ::
+    let turns ++ den Chase
+    put s turns select lt status 0 ++ s.turns 1 0
+    if ge s.turns 24 ::
+      letGo s g den id; return +
+    return -
   fn travel v s:m g:r den id ::
     let phase ++ id 15; let p get s ++ id 12
+    if or eq s.phase Climbing eq s.phase Descending ::
+      if inv tied s g den ::
+        letGo s g den id; ret
     if eq s.phase Mustering ::
       let first get s ++ den Trail
       let ok corridor s g den id 0
@@ -273,6 +297,8 @@ decls :
       turnBack s g den id; ret
     if eq s.phase Descending ::
       let status passage s g den id -
+      if suspended s g den id status ::
+        ret
       if gt status 0 ::
         otherwise ne get s ++ den Hostage 0 ::
           put s phase Escort
@@ -305,7 +331,11 @@ decls :
         enterPass s den person +; put s state 2
       ret
     if eq s.state 2 ::
+      if inv tied s g den ::
+        letGo s g den 0; ret
       let status passage s g den person +
+      if suspended s g den 0 status ::
+        ret
       if gt status 0 ::
         put s state 3; put s ++ person 1 get s ++ den 1
       ret
@@ -353,7 +383,9 @@ decls :
       ret
     if ne person 0 ::
       held s g den person; ret
-    campaign s den; ret
+    if tied s g den ::
+      campaign s den
+    ret
   fn realms v s:m g:m q:m bank ::
     for i 0 Chiefdoms ::
       let den get s ++ Order i

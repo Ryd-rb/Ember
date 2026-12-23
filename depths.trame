@@ -3,6 +3,7 @@
 (
 const (
 Trail 16
+TieOff 29
 Rooms 32
 Spans 48
 Passes 12
@@ -106,6 +107,7 @@ decls :
       bore g last p ++ 6 and >>> r 10 3 r
       put s ++ first i p
     let exitPos get s ++ first Passes
+    put s ++ id TieOff :3 neighbor exitPos :2 nadir exitPos
     if gt h Sea ::
       for j 0 ++ Passes 1 ::
         linkAir s get s ++ first j first exitPos

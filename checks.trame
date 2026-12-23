@@ -33,12 +33,14 @@ decls :
       return -
     if eq k People ::
       let den get s add bio 6
-      if or onCable s g id and ne den 0 or ne get s add den Captain 0 eq get s add den Evacuation 2 ::
+      if or onCable s g id and ne den 0 ne get s add den Captain 0 ::
         return -
+      if and ne den 0 eq get s add den Evacuation 2 ::
+        return inv :4 tied s g den
     if eq k Goblin ::
       let trip get s add id 15
       if or eq trip Climbing eq trip Descending ::
-        return -
+        return inv :4 tied s g get s add id 6
     let p get s add id 12; let d :2 nadir p; let here kind read g p
     if or :2 hard here :4 stands g p d ::
       return -

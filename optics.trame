@@ -365,6 +365,10 @@ decls :
     let a anchor item
     if or gt fixed 6 1.8 or ge and item 15 12 ge get state ++ 65542 << >>> item 4 8 6 ::
       return v4 f-2 f-2 zero one
+    let support get state ++ 65565 << >>> item 4 8
+    let k kind at add unpack support f4096
+    if eq and 45642 << 1 k 0 ::
+      return v4 f-2 f-2 zero one
     let x unpack get state a; let y unpack get state ++ a 1
     let d sub y x; let tangent div d max one length d
     let side v2 neg tangent.y tangent.x; let corner vertexOffset index
