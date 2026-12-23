@@ -509,10 +509,36 @@ decls :
       set p neighbor p dir; let k material g p
       if or le radial p 4 ne and Hot :2 bits k 0 ::
         perish s id; return +
-      if or and eq k Water inv sinking stands g p dir ::
-        put s speed 0; put s pos p; put s high radial p; put s ++ id 1 :2 bearing p
+      let landed stands g p dir
+      if or and eq k Water inv sinking landed ::
+        put s speed select and eq s.id Crab inv landed 1 0; put s pos p; put s high radial p; put s ++ id 1 :2 bearing p
         return +
     put s pos p; put s high radial p; put s ++ id 1 :2 bearing p; return +
+  fn resettle v s:m g:r id ::
+    let k s.id
+    if or eq k 0 or and ge k Gull le k Tuna or eq k Wisp eq k Bat ::
+      ret
+    let bio dossier id
+    if ne get s ++ bio 11 0 ::
+      ret
+    if eq k People ::
+      let yard storehouse get s ++ id 6
+      if or ne get s ++ bio 6 0 eq get s ++ yard Digger id ::
+        ret
+    if and eq k Goblin ne get s ++ id 15 0 ::
+      ret
+    let p get s ++ id 12; let d nadir p
+    if ne k Crab ::
+      if or eq material g p Water and ne get s ++ bio 15 0 eq material g neighbor p d Water ::
+        ret
+    if or hard material g p inv stands g p d ::
+      let moved fall s g id
+    ret
+  fn afterFlow v s:m g:r ::
+    for j 0 >>> Actors 3 ::
+      let i ++ << j 3 and s.Tick 7
+      resettle s g animal i
+    ret
   fn stranded b s:m g:r id wet:b ::
     let strain ++ dossier id 15
     if wet ::

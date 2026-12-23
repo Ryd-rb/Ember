@@ -2777,6 +2777,72 @@ decls :
     if ne get s add bio 15 0 ::
       return 1004
     return 0
+  fn movingFloor i s:m g:m q:m ::
+    blank s g q 6221105
+    for i 0 Actors ::
+      put s animal i 0
+    let a 0; let h 3300; let home village 0
+    let p polar a h; let floor add p S; let deep add floor S
+    let crab animal 824; let tide add :2 dossier crab 11
+    spawn s crab Crab a h 0 270 18
+    write g p Water; write g floor Sand; write g deep Water
+    afterFlow s g
+    if or ne get s add crab 12 p ne s.tide 0 ::
+      return 1005
+    write g floor Water; write g add deep S Rock
+    afterFlow s g
+    if or ne get s add crab 12 floor ne s.tide 1 ::
+      return 1006
+    afterFlow s g
+    if ne get s add crab 12 floor ::
+      return 1007
+    behave s g q 0 crab 18
+    if or ne get s add crab 12 deep ne s.tide 0 ::
+      return 1008
+    write g p Air; write g floor Water; plantFeet s crab p
+    afterFlow s g
+    if or ne get s add crab 12 floor ne s.tide 1 ::
+      return 1009
+    let rider animal 0; let den Deep
+    let d :2 storehouse home
+    let passenger add :2 dossier rider 6
+    spawn s rider People a h home 550 11
+    put s add d Digger rider
+    afterFlow s g
+    if ne get s add rider 12 p ::
+      return 1010
+    put s add d Digger 0; put s passenger den
+    afterFlow s g
+    if ne get s add rider 12 p ::
+      return 1011
+    put s passenger 0; put s add :2 dossier rider 15 19
+    afterFlow s g
+    if ne get s add rider 12 p ::
+      return 1012
+    write g floor Air
+    afterFlow s g
+    if ne get s add rider 12 floor ::
+      return 1013
+    let climber :3 goblin den 0
+    spawn s climber Goblin a h den 370 4; put s add climber 15 Climbing
+    afterFlow s g
+    if ne get s add climber 12 p ::
+      return 1014
+    put s add climber 15 0
+    afterFlow s g
+    if ne get s add climber 12 floor ::
+      return 1015
+    let deer animal Land
+    spawn s deer Deer a h 0 420 23
+    write g p Water
+    afterFlow s g
+    if ne get s add deer 12 p ::
+      return 1016
+    write g p Rock
+    afterFlow s g
+    if ne get s add deer 12 sub p S ::
+      return 1017
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2880,7 +2946,10 @@ decls :
     set code flowChecks s g q
     if ne code 0 ::
       return code
-    return shoreChecks s g q
+    set code shoreChecks s g q
+    if ne code 0 ::
+      return code
+    return movingFloor s g q
 entry 'validate'
 name scenarios
 )

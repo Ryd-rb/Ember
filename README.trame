@@ -54,7 +54,7 @@ notes :
   'Drizzle, steady rain and downpours spend stored moisture on individual water cells. Cold drops form snow. The rain power stays calm and the storm power brings lightning.'
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
-  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Fish can return to water during a brief stranding.'
+  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Fish can return to water during a brief stranding.'
   'Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal. Fish and kelp keep their own positions in the water.'
   'Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner. Swimming, wading and falling use the same adjacent cell to test for support.'
   'Kelp grows on a separate layer so water can flow through it. Detached kelp rises and follows the wave slope until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
@@ -101,7 +101,7 @@ sources :26 main planet orbit crust atmosphere matter support rubble hydraulics 
 
 verify :
   :4 6221105 0 720 1307838; :4 6221105 1 720 3106995; :4 6221105 2 720 213142
-  :4 20261222 0 720 1635690; :4 20261222 1 720 3188902; :4 20261222 2 720 326883
+  :4 20261222 0 720 1645320; :4 20261222 1 720 3188902; :4 20261222 2 720 312402
   :4 neg 123456789 0 720 1533919; :4 neg 123456789 1 720 3194535; :4 neg 123456789 2 720 240565
   :4 6221105 3 720 428708; :4 6221105 4 960 2047
 )

@@ -427,7 +427,7 @@ decls :
       let den get state ++ 98310 << item 4
       if ne den 0 ::
         set phase get state ++ den 6
-    let age and -- get state 1 phase 7
+    let age ++ 1 and -- -- get state 1 phase 1 7
     return mix unpack get state ++ a 14 unpack get state ++ a 12 div float age f8
   fn life f4 index item ::
     let a ++ 73728 << item 4

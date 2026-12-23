@@ -338,6 +338,8 @@ decls :
       balance g q xor current BankSize tick
     if and yes s Fresh ne q.Loads 0 ::
       collapse g q xor current BankSize
+    if yes s Fresh ::
+      afterFlow s g
     put s Tick nextTick tick
     put s Animate rem add s.Animate 1 491520; ret
   fn stepTime i pending dt slow:b ::
