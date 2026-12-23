@@ -929,14 +929,14 @@ decls :
     if ne s.Flocks before ::
       return 388
     let runner animal add Land 32; spawn s runner Deer 4500 3352 0 500 1
-    callFlock s g 0 7
+    callFlock s g 0 polar 0 3380 7
     if ne get s add runner 15 0 ::
       return 418
     put s add runner 1 36; put s add runner 15 0
     for i Land Animals ::
       put s add animal i 1 4200
     put s add runner 1 36
-    callFlock s g 0 8
+    callFlock s g 0 polar 0 3380 8
     if or ne get s add runner 15 720 ne :5 wildlife s runner 36 8 0 ::
       return 419
     set goal :5 wildlife s runner 2 9
@@ -1183,6 +1183,135 @@ decls :
     if or ne s.first 0 ne s.Elders add old 1 ::
       return 530
     put s Solar 0; return 0
+  fn hillLake i s:m g:m q:m ::
+    tradingPost s g q
+    let h 3480; let x C; let y sub C h
+    let bed index x y; let shore sub bed S
+    let p sub bed mul 10 S; let before s.Flocks
+    for j neg 48 49 ::
+      put s add Heights and j 32767 h
+    for j 768 1024 ::
+      put s herb j 0
+    write g p Water
+    if ne :3 poolCenter g p 0 ::
+      return 1910
+    write g add p S Water; write g sub p S Water
+    if ne :3 poolCenter g p p ::
+      return 1911
+    write g add p 2 Water
+    if :4 wetStroke g p add p 2 ::
+      return 1912
+    let diagonal add add p 1 S; write g diagonal Water; write g add p S Air
+    if :4 wetStroke g p diagonal ::
+      return 1913
+    write g add p 1 Water
+    if inv :4 wetStroke g p diagonal ::
+      return 1914
+    if ne :4 shoalSite g p 5 0 ::
+      return 1915
+    write g p Air; write g p LivingWood
+    for j neg 26 27 ::
+      write g add bed j Rock
+      for i 1 17 ::
+        write g sub add bed j mul i S Water
+    let first animal Shallows; let crab animal add Shallows 3
+    put s Selected Gather; put s add Energy Gather Charge; cast s g q p
+    if or ne s.Flocks add before 6 ne get s add Energy Gather Cost ::
+      return 1916
+    if or ne s.first Minnow ne s.crab Crab ::
+      return 1917
+    if or ne material g get s add first 12 Water :4 airborne s g crab ::
+      return 1918
+    for j 0 6 ::
+      let swimmer animal add Shallows j; let pos get s add swimmer 12
+      if or le get s add swimmer 2 Sea ne material g pos Water ::
+        return 1919
+      for i 0 j ::
+        if eq pos get s add animal add Shallows i 12 ::
+          return 1920
+    put s :2 lineage first Prairie
+    let high get s add first 2
+    migrate s g first Minnow 0 24 1
+    if or ne get s add first 1 2 gt abs sub high get s add first 2 1 ::
+      return 1921
+    let start s.Flocks; breed s g first 2 0
+    if ne s.Flocks add start 1 ::
+      return 1922
+    let child animal Marine
+    if inv :7 hatch s g child crab get s add crab 1 1 ::
+      return 1923
+    if or ne s.child Crab :4 airborne s g child ::
+      return 1924
+    let barrier add add p 3 S; let at add p S
+    for j neg 1 2 ::
+      write g add add at 1 mul j S Rock
+    if ne :6 fishStep g at 4 add h 9 0 0 ::
+      return 1925
+    if :4 wetStroke g at barrier ::
+      return 1926
+    let shallow s.Flocks
+    stockPool s g at 29
+    if or lt s.Flocks shallow ge s.Flocks add shallow 5 ::
+      return 1934
+    put s Selected Forest; put s add Energy Forest Charge
+    cast s g q p
+    let algae 0
+    for j 768 1024 ::
+      let id herb j
+      if eq s.id Algae ::
+        let hold get s add id 6; let seed get s add id 3
+        if or ne material g hold Rock ne material g seed Water ::
+          return 1927
+        set algae id
+    if or eq algae 0 ne get s add Energy Forest Cost ::
+      return 1928
+    if or ne :3 understory g p LivingWood ne material g shore Water ::
+      return 1929
+    for i 1 17 ::
+      for j neg 26 27 ::
+        let tile sub add bed j mul i S
+        if eq material g tile Water ::
+          write g tile Air
+    if ne read g p LivingWood ::
+      return 1930
+    for j 0 11 ::
+      tend s g q 0 algae 0
+    if or ne s.algae Algae ne get s add algae 7 11 ::
+      return 1931
+    tend s g q 0 algae 0
+    if ne s.algae 0 ::
+      return 1932
+    for i 0 65 ::
+      let dry :5 stranded s g first -
+    if or ne s.first 0 ne s.crab Crab ::
+      return 1933
+    let trench index C 920
+    for j neg 8 9 ::
+      write g add trench j Water
+    if ne :4 shoalSite g trench 3 0 ::
+      return 1935
+    for j 1 114 ::
+      write g add sub trench 6 mul j S Water
+      write g add add trench 6 mul j S Water
+    if ne :4 shoalSite g trench 3 0 ::
+      return 1936
+    put s Heights sub Sea 18
+    write g polar 0 sub Sea 18 Soil
+    if :9 sprout s g q 0 herb 712 Sapling 0 42 ::
+      return 1937
+    let tall sub Sea 12; let stock animal Land
+    for j neg 64 65 ::
+      put s add Heights and j 32767 tall
+    let count s.Flocks
+    migration s g 0 77
+    if or ne s.stock 0 ne s.Flocks add count 1 ::
+      return 1938
+    for j neg 64 65 ::
+      put s add Heights and j 32767 h
+    migration s g 0 79
+    if or ne s.stock Deer ne s.Flocks add count 2 ::
+      return 1939
+    return 0
   fn estuary i s:m g:m q:m ::
     let a 0; let h sub Sea 20; let id herb 0
     put s Heights h
@@ -4415,6 +4544,9 @@ decls :
     if ne code 0 ::
       return code
     set code school s g q
+    if ne code 0 ::
+      return code
+    set code hillLake s g q
     if ne code 0 ::
       return code
     set code estuary s g q

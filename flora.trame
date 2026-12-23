@@ -19,11 +19,15 @@ decls :
     if eq p 0 ::
       return -
     let h radial p; let wet eq species Algae
-    if ne wet lt h -- Sea 2 ::
+    if and inv wet lt h -- Sea 2 ::
       return -
     let tip :3 neighbor p ++ 4 :2 nadir p
     if ne material g tip select wet Water Air ::
       return -
+    if and wet ge h -- Sea 2 ::
+      let up ++ 4 :2 nadir tip; let second :3 neighbor tip up
+      if or ne material g second Water ne material g :3 neighbor second up Water ::
+        return -
     if and inv wet or lt h ++ Sea 2 gt h 3550 ::
       return -
     if inv wet ::

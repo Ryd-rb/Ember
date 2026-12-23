@@ -79,6 +79,7 @@ notes :
   'Villagers check that the hearth is clear before lighting it. Walkers avoid open flames and lava. Villagers can step around their hearth if there is safe footing beyond it. Humans and goblins swim up for air and paddle for land. They look along both shores and can reach a nearby ledge above or below the waterline. At a sheer bank a villager can catch a real handhold above the waterline and climb out. Trapped or exhausted swimmers can drown. Children tire sooner. Swimming, wading and falling use the same adjacent cell to test for support.'
   'Walkers and swimmers keep their heading through short terrain changes. Animals at a dead end pause before trying again. Crawling creatures settle near their goal. Villagers can take a shorter step on rough ground and react immediately to threats.'
   'Kelp sprouts against the seabed. A detached frond follows strong currents, rises in calm water and drifts with waves until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
+  'Lake life follows real water above and below sea level. Fish and hatchlings need a connected path of water. Crabs need a flooded bed. Use Sandbox 6 in a pool at least three cells deep to call a school. Twelve aquatic slots are reserved for these schools and their young. Sandbox 5 can plant kelp in deep enough water on a live bed.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
   'Look for tusked boars in woods, gazelles and long-eared foxes on dunes, ibex and soaring eagles above the tree line, pale foxes and hares in the snow, cranes in the marsh, and striped fish in warm shallows. Young inherit these traits. Birds, fish and grazers favor their own habitat.'
@@ -145,7 +146,7 @@ sources :33 main planet orbit crust pockets clouds atmosphere matter support rub
 
 verify :
   :4 6221105 0 720 1744520; :4 6221105 1 720 3607278; :4 6221105 2 720 497996
-  :4 20261222 0 720 2322972; :4 20261222 1 720 3882076; :4 20261222 2 720 868847
+  :4 20261222 0 720 2322972; :4 20261222 1 720 3886227; :4 20261222 2 720 868847
   :4 neg 123456789 0 720 2121853; :4 neg 123456789 1 720 3813372; :4 neg 123456789 2 720 637210
-  :4 6221105 3 720 731759; :4 6221105 4 960 2047
+  :4 6221105 3 720 731700; :4 6221105 4 960 2047
 )

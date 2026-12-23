@@ -31,21 +31,76 @@ decls :
     for j 0 36 ::
       let r hash j a seed; let id herb and ++ 768 and r 255 1023
       let angle and ++ a -- and >>> r 8 255 128 32767
-      let k select lt elevation s angle Sea Algae select eq and j 3 0 Sapling Meadow
+      if lt j 9 ::
+        set angle and ++ a ** 4 -- j 4 32767
       if eq s.id 0 ::
-        if sprout s g q bank s id k angle r ::
+        let planted sprout s g q bank s id Algae angle r
+        if inv planted ::
+          let k select eq and j 3 0 Sapling Meadow
+          set planted sprout s g q bank s id k angle r
+        if planted ::
           put s ++ id 4 9; flourish s g q bank s id
     ret
   fn migration v s:m g:r a seed ::
-    for i Land Animals ::
+    for i Land Shallows ::
       let id animal i; let r hash a i seed
       if eq s.id 0 ::
         let k select lt i Birds Deer select lt i Marine Gull Minnow
         if habitat s g id k and ++ a -- and r 127 64 32767 r ::
           put s Flocks ++ s.Flocks 1; ret
     ret
-  fn callFlock v s:m g:r a seed ::
-    let wet lt elevation s a Sea
+  fn poolCenter i g:r p ::
+    if ne material g p Water ::
+      return 0
+    let down :2 nadir p
+    for k 0 2 ::
+      let d ++ down << k 2
+      let q :3 neighbor p d; let other :3 neighbor q d
+      if and :4 wetStroke g p q :4 wetStroke g q other ::
+        return q
+    let hi :3 neighbor p ++ down 4; let lo :3 neighbor p down
+    return select and :4 wetStroke g p hi :4 wetStroke g p lo p 0
+  fn shoalSite i g:r p j ::
+    let d ++ :2 nadir p select eq and j 1 0 2 neg 2
+    for i 0 ** j 2 ::
+      let next :3 neighbor p d
+      if inv :4 wetStroke g p next ::
+        return 0
+      set p next
+    if eq and j 3 3 ::
+      for i 0 112 ::
+        if :4 stands g p :2 nadir p ::
+          return p
+        let next :3 neighbor p :2 nadir p
+        if inv :4 wetStroke g p next ::
+          return 0
+        set p next
+      return 0
+    return p
+  fn stockPool v s:m g:r p seed ::
+    let n 0
+    for i Shallows Animals ::
+      let id animal i
+      if eq s.id 0 ::
+        let j n; set n ++ n 1
+        let site shoalSite g p j
+        for other Shallows Animals ::
+          let fish animal other
+          if and ne s.fish 0 eq get s ++ fish 12 site ::
+            set site 0
+        if ne site 0 ::
+          let kind select eq and j 3 3 Crab select and eq j 4 lt :2 radial site Sea Tuna Minnow
+          spawn s id kind bearing site :2 radial site 0 280 hash site i seed
+          plantFeet s id site
+          put s Flocks ++ s.Flocks 1
+        if ge n 6 ::
+          ret
+    ret
+  fn callFlock v s:m g:r a p seed ::
+    let pool poolCenter g p
+    let wet or ne pool 0 lt elevation s a Sea
+    if ne pool 0 ::
+      stockPool s g pool seed
     for j 0 10 ::
       let target 0; let gap 1400
       for i Land Animals ::
@@ -57,7 +112,8 @@ decls :
             set gap distance; set target id
       if ne target 0 ::
         put s ++ target 9 a; put s ++ target 15 720
-      migration s g a ++ seed j
+      if eq pool 0 ::
+        migration s g a ++ seed j
     ret
   fn flank i s:r focus side ::
     let a :3 centerOf s focus; let best 32768; let found focus
@@ -107,7 +163,7 @@ decls :
     if eq power Forest ::
       bloom s g q a r
     if eq power Gather ::
-      callFlock s g a r
+      callFlock s g a p r
     if eq power Quake ::
       fault s g q next a r
     if eq power Tide ::

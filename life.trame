@@ -7,6 +7,7 @@ LostAtSea 134
 Turned 128256
 Gardens 128
 WinterMeals 160
+Shallows 884
 )
 decls :
   fn lineage i id ::
@@ -68,6 +69,40 @@ decls :
         return p
       set p neighbor p d
     return 0
+  fn wetStroke b g:r p target ::
+    let span :3 distanceTo p target
+    if or gt span 4 ne material g p Water ::
+      return -
+    let last p
+    for j 1 ++ span 1 ::
+      let dest :5 between p target j span
+      if ne material g dest Water ::
+        return -
+      if and ne :2 col last :2 col dest ne :2 row last :2 row dest ::
+        let side :3 index :2 col last :2 row dest
+        let edge :3 index :2 col dest :2 row last
+        if and ne material g side Water ne material g edge Water ::
+          return -
+      set last dest
+    return +
+  fn fishStep i g:r p b h motion ::
+    for j 0 3 ::
+      let rise select eq j 0 motion select eq j 1 0 select gt motion 0 neg 1 1
+      let dest polar b ++ h rise
+      if and ne dest p eq material g dest Water ::
+        if wetStroke g p dest ::
+          return dest
+    return 0
+  fn hatch b s:m g:r slot id a r ::
+    let k s.id; let p get s ++ id 12; let h get s ++ id 2
+    let x and ++ a select eq and r 1 0 2 neg 2 32767
+    let dest fishStep g p x h 0
+    if eq k Crab ::
+      set dest seabed g polar x h 2 3
+    if or eq dest 0 inv wetStroke g p dest ::
+      return -
+    spawn s slot k x radial dest 0 0 r; plantFeet s slot dest
+    return +
   fn habitat b s:m g:r id species a r ::
     let h elevation s a; let water ge species Minnow
     let bird and ge species Gull le species Heron
@@ -117,7 +152,7 @@ decls :
           set site a; set score cost
       if ge site 0 ::
         settle s g town site hash town site s.Seed
-    for i ++ Land Towns Animals ::
+    for i ++ Land Towns Shallows ::
       let id animal i; let r hash i 7 s.Seed
       let land select eq and i 7 0 Fox select eq and i 1 0 Deer Hare
       let bird ++ Gull rem i 3; let swimmer select eq and i 3 0 Crab select eq and i 1 0 Tuna Minnow
@@ -618,13 +653,21 @@ decls :
     put s full max 0 -- s.full 1
     return homeRange s id a
   fn breed v s:m g:r id a r ::
-    let k s.id; let start select lt k Gull Land select lt k Minnow Birds Marine
+    let k s.id; let water ge k Minnow
+    let pond and water ge id animal Shallows
+    let start select lt k Gull Land select lt k Minnow Birds select pond Shallows Marine
+    let capacity select eq start Birds 128 select pond -- Animals Shallows select water -- Shallows Marine 192
     let stride select eq k Fox 8 select eq k Crab 4 1
-    let n div select eq start Birds 128 192 stride; let offset rem and :2 mix r 65535 n
-    for i 0 10 ::
+    let n div capacity stride; let offset rem and :2 mix r 65535 n
+    for i 0 min 10 n ::
       let slot animal ++ start ** stride rem ++ offset i n
       if eq s.slot 0 ::
-        if habitat s g slot k a r ::
+        let born -
+        otherwise water ::
+          set born hatch s g slot id a r
+        ::
+          set born habitat s g slot k a r
+        if born ::
           put s lineage slot get s lineage id
           put s ++ slot 4 0; put s Flocks ++ s.Flocks 1; ret
     ret
@@ -855,7 +898,7 @@ decls :
     let pos ++ id 12; let p s.pos; let down nadir p
     for side 0 2 ::
       let dest neighbor p ++ down select eq side 0 2 neg 2
-      if eq material g dest Water ::
+      if and eq material g dest Water :4 openCorner g p dest ::
         put s pos dest; put s ++ id 1 :2 bearing dest; put s ++ id 2 radial dest
         put s strain 0; return +
     let stride ++ id 11; put s stride and ++ s.stride 2 31; return +
@@ -900,20 +943,20 @@ decls :
           set next min 4091 ++ next 1
     let pos polar b next
     if marine ::
+      let last get s ++ id 12
       otherwise eq k Crab ::
         set pos seabed g polar b s.height 2 3
-        if eq pos 0 ::
+        if or eq pos 0 inv wetStroke g last pos ::
           put s face neg direction; ret
-        set next radial pos
       ::
         let rise -- and r 3 1
         let band ++ h ++ 5 and >>> get s ++ id 10 7 15
         let reef and eq ecotype Shelf eq k Minnow
         let motion select reef clamp -- band s.height neg 1 1 rise
-        set next clamp ++ s.height motion ++ h 3 -- Sea 2
-        set pos polar b next
-        if ne material g pos Water ::
+        set pos fishStep g last b s.height motion
+        if eq pos 0 ::
           put s face neg direction; ret
+      set next radial pos
     if and inv marine inv bird ::
       let stepUp select and eq k Deer eq ecotype Alpine 8 5
       set pos foothold g polar b s.height stepUp ++ stepUp 1
