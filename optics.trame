@@ -1137,24 +1137,22 @@ decls :
   fn weatherPos f2 item ::
     let a and ++ ++ << item 8 128 ++ get state 149 get state ++ 131712 item 32767
     let h ++ max 3310 get state ++ 32768 a 167
-    return mul unit a float max h get state ++ 131584 item
+    let up unit a; let wind v2 neg up.y up.x
+    let slide mul .083 float and -- get state 39 3 7
+    return add mul up float max h get state ++ 131584 item mul wind slide
   fn vapor f4 index item ::
     let z ++ 256 << item 3
     let flash gt get state ++ z 3 0
     if and inv flash eq ++ get state z get state ++ z 1 0 ::
       return v4 f-2 f-2 zero one
-    return quad index weatherPos item select flash f274 f108
-  fn moisture f3 base x y ::
-    if or ge x 16 ge y 8 ::
-      return vec3 zero
-    if or lt x 0 lt y 0 ::
-      return vec3 zero
-    let droplet get state ++ ++ base << y 4 x
-    let liquid float >>> droplet 8
-    let potential sub float and >>> droplet 4 15 f8
-    let icy eq and droplet 15 13
-    let mass min 1.4 mul .94 liquid
-    return v3 mass select icy one zero mul mul .13 potential min one mass
+    let fullness sat div float ++ get state z get state ++ z 1 f42
+    return quad index weatherPos item select flash f294 add f111 mul fullness f122
+  fn plume f32 p:f2 x:f32 width:f32 high:f32 ::
+    let center v2 x sub mul high .39 .245
+    return sub one length div sub p center v2 width high
+  fn billows f32 a:f32 b:f32 ::
+    let h max zero sub .42 abs sub a b
+    return add max a b mul .595 mul h h
   fn storm f4 sv:f2 item ::
     let z ++ 256 << item 3; let time div val 2 f120
     let pos weatherPos item; let p relative sv pos; let n div pos max length pos one
@@ -1172,33 +1170,55 @@ decls :
         let spark add sub one smooth one f4 width mul .49 exp2 mul -.05 width
         return v4 .805 .912 one mul flash spark
     let base ++ 132096 << item 7
-    let d add floor p .5
-    let uv div d v2 9.55 f8
-    if or gt abs uv.x 10.1 gt abs uv.y 6.2 ::
+    let crystal get state ++ base 55; let crown get state ++ base 71
+    let frost select or eq and crown 15 13 eq and crystal 15 13 one zero
+    let electric mul .143 abs sub float and >>> crystal 4 15 f8
+    let seed add mul salt f96 v2 mul float item 19.31 mul float item 4.77
+    let drift hash add seed 3.91; let loft hash add seed 17.4
+    let l hash add seed 2.67; let r hash add seed 91.2
+    let rain mul .045 float get state ++ z 7
+    let width mul add f34 mul f78 wet add .76 mul .39 drift
+    let rise add mix .48 1.21 loft select charged .43 mul .15 electric
+    let high mul add f14 mul f21 wet rise
+    let offset v2 mul f48 sub l .5 mul f26 sub r .5
+    let q div sub p offset v2 width high
+    if or gt abs q.x 1.49 or gt q.y 2.38 lt q.y -1.02 ::
       return vec4 zero
-    let turbulence noise add add mul d .055 float item mul time v2 -.14 .034
-    let crest add mul .68 sin add mul .93 uv.x float item mul .58 sub turbulence .5
-    let address add uv v2 7.5 sub 3.5 crest
-    let grid floor address; let x int grid.x; let y int grid.y
-    let part fract address
-    let lower mix moisture base x y moisture base ++ x 1 y part.x
-    let higher mix moisture base x ++ y 1 moisture base ++ x 1 ++ y 1 part.x
-    let cloudLayer mix lower higher part.y
-    let veil mul sat div ash f24 sub one smooth .27 1.19 length div uv v2 f8 f3
-    let ball add mul .85 cloudLayer.x mul .36 sub turbulence .54
-    let cover max mul .66 veil smooth .09 .69 ball
-    if le cover .004 ::
+    let parcel add seed mul p v2 .041 .052
+    let fluff cloud add parcel mul time v2 -.059 .019
+    let small noise add mul parcel 3.66 mul time v2 -.128 -.024
+    let wisps sub add mul .79 fluff mul .21 small .5
+    let curl sub noise add mul parcel .42 seed .5
+    let d add q v2 add mul .29 curl mul .21 wisps add mul .54 wisps mul .32 curl
+    let skirt plume d sub mul .19 r .095 .98 add .199 mul .114 l
+    let left plume d sub mul .19 l .72 add .254 mul .175 r add .25 mul .57 l
+    let swell plume d sub mul .57 r .32 add .35 mul .21 loft add .45 mul .47 drift
+    let shoulder plume d add .29 mul .27 loft add .25 mul .16 l add .34 mul .48 r
+    let low billows skirt left; let upper billows swell shoulder
+    let turret plume d sub mul .92 l .44 add .18 mul .21 drift add .33 mul .76 loft
+    let mass billows low billows upper turret
+    let floorLine mul 2.84 add .497 add q.y mul .21 wisps
+    let bankEdge min add mass mul .46 wisps floorLine
+    let feather mul .26 smooth -.46 .17 bankEdge
+    let cover add feather mul .74 smooth -.083 .235 bankEdge
+    let veil mul smooth zero f12 add amount mul .28 ash add .44 mul .48 wet
+    let alpha mul cover veil
+    if le alpha .002 ::
       return vec4 zero
-    let grey mix v3 .177 .231 .378 v3 .823 .892 .951 night
+    let sun dot solar v2 neg n.y n.x
+    let depth sat add .38 add mul .46 d.y mul mul .19 d.x sun
+    let under smooth -.5 .47 add q.y mul .55 wisps
+    let body add mul .51 under add mul .46 depth mul .23 wisps
+    let edge mul sub one smooth zero .36 bankEdge smooth -.33 .58 d.y
+    let gold mul sub one abs sub mul night f2 one smooth .27 .85 body
+    let shade mix v3 .132 .171 .31 v3 .58 .684 .799 night
+    let lightTop mix v3 .349 .408 .577 v3 .98 .968 .913 night
+    let hue mix shade lightTop sat add body mul .43 edge
+    let tint add mul v3 .174 .068 -.088 gold mul v3 .026 .041 .089 frost
     let soot sat div ash max one add amount ash
-    let sunbeam smooth f-3 f3 add uv.y sub turbulence higher.x
-    let shadow add .59 mul .36 sunbeam
-    let rain mul .065 float get state ++ z 7
-    let tone mul shadow select charged .64 sub sub one rain mul .46 soot
-    let spark add mul .077 cloudLayer.y mul .045 cloudLayer.z
-    let cloudCol add mul grey tone mul v3 .73 .89 one spark
-    let edge add .56 mul .38 wet
-    return vec4 add cloudCol mul flash .67 mul cover edge
+    let dim mul sub one mul .5 soot select charged .67 sub one rain
+    let color add mul add hue tint dim mul flash .67
+    return vec4 color alpha
   fn shape i base slot ::
     return get shapes ++ base slot
   fn measure f32 base slot ::
