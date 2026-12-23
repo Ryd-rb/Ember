@@ -67,6 +67,8 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 21 ::
+      return ++ s.Aquifers << s.MagmaBeds 16
     if eq mode 20 ::
       return ++ min 1023 s.Evaporated ++ << min 1023 s.Condensed 10 ++ << min 63 s.Dispersed 20 << min 31 s.Rainfall 26
     if eq mode 19 ::
@@ -144,7 +146,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 20 ::
+    if and ge mode 4 le mode 21 ::
       let level 0
       otherwise eq mode 17 ::
         set level supportAudit s g
@@ -171,6 +173,8 @@ decls :
       put q i 0
     ret
   fn terrainChecks i s:r g:r ::
+    if or lt s.Aquifers 80 lt s.MagmaBeds 80 ::
+      return 1250
     if or lt s.Trees 1 gt s.Trees 768 ::
       return 101
     let types 0; let rockTypes 0; let high 0; let low C

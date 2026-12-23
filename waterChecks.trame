@@ -348,6 +348,45 @@ decls :
     if :3 releaseDrop s target ::
       return 1242
     return 0
+  fn groundwater i s:m g:m q:m ::
+    blank s g q 361
+    if or ne :4 halfSpan 24 12 0 12 gt :4 halfSpan 24 12 24 1 ::
+      return 1243
+    for i 0 8 ::
+      let center polar mul i 4096 2846
+      let level add 2846 sub i 3
+      let wall or Rock mul Peridotite 16
+      let seed :4 hash 93 i 61
+      let fluid select eq and i 1 0 Water or Lava 240
+      for y neg 68 69 ::
+        let start sub add center mul y S 68
+        for p start add start 137 ::
+          write g p wall
+      write g center Air
+      if :9 lens g center 24 12 level fluid seed - ::
+        return 1244
+      write g center wall
+      if inv :9 lens g center 24 12 level fluid seed - ::
+        return 1245
+      if ne read g center wall ::
+        return 1246
+      if inv :9 lens g center 24 12 level fluid seed + ::
+        return 1247
+      let wet 0; let space 0
+      for y neg 62 63 ::
+        let start sub add center mul y S 62
+        for p start add start 125 ::
+          let v read g p
+          if ne v wall ::
+            let x sub :2 col p C; let dy sub :2 row p C
+            let inside le add mul x x mul dy dy mul level level
+            if ne v select inside fluid Air ::
+              return 1248
+            set wet add wet select inside 1 0
+            set space add space select inside 0 1
+      if or lt wet 92 or lt space 92 gt add wet space 1040 ::
+        return 1249
+    return 0
 entry 'wetBasin'
 name waterChecks
 )

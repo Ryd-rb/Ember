@@ -108,11 +108,6 @@ decls :
     let core corePhase radius host
     if ne core Air ::
       return core
-    if and gt depth 110 lt abs ++ fold >> layer 2 6 ::
-      if or lt radius 2020 and gt layer 47 lt radius 3130 ::
-        return or Lava 240
-      if lt depth 680 ::
-        return select lt layer neg 18 Water Air
     let band ++ host -- and >>> ++ depth fold 2 63 32
     let bed or Rock << mantleBed depth radius band 4
     if gt depth 1370 ::

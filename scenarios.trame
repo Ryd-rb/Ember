@@ -3638,7 +3638,10 @@ decls :
     set code :4 closedWater s g q
     if ne code 0 ::
       return code
-    return :4 thunderhead s g q
+    set code :4 thunderhead s g q
+    if ne code 0 ::
+      return code
+    return :4 groundwater s g q
 entry 'validate'
 name scenarios
 )

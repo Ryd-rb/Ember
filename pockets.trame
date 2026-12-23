@@ -1,0 +1,72 @@
+!k2 uses col:1 row:1 hash:3 sinq:1 read:2 kind:1 polar:2 elevation:2
+(
+const (
+Aquifers 153
+MagmaBeds 154
+)
+decls :
+  fn halfSpan i width high u ::
+    let d ** width width
+    let rr div ** -- d ** u u ** high high d
+    let h high
+    for j 0 5 ::
+      set h >>> ++ h div rr max h 1 1
+    return h
+  fn lens b g:m center width high fill liquid seed draw:b ::
+    let x -- col center C; let y -- row center C
+    let tall gt abs x abs y
+    let tilt div neg << select tall y x 8 select tall x y
+    let skew ++ tilt -- and seed 63 32
+    let major select tall S 1; let cross select tall 1 S
+    let curvature ++ 2 and >>> seed 6 3
+    let frequency div ++ 1344 and >>> seed 8 1023 width
+    let base sinq seed
+    let pad select draw 0 9; let guard select draw 0 2; let extent ++ width guard
+    for j neg extent ++ extent 1 ::
+      let u max 0 -- abs j guard; let arc halfSpan width high u
+      let wave sinq ++ seed ** j frequency
+      let bend >> ** -- wave base curvature 10
+      let shift ++ >> ** skew j 8 bend
+      let fold sinq ++ >>> seed 13 ** j -- frequency 4
+      let upper ++ pad >> ** arc ++ 1024 >> fold 3 10
+      let lower ++ pad >> ** arc -- 1024 >> wave 3 10
+      let start ++ ++ center ** j major ** -- shift lower cross
+      let count ++ ++ upper lower 1
+      otherwise draw ::
+        for k 0 count ::
+          let p ++ start ** k cross
+          let dx -- col p C; let dy -- row p C
+          write g p select le ++ ** dx dx ** dy dy ** fill fill liquid Air
+      ::
+        for k 0 count ::
+          let p ++ start ** k cross
+          if ne kind read g p Rock ::
+            return -
+    return +
+  fn pocket b s:m g:m a depth hot:b seed ::
+    let center polar a depth; let r hash depth a seed
+    let wide ++ select hot 16 22 and r 63
+    let high min wide ++ 10 and >>> r 6 31
+    let liquid select hot or Lava 240 Water
+    let head ++ depth >> ** high -- and >>> r 11 31 7 5
+    if inv lens g center wide high head liquid seed - ::
+      return -
+    let made lens g center wide high head liquid seed +
+    let slot select hot MagmaBeds Aquifers
+    put s slot ++ s.slot 1
+    return made
+  fn aquifers v s:m g:m ::
+    put s MagmaBeds 0; put s Aquifers 0
+    for j 0 704 ::
+      let r hash j 9331 s.Seed; let a and r 32767
+      let hot eq and j 1 0
+      let floor elevation s a
+      let shallow -- floor ++ 117 and >>> r 15 511
+      let deep ++ 1947 and >>> r 15 511
+      let high select lt and >>> r 24 7 2 ++ deep 468 deep
+      let level select hot high max 2740 shallow
+      let opened pocket s g a level hot hash j 723 s.Seed
+    ret
+entry 'aquifers'
+name pockets
+)

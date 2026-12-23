@@ -124,7 +124,7 @@ decls :
       put s source ++ moist :2 humidityLimit temp
       condense s j temp
     put s Condensed 0
-    garden s g q; populate s g; excavate s g q; colonize s g; ret
+    garden s g q; populate s g; excavate s g q; aquifers s g; colonize s g; ret
 entry 'cast'
 name powers
 )
