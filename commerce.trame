@@ -181,6 +181,13 @@ decls :
       let tile :5 between p target j span
       if ne and :2 bits material g tile Hot 0 ::
         return -
+      if hard material g tile ::
+        let up ++ nadir tile 4
+        for h 0 3 ::
+          if hard material g tile ::
+            set tile neighbor tile up
+        if or hard material g tile ne and :2 bits material g tile Hot 0 ::
+          return -
     return +
   fn wayPoint i s:r g:r id direction reach ::
     let a get s ++ id 1; let h get s ++ id 2; let here get s ++ id 12
@@ -297,8 +304,10 @@ decls :
       return hike s g d id dir
     put s turns 0
     let step wayPoint s g id dir reach
-    if or eq step 0 and le step 2 gt get s ++ d Blocked 2 ::
-      if gt :5 planPath s g id dir 0 ::
+    let stuck get s ++ d Blocked
+    let wider and gt stuck 6 eq and stuck 3 3
+    if or wider or eq step 0 and le step 2 gt stuck 2 ::
+      if gt :6 planPath s g id dir gt stuck 6 0 ::
         return hike s g d id dir
       return scramble s g d id dir
     let b and ++ get s ++ id 1 ** dir step 32767

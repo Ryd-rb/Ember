@@ -287,7 +287,7 @@ decls :
     if or le get s add guide 1 0 ge get s add helper 1 12 ::
       return 1574
     walking s guide 0 p Merchant 1; walking s helper 0 p Merchant 1
-    let size :5 planPath s g guide 1
+    let size :6 planPath s g guide 1 -
     if or lt size 10 gt size 31 ::
       return 1557
     for i 0 size ::
@@ -327,6 +327,46 @@ decls :
     write g obstacle Rock; write g add p S Soil
     if :4 passable g p 1 ::
       return 1570
+    return 0
+  fn longClimb i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town
+    if inv depart s g town d ::
+      return 1680
+    let lead get s add d Guide; let mate get s add d Porter
+    let start polar 0 3341; let rim add start 2
+    put s add d Direction 1; put s add d Market village 1
+    walking s lead 0 start Merchant 1; walking s mate 0 start Merchant 1
+    for j 1 61 ::
+      for k 0 41 ::
+        write g sub add start j mul k S Rock
+    if :4 clearStep g start add start 6 ::
+      return 1681
+    let count :6 planPath s g lead 1 +
+    if or le count 41 gt count 63 ::
+      return 1682
+    let route :2 waypointList lead
+    for j 1 add count 1 ::
+      let tile get s add route j
+      if or ne get s :2 routeIndex tile 0 ge :2 routeIndex tile Frontier ::
+        return 1683
+    for j 0 90 ::
+      if lt get s add d Way 45 ::
+        let last get s add lead 12
+        journey s g q 0 town d
+        if or gt :3 distanceTo last get s add lead 12 9 :4 airborne s g lead ::
+          return 1684
+    if or lt get s add d Way 45 lt get s add lead 2 3381 ::
+      return 1685
+    for j 1 7 ::
+      for k 0 5 ::
+        write g sub add start j mul k S Air
+    write g rim Rock
+    if inv :4 clearStep g start add start 6 ::
+      return 1686
+    write g sub rim S Fire
+    if :4 clearStep g start add start 6 ::
+      return 1687
     return 0
   fn ridgeChecks i s:m g:m q:m ::
     tradingPost s g q
@@ -604,6 +644,9 @@ decls :
     if ne code 0 ::
       return code
     set code pathChecks s g q
+    if ne code 0 ::
+      return code
+    set code longClimb s g q
     if ne code 0 ::
       return code
     set code ridgeChecks s g q

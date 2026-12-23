@@ -3,11 +3,11 @@
 (
 const (
 Visited 155648
-Frontier 159744
-Origins 160512
-Ranges 161280
-SearchSize 768
-Itineraries 163840
+Frontier 172032
+Origins 173568
+Ranges 175104
+SearchSize 1536
+Itineraries 176640
 )
 decls :
   fn handAt i g:r p ::
@@ -26,9 +26,9 @@ decls :
         return side
     return neg 1
   fn waypointList i id ::
-    return ++ Itineraries << >>> -- id Fauna 4 5
+    return ++ Itineraries << >>> -- id Fauna 4 6
   fn routeIndex i p ::
-    return ++ Visited ++ and p 63 << and >>> p 13 63 6
+    return ++ Visited ++ and p 127 << and >>> p 13 127 7
   fn passable b g:r p heading ::
     if eq and heading 1 0 ::
       return +
@@ -47,7 +47,7 @@ decls :
           put s ++ Ranges count n; put s ++ Origins count cursor
           set count ++ count 1
     return count
-  fn planPath i s:m g:r id dir ::
+  fn planPath i s:m g:r id dir wider:b ::
     let p get s ++ id 12; let a bearing p; let h radial p
     let near elevation s ++ a ** dir 6
     let far elevation s ++ a ** dir 16
@@ -56,21 +56,30 @@ decls :
     let next material g polar ++ a ** dir 4 h
     let wall ne and Hardpan :3 bits close next 0
     let target select wall ++ h 24 clamp desire -- h 28 ++ h 28
+    let depth select wider 63 31; let span select wider 48 21
     let best 0; let high 0
     put s routeIndex p 1; put s Frontier p; put s Ranges 0
     let first 0; let total 1
     while lt first total ::
       let site get s ++ Frontier first
       let steps get s ++ Ranges first
-      let progress ** dir arc bearing site a
-      let rise -- abs -- target h abs -- target radial site
+      let at bearing site; let level radial site
+      let progress ** dir arc at a
+      let rise -- abs -- target h abs -- target level
       let steep gt abs -- target h 10
       let forward ** progress select steep 5 12
       let climb ** rise select steep 16 7
       let gain -- ++ forward climb steps
+      if wider ::
+        let surface max Sea elevation s at
+        let buried max 0 -- -- surface level 16
+        let bank or stands g site nadir site eq material g site Water
+        let access select and bank gt progress 10 110 0
+        let along ++ ** 28 progress ** rise 4
+        set gain -- ++ along access ++ ** steps 2 ** buried 13
       if gt gain high ::
         set best first; set high gain
-      if and lt steps 31 lt progress 21 ::
+      if and lt steps depth lt progress span ::
         set total onward s g first total
       set first ++ first 1
     for i 0 total ::
