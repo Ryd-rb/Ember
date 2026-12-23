@@ -45,6 +45,7 @@ notes :
   'Rock stores its mineral. Water stores heat. Lava stores cooling stages with zero reserved for the molten core. Fire stores burn time and a flag for burning fuel. Smoke and steam count down to their next dispersal attempt.'
   'Smoke and steam occupy cells while they move, then transfer to the regional atmosphere or settle on surfaces. The gas mix, humidity and airborne soot share air parcels. Clouds keep separate amounts of water and soot. Rain transfers cloud water back to the map.'
   'Plant records track growth. Trees, meadow stems and crops occupy cells. Kelp lives in plant records and holds a reference to its seabed cell. Water flows through a frond and keeps its temperature.'
+  'Villagers plant up to four kitchen gardens near their homes. Crops need a real bed of earth or sand, sunlight, warmth and room to grow. Wet soil improves the harvest and returns water to the air. Lodges add storage for winter. Neighbors help hunt and fish when provisions run low.'
   'Creatures have a separate list of positions, life histories and jobs. Buildings keep household data and construction points attached to timber, thatch or stone cells. Drawn details such as roof patterns, ropes, carried gear and the hoist platform do not obstruct water.'
   'A tick updates weather, plants and creatures, moves loose matter, relieves water pressure and checks for collapse. Walkers finish their turn on the resulting terrain. An 18.75 MiB work queue tracks active tiles, movement flags, momentum, pressure and support checks. The 2 MiB world state includes a 1 MiB field for heat left in stone.'
   'The height map guides terrain generation, weather and long trips. Walking, swimming, collision and support queries check material cells. The renderer draws terrain and adds fronds, structures, creatures, clouds and controls in separate passes.'
@@ -141,8 +142,8 @@ entry main
 sources :33 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers hands interface checks waterChecks commerceChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1754973; :4 6221105 1 720 3545697; :4 6221105 2 720 489347
-  :4 20261222 0 720 2279768; :4 20261222 1 720 3869392; :4 20261222 2 720 849816
-  :4 neg 123456789 0 720 2105324; :4 neg 123456789 1 720 3789284; :4 neg 123456789 2 720 627254
-  :4 6221105 3 720 728769; :4 6221105 4 960 2047
+  :4 6221105 0 720 1755391; :4 6221105 1 720 3545286; :4 6221105 2 720 489609
+  :4 20261222 0 720 2280124; :4 20261222 1 720 3872339; :4 20261222 2 720 851344
+  :4 neg 123456789 0 720 2105536; :4 neg 123456789 1 720 3789194; :4 neg 123456789 2 720 627464
+  :4 6221105 3 720 728603; :4 6221105 4 960 2047
 )

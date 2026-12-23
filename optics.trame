@@ -353,7 +353,8 @@ decls :
     if eq k 15 ::
       return mix v3 .462 .251 .118 v3 .941 .704 .379 add .12 mul grain .76
     if eq k 14 ::
-      let grass select or eq >>> v 4 11 ge get state 36 2 v3 .88 .633 .169 v3 .495 .753 .178
+      let ripe or eq >>> v 4 11 eq >>> v 4 15
+      let grass select or ripe ge get state 36 2 v3 .88 .633 .169 v3 .495 .753 .178
       return mul grass add .73 mul .46 grain
     if eq k 10 ::
       return mix air v3 .71 .883 .943 mul .52 sat div life f12

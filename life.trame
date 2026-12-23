@@ -5,6 +5,7 @@
 const (
 LostAtSea 134
 Turned 128256
+Gardens 128
 )
 decls :
   fn lineage i id ::
@@ -214,18 +215,113 @@ decls :
       put s sprig 0; put s stage 0; ret
     place g q bank p or Grass << ++ 8 s.stage 4
     put s sprig p; put s stage ++ s.stage 1; ret
+  fn pantryLimit i s:r home ::
+    return ++ 64 << min Lots get s ++ home 4 3
+  fn saveFood v s:m house amount ::
+    let stock ++ house 2
+    put s stock max s.stock min pantryLimit s house ++ s.stock amount; ret
+  fn patchAt i home i ::
+    return ++ ++ storehouse home Gardens << i 3
+  fn shootAt i root n ::
+    let up ++ nadir root 4
+    for i 0 n ::
+      set root neighbor root up
+    return root
+  fn stalkReady b g:r p n ::
+    let k material g p
+    if and ne k Soil ne k Sand ::
+      return -
+    for j 1 ++ n 1 ::
+      let top shootAt p j
+      if ne :3 read g top or Grass << ++ 11 j 4 ::
+        return -
+    return +
+  fn tendRow v s:m g:m q:m bank bed ::
+    let root s.bed
+    if eq root 0 ::
+      ret
+    let age ++ bed 2; let a get s ++ bed 1; let v :3 read g root
+    if inv stalkReady g root s.age ::
+      put s bed 0; put s age 0; ret
+    if or eq s.age 4 le :3 daylight s a 0 ::
+      ret
+    let temp :4 temperature s a radial root
+    if lt temp 1 ::
+      ret
+    let next shootAt root ++ s.age 1
+    if ne material g next Air ::
+      ret
+    if and eq s.age 1 :2 damp v ::
+      dry s g q bank root v; put s ++ bed 3 1
+    put s age ++ s.age 1
+    place g q bank next or Grass << ++ 11 s.age 4
+    leafGas s a -
+    ret
+  fn plantRow b s:m g:m q:m bank id bed r ::
+    let a get s ++ id 1; let h get s ++ id 2
+    if or le :3 daylight s a 0 lt :4 temperature s a h 1 ::
+      return -
+    for j 0 12 ::
+      let sign select eq and ++ r j 1 0 1 neg 1
+      let x and ++ a ** sign ++ 2 >>> j 1 32767
+      let foot foothold g polar x h 2 3
+      if and ne foot 0 eq material g foot Air ::
+        let root neighbor foot nadir foot
+        let k material g root
+        if and gt radial root Sea or eq k Soil eq k Sand ::
+          let room +
+          for n 1 5 ::
+            if ne material g shootAt root n Air ::
+              set room -
+          if room ::
+            put s bed root; put s ++ bed 1 :2 bearing root
+            put s ++ bed 2 0; put s ++ bed 3 0
+            tendRow s g q bank bed
+            if ne get s ++ bed 2 0 ::
+              occupy s id Sow 15; return +
+            put s bed 0
+    return -
+  fn harvestRow b s:m g:m q:m bank id house bed ::
+    let n get s ++ bed 2; let p s.bed
+    if or ne n 4 inv stalkReady g p n ::
+      return -
+    for j 0 n ::
+      place g q bank shootAt p -- n j Air
+    let reeds ++ storehouse house Sticks
+    put s reeds max s.reeds min 64 ++ s.reeds 2
+    saveFood s house ++ 8 ** get s ++ bed 3 3
+    put s bed 0; put s ++ bed 2 0
+    occupy s id Harvest 18; return +
+  fn kitchen b s:m g:m q:m bank id house a r ::
+    let empty 0; let gap 100
+    let h get s ++ id 2
+    for j 0 4 ::
+      let bed patchAt house j
+      otherwise eq s.bed 0 ::
+        set empty bed
+      ::
+        let apart abs arc get s ++ bed 1 a
+        let difference abs -- h radial s.bed
+        if le difference 7 ::
+          set gap min gap apart
+          if le apart 8 ::
+            if harvestRow s g q bank id house bed ::
+              return +
+    if and ne empty 0 gt gap 8 ::
+      return plantRow s g q bank id empty r
+    return -
   fn reap v s:m g:m q:m bank id house ::
     let sprig ++ house 6; let stage ++ house 15
-    let stores ++ house 2; let p s.sprig; let crop 0
+    let p s.sprig; let crop 0
     for i 0 s.stage ::
       if eq material g p Grass ::
         place g q bank p Air; set crop ++ crop 1
       set p neighbor p nadir p
-    put s stores min 64 ++ s.stores ** crop 2
+    saveFood s house ** crop 2
     let straw ++ storehouse house Sticks; put s straw min 64 ++ s.straw >>> crop 1
     put s sprig 0; put s stage 0; occupy s id Harvest 16; ret
   fn forage v s:m g:m q:m bank id house a r ::
-    let h elevation s a
+    let h select eq a get s ++ id 1 -- get s ++ id 2 1 elevation s a
     for i 0 8 ::
       let p polar a ++ h ++ i 1; let k material g p
       let timber -
@@ -237,7 +333,7 @@ decls :
         set timber and loose :4 freePlot s house a
       if or timber or eq k Grass eq k Leaves ::
         place g q bank p Air; let slot ++ house select eq k Wood 3 2
-        put s slot min 64 ++ s.slot select timber 3 1; occupy s id GatherWood 12; ret
+        put s slot max s.slot min 64 ++ s.slot select timber 3 1; occupy s id GatherWood 12; ret
     ret
   fn landing i s:r home water ::
     let dir select lt arc home water 0 neg 1 1
@@ -260,8 +356,7 @@ decls :
       put s ++ id 9 target
       let skill get s ++ dossier id 1
       if eq and r select ge skill 16 1 3 0 ::
-        put s target 0; let slot ++ house 2
-        put s slot min 64 ++ s.slot select marine 3 5
+        put s target 0; saveFood s house select marine 3 5
         let counter select marine Catch Hunts; put s counter ++ s.counter 1
       return a
     return select marine landing s s.house fishAt b
@@ -376,8 +471,25 @@ decls :
       if eq get s ++ house 5 0 ::
         if hearth s g q bank house r ::
           occupy s id Kindle 12; return a
-    let able or eq role Farmers or eq role Builders eq role Keepers
-    if and ge get s ++ house 15 4 and lt s.stores 54 able ::
+    let hands get s ++ house 9
+    let targetFood min -- pantryLimit s house 10 ++ 18 ** hands 7
+    let close and ge get s ++ house 15 4 le abs arc get s ++ house 13 a 19
+    let local and le distance 84 gt get s ++ house 4 0
+    let spare or eq role Farmers or le s.stores max 4 hands eq and r 7 0
+    if and local and spare and lt s.stores targetFood inv close ::
+      if kitchen s g q bank id house a r ::
+        return a
+      if le s.stores max 4 hands ::
+        let meat prey s a -
+        if and ne meat 0 le abs arc a get s ++ meat 1 11 ::
+          return pursue s id house a - r
+        let net get s ++ house 8
+        if and ge net 0 le abs arc a net 48 ::
+          let nearby prey s net +
+          if and ne nearby 0 le abs arc a get s ++ nearby 1 64 ::
+            return pursue s id house a + r
+    let able or le s.stores max 4 hands or eq role Farmers or eq role Builders eq role Keepers
+    if and ge get s ++ house 15 4 and lt s.stores max 54 targetFood able ::
       let fieldAt get s ++ house 13
       if le abs arc a fieldAt 9 ::
         reap s g q bank id house; return a
@@ -387,7 +499,7 @@ decls :
         return pursue s id house a + r
       if and eq role Hunters lt s.stores 24 ::
         return pursue s id house a - r
-    if and eq role Farmers lt s.stores 54 ::
+    if and eq role Farmers lt s.stores max 54 targetFood ::
       let fieldAt get s ++ house 13
       if le abs arc a fieldAt 9 ::
         field s g q bank house; occupy s id Sow -- 18 >>> get s ++ bio 1 3; return a
@@ -880,6 +992,7 @@ decls :
         put s heatTime max 0 -- s.heatTime 1; put s birth max 0 -- s.birth 1
         if and gt get s ++ id 9 0 eq and >>> s.Tick 3 7 and j 7 ::
           redistribute s id; field s g q bank id
+          tendRow s g q bank patchAt id and >>> s.Tick 6 3
         if gt get s ++ id 4 0 ::
           upkeep s g q bank id
     watchSites s g q bank village and s.Tick 15

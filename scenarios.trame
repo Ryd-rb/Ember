@@ -1240,6 +1240,103 @@ decls :
     if or ne get s add z 6 2 ne get s add sap 4 6 ::
       return 584
     return 0
+  fn kitchenTests i s:m g:m q:m ::
+    tradingPost s g q
+    let house village 0; let d :2 storehouse house; let id animal 0
+    let a get s add id 1; let bed :3 patchAt house 3; let age add bed 2
+    let stores add house 2; let job add id 7
+    put s Calendar 17280; put s Season 1; put s Solar 16384
+    if :9 kitchen s g q 0 id house a 0 ::
+      return 1620
+    put s Solar 0
+    if inv :9 kitchen s g q 0 id house a 0 ::
+      return 1621
+    let root s.bed; let bud :3 shootAt root 1; let stalk :3 shootAt root 2
+    if or eq root 0 or ne s.age 1 or ne material g bud Grass ne s.job Sow ::
+      return 1622
+    if :9 kitchen s g q 0 id house a 0 ::
+      return 1623
+    let awayAt add id 1; let level add id 2
+    put s awayAt 31
+    for j 20 32 ::
+      write g polar j 3343 Wood
+    put s add Climate 1 << neg 50 16
+    if :9 kitchen s g q 0 id house 31 0 ::
+      return 1640
+    put s level 3356
+    if :9 kitchen s g q 0 id house 31 0 ::
+      return 1641
+    if or ne s.bed root ne s.age 1 ::
+      return 1642
+    put s add Climate 1 0; put s awayAt a; put s level 3341
+    write g root or Soil 128
+    let water s.Transpired
+    write g stalk Wood; tendRow s g q 0 bed
+    if or ne s.Transpired water ne s.age 1 ::
+      return 1624
+    write g stalk Air; put s Solar 16384
+    tendRow s g q 0 bed; put s Solar 0
+    let zoneAt add Climate and >>> get s add bed 1 5 1023
+    put s zoneAt << neg 50 16; tendRow s g q 0 bed
+    if or ne s.age 1 inv :2 damp read g root ::
+      return 1625
+    put s zoneAt 0; tendRow s g q 0 bed
+    if or ne s.age 2 or :2 damp read g root ne s.Transpired add water 1 ::
+      return 1626
+    for j 0 3 ::
+      tendRow s g q 0 bed
+    let wood add d Sticks; let reeds s.wood
+    if or ne s.age 4 ne material g :3 shootAt root 4 Grass ::
+      return 1627
+    if inv :9 kitchen s g q 0 id house a 0 ::
+      return 1628
+    if or ne s.stores 35 or ne s.wood add reeds 2 or ne s.bed 0 ne s.job Harvest ::
+      return 1629
+    for j 1 5 ::
+      if ne material g :3 shootAt root j Air ::
+        return 1630
+    if :8 harvestRow s g q 0 id house bed ::
+      return 1631
+    if inv :8 plantRow s g q 0 id bed 1 ::
+      return 1632
+    write g s.bed Air; tendRow s g q 0 bed
+    if or ne s.bed 0 ne s.age 0 ::
+      return 1633
+    if inv :8 plantRow s g q 0 id bed 0 ::
+      return 1634
+    write g :3 shootAt s.bed 1 Fire; tendRow s g q 0 bed
+    if ne s.bed 0 ::
+      return 1635
+    saveFood s house 100
+    if ne s.stores 88 ::
+      return 1636
+    put s add house 4 1; saveFood s house 5
+    if ne s.stores 88 ::
+      return 1637
+    put s stores 2; put s :2 dossier id Woodcutters
+    for j neg 10 16 ::
+      for k 3337 3341 ::
+        write g polar j k Rock
+    let food animal Land
+    spawn s food Hare 8 3341 0 600 63
+    let dest :8 decide s g q 0 id a 4
+    if or ne dest a or ne s.job Hunt or ne s.food 0 ne s.stores 7 ::
+      return 1638
+    put s stores 1; put s add house 8 24
+    let fish animal Marine
+    spawn s fish Tuna 25 3339 0 600 63
+    set dest :8 decide s g q 0 id a 4
+    if or ne dest a or ne s.job Fish or ne s.fish 0 ne s.stores 4 ::
+      return 1639
+    put s :2 dossier id Hunters; put s add house 8 neg 1
+    set dest :8 decide s g q 0 id a 1
+    if or ne dest s.house ne s.stores 4 ::
+      return 1643
+    put s stores 8
+    set dest :8 decide s g q 0 id a 8
+    if or ne dest s.house ne s.stores 8 ::
+      return 1644
+    return 0
   fn bankRescue i s:m g:m q:m ::
     let home village 0; let h 3334; let p polar 0 h
     let swimmer animal 0; let bio :2 dossier swimmer
@@ -2015,7 +2112,7 @@ decls :
     if :7 improve s g q 0 house d ::
       return 722
     put s bars 7; put s add d Tools 0
-    put s add house 9 2; put s add house 4 Lots
+    put s add house 9 2; put s add house 4 Lots; put s add house 2 44
     put s Solar 0; put s add house 15 0
     set duty :8 decide s g q 0 man 0 2
     if or ne get s add man 7 Hammer ne get s add d Tools 1 ::
@@ -2117,7 +2214,7 @@ decls :
     if ne duty a ::
       return 809
     put s Tick time; put s rock 20; put s add d SurveyNext 0; put s add d SurveyTime 0
-    put s Solar 0; put s add home 4 Lots
+    put s Solar 0; put s add home 4 Lots; put s add home 2 160
     set duty :8 decide s g q 0 man a 8
     if or ne duty a ne get s add man 7 Joinery ::
       return 757
@@ -3066,7 +3163,7 @@ decls :
     field s g q 0 house; field s g q 0 house
     if or ne material g tip Grass ne material g pit Grass ::
       return 972
-    let food add house 2; let before s.food
+    let food add house 2; put s food 7; let before s.food
     write g tip Ash; reap s g q 0 animal 0 house
     if or ne s.food add before 2 or ne material g tip Ash ne material g pit Air ::
       return 973
@@ -3922,6 +4019,9 @@ decls :
     if ne code 0 ::
       return code
     set code estuary s g q
+    if ne code 0 ::
+      return code
+    set code kitchenTests s g q
     if ne code 0 ::
       return code
     set code bankRescue s g q
