@@ -634,7 +634,11 @@ decls :
       if or eq k Water eq k Air ::
         let d nadir pos
         let valid or eq material g neighbor pos d Water stands g pos d
+        if eq pos get s ++ id 12 ::
+          return -
         if or eq k Water valid ::
+          if inv :5 fullStep g get s ++ id 12 pos rise ::
+            return -
           put s ++ id 1 b; put s ++ id 2 top; put s ++ id 12 pos
           glance s id select lt arc b here 0 neg 1 1
           return +
@@ -661,7 +665,9 @@ decls :
     let pos get s ++ id 12; let a get s ++ id 1; let h get s ++ id 2
     let x abs -- :2 col pos :2 col ledge; let y abs -- :2 row pos :2 row ledge
     let high radial ledge; let limit select lt get s ++ id 4 Adult 4 6
-    if or gt max x y limit gt abs -- h high limit ::
+    if or eq pos ledge or gt max x y limit gt abs -- h high limit ::
+      return -
+    if inv :5 fullStep g pos ledge limit ::
       return -
     let clear max h high
     for j 1 gap ::
@@ -672,6 +678,17 @@ decls :
     put s ++ id 1 :2 bearing ledge; put s ++ id 2 high; put s ++ id 12 ledge
     glance s id sign
     return +
+  fn haulOut b s:m g:r id dir ::
+    if or ne s.id People :3 away s id ::
+      return -
+    let pos get s ++ id 12; let high neighbor pos ++ nadir pos 4
+    let hold :3 handAt g high
+    if or lt hold 0 or eq hold 8 inv :4 openCorner g pos high ::
+      return -
+    dryFeet s id
+    put s ++ id 1 :2 bearing high; put s ++ id 2 radial high; put s ++ id 12 high
+    put s ++ id 3 dir; put s ++ id 9 hold; put s ++ id 7 Scramble; put s ++ id 8 0
+    return +
   fn swimToward i s:m g:r id a h direction ::
     let child lt get s ++ id 4 Adult
     let reach select child 4 6
@@ -681,7 +698,7 @@ decls :
         let sign select eq side 0 direction neg direction
         let b and ++ a ** sign gap 32767
         let bank shoreStep g b h
-        if ne bank 0 ::
+        if and ne bank 0 le abs -- h radial bank reach ::
           if le gap reach ::
             if reachBank s g id bank sign gap ::
               return 0
@@ -730,6 +747,9 @@ decls :
     if inv paddle s g id next h ::
       let short and ++ a direction 32767
       if inv paddle s g id short h ::
+        if and inv tired inv hard ceiling ::
+          if haulOut s g id direction ::
+            return +
         let turn paddle s g id and -- a << direction 1 32767 h
     return +
   fn fall b s:m g:r id ::

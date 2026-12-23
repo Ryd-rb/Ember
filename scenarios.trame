@@ -1475,6 +1475,51 @@ decls :
     if or ne dest s.house ne s.stores 8 ::
       return 1644
     return 0
+  fn wetCliff i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let sailor animal 0; let bio :2 dossier sailor
+    let p polar 0 3341; let ledge sub p S; let job add sailor 7
+    put s town 37
+    for j neg 50 1 ::
+      for k 0 5 ::
+        write g add add p j mul S k Water
+    for j 1 36 ::
+      for k 0 13 ::
+        write g sub add p j mul S k Rock
+    spawn s sailor People 0 3341 town 542 9
+    put s add sailor 13 37
+    if :6 paddle s g sailor 0 3341 ::
+      return 1790
+    let pocket polar 4 3341
+    write g pocket Water
+    if :6 paddle s g sailor 4 3341 ::
+      return 1798
+    write g pocket Air
+    if :7 reachBank s g sailor pocket 1 4 ::
+      return 1799
+    write g pocket Rock
+    put s :2 token sailor town
+    if :5 haulOut s g sailor 1 ::
+      return 1791
+    put s :2 token sailor 0; write g ledge Ice
+    if :5 haulOut s g sailor 1 ::
+      return 1792
+    write g ledge Air
+    if inv :4 swim s g sailor ::
+      return 1793
+    if or ne get s add sailor 12 ledge or ne s.job Scramble or inv :4 liveGrip s g sailor :4 airborne s g sailor ::
+      return 1794
+    if or ne get s add bio 14 0 ne get s add bio 15 0 ::
+      return 1795
+    for i 0 38 ::
+      if eq s.job Scramble ::
+        behave s g q 0 sailor 5
+        if :4 airborne s g sailor ::
+          return 1796
+    if or lt get s add sailor 2 3354 eq s.job Scramble ::
+      return 1797
+    put s town 0
+    return 0
   fn bankRescue i s:m g:m q:m ::
     let home village 0; let h 3334; let p polar 0 h
     let swimmer animal 0; let bio :2 dossier swimmer
@@ -4169,6 +4214,9 @@ decls :
     if ne code 0 ::
       return code
     set code kitchenTests s g q
+    if ne code 0 ::
+      return code
+    set code wetCliff s g q
     if ne code 0 ::
       return code
     set code bankRescue s g q
