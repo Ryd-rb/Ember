@@ -66,7 +66,7 @@ decls :
       radiate g q 0 t 0 940 0
     if ne material g add t 3 Steam ::
       return 305
-    let z zone :2 bearing add t 3; let vapor s.z; let soot get s add z 1
+    let z ++ :3 ambient s add t 3 Vapour; let vapor s.z; let soot get s add z 1
     let done :9 plume s g q 0 add t 3 or Steam 16 6 0
     if or inv done ne s.z add vapor 1 ::
       return 306
@@ -1265,8 +1265,9 @@ decls :
     put s Heights sub Sea 20
     let pond polar 512 3453; put s add Heights 512 3450
     let sky zone 512; put s sky 3; put s add sky 5 0
+    let vapor ++ :3 parcel 512 LowAir Vapour; let before s.vapor
     write g pond Water; coast s g q 0 512 0
-    if or ne s.sky 4 ne material g pond Air ::
+    if or ne s.sky 3 or ne s.vapor add before 1 ne material g pond Air ::
       return 428
     let p polar 0 Sea; write g p Water
     coast s g q 0 0 0
@@ -2305,6 +2306,126 @@ decls :
     if or ne s.Lightning add hits 1 ne get s add z 7 2 ::
       return 926
     return 0
+  fn airChecks i s:m g:m q:m ::
+    blank s g q 677
+    for i 0 256 ::
+      put s add Heights i Sea
+    let a 0; let d :3 parcel a LowAir; let p polar a add Sea 8
+    let cave :3 parcel a CaveAir; let high :3 parcel a HighAir; let upper :3 parcel a CloudAir
+    let z zone a; put s z 0; put s add z 1 0
+    if or ne :3 ambient s p d ne :3 ambient s polar a sub Sea 18 cave ::
+      return 891
+    if or le :3 barometer s d :3 barometer s upper le :3 barometer s upper :3 barometer s high ::
+      return 892
+    let o add d Oxygen; let c add d Carbon; let heat add d Anomaly; let total :3 gasTotal s d
+    if or ne get s d 780840 or ne get s add d Argon 9340 or ne s.o 209460 ne s.c 420 ::
+      return 893
+    if inv :3 ignition s p ::
+      return 894
+    if or ne s.o 209444 or ne s.c 436 or ne :3 gasTotal s d total ne s.heat 5 ::
+      return 895
+    put s Solar 0; leafGas s a +; leafGas s a -
+    if or ne s.o 209451 ne s.Fixed 7 ::
+      return 896
+    put s Solar 16384; leafGas s a -
+    if or ne s.o 209450 ne s.Exhaled 17 ::
+      return 897
+    let smoke add d Aerosol; let water add d Vapour
+    write g p or Steam 16; write g sub p mul 2 S Rock
+    let done :9 plume s g q 0 p or Steam 16 6 0
+    if or inv done ne material g p Water ::
+      return 898
+    write g p or Smoke 16
+    set done :9 plume s g q 0 p or Smoke 16 6 1024
+    if or inv done or ne read g p or Smoke 48 ne s.smoke 0 ::
+      return 899
+    set done :9 plume s g q 0 p or Smoke 16 6 0
+    if or inv done or ne material g p Air or ne s.SmokeFilm 1 ne s.Settled 1 ::
+      return 900
+    write g sub p mul 2 S Air
+    if inv :4 openColumn g index 2 2 6 ::
+      return 901
+    put s smoke 40; put s water 80
+    let trapped add cave Aerosol; let steam add cave Vapour
+    put s trapped 20; put s steam 12; put s Vents p; write g p Rock
+    if :4 vented s g 0 ::
+      return 902
+    breeze s g 0
+    if or ne s.trapped 20 or ne s.steam 12 ge s.heat 5 ::
+      return 903
+    write g p Air
+    if inv :4 vented s g 0 ::
+      return 904
+    breeze s g 0
+    if or ge s.trapped 20 or ge s.steam 12 ge s.water 80 ::
+      return 905
+    condense s 0 0
+    if or le s.z 0 or le get s add z 1 0 le s.SmokeFilm 1 ::
+      return 906
+    let drops s.z; let soot add get s add z 1 sub s.SmokeFilm 1
+    let atoms 0
+    for i 0 512 ::
+      let slot add Gas mul 16 i
+      set drops add drops get s add slot Vapour
+      set soot add soot get s add slot Aerosol
+      set atoms add atoms :3 gasTotal s slot
+    if or ne drops 92 or ne soot 60 ne atoms 256015360 ::
+      return 907
+    let id animal Land; let strain add Choke Land
+    spawn s id Hare 0 add Sea 8 0 16 301
+    write g sub p mul 2 S Smoke
+    if :4 drawBreath s g id ::
+      return 908
+    if ne s.strain 4 ::
+      return 909
+    write g sub p mul 2 S Air
+    if :4 drawBreath s g id ::
+      return 910
+    if ne s.strain 1 ::
+      return 911
+    put s c add s.c s.o; put s o 0
+    if :3 ignition s p ::
+      return 912
+    write g p or Fire 192
+    if inv :9 plume s g q 0 p or Fire 192 6 0 ::
+      return 913
+    if ne material g p Smoke ::
+      return 914
+    for i 0 12 ::
+      let ended :4 drawBreath s g id
+      if xor ended eq i 11 ::
+        return 915
+    if or ne s.id 0 ne s.Suffocated 1 ::
+      return 916
+    spawn s id Hare 0 add Sea 8 0 16 301
+    if ne get s add Choke Land 0 ::
+      return 917
+    write g sub p mul 2 S Water
+    let used s.Exhaled
+    if :4 drawBreath s g id ::
+      return 918
+    if or ne s.Exhaled used ne s.strain 0 ::
+      return 919
+    write g sub p mul 2 S Air; put s strain 95; put s add id 4 15
+    behave s g q 0 id 1
+    if or ne s.id 0 ne s.Suffocated 2 ::
+      return 920
+    put s Tick 7
+    for i 0 Chiefdoms ::
+      let den add Deep mul i 256
+      put s add Order i den; put s :3 goblin den 7 0; put s :3 goblin den 15 0
+    let guard :3 goblin Deep 7; put s add Deep Tenants 1
+    spawn s guard Goblin 0 add Sea 8 Deep 15 301
+    put s add Choke add Goblins 7 95
+    realms s g q 0
+    if or ne s.guard 0 or ne get s add Deep Tenants 0 ne s.Suffocated 3 ::
+      return 921
+    fillAir s; put s add d Wind 12
+    write g p or Fire 96
+    update s g q 0 p or Fire 96 0 2
+    if ne material g p Air ::
+      return 922
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2387,7 +2508,10 @@ decls :
     set code plumbing s g q
     if ne code 0 ::
       return code
-    return monsoon s g q
+    set code monsoon s g q
+    if ne code 0 ::
+      return code
+    return airChecks s g q
 entry 'validate'
 name scenarios
 )

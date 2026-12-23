@@ -1,0 +1,150 @@
+!k2 uses bearing:1 radial:1 elevation:2 sine:1 clamp:3 kind:1 read:2
+(
+const (
+Gas 1792
+Layer 2048
+CaveAir 0
+LowAir 1
+CloudAir 2
+HighAir 3
+Nitrogen 0
+Oxygen 1
+Argon 2
+Carbon 3
+Vapour 4
+Aerosol 5
+Anomaly 6
+Wind 7
+Ratio 8
+Choke 9984
+Vents 11264
+SmokeFilm 11392
+Exhaled 130
+Fixed 131
+Settled 132
+Suffocated 133
+)
+decls :
+  fn parcel i a band ::
+    return ++ Gas ++ ** Layer band << and >>> a 8 127 4
+  fn airAt i s:r a height ::
+    let floor elevation s a
+    if lt height -- floor 10 ::
+      return parcel a CaveAir
+    let h -- height max Sea floor
+    return parcel a select lt h 98 LowAir select lt h 285 CloudAir HighAir
+  fn ambient i s:r p ::
+    return airAt s bearing p radial p
+  fn fillAir v s:m ::
+    put s Exhaled 0; put s Fixed 0; put s Settled 0; put s Suffocated 0
+    for i 0 Sectors ::
+      let a << i 8; put s ++ Vents i 0; put s ++ SmokeFilm i 0
+      for b 0 4 ::
+        let d parcel a b
+        let mass select eq b LowAir 10 select eq b CloudAir 6 2
+        put s ++ d Nitrogen ** 78084 mass; put s ++ d Oxygen ** 20946 mass
+        put s ++ d Argon ** 934 mass; put s ++ d Carbon ** 42 mass
+        put s ++ d Vapour 0; put s ++ d Aerosol 0
+        put s ++ d Anomaly 0; put s ++ d Wind 0; put s ++ d Ratio mass
+    ret
+  fn gasTotal i s:r d ::
+    let dry ++ get s ++ d Nitrogen get s ++ d Oxygen
+    return ++ dry ++ get s ++ d Argon get s ++ d Carbon
+  fn barometer i s:r d ::
+    let density ++ gasTotal s d ** 8 get s ++ d Vapour
+    return ++ div density 1000 >> get s ++ d Anomaly 3
+  fn convert i s:m d from to amount ::
+    let src ++ d from; let dst ++ d to; let n min amount s.src
+    put s src -- s.src n; put s dst ++ s.dst n
+    return n
+  fn respire v s:m d flux ::
+    let amount convert s d Oxygen Carbon flux
+    put s Exhaled ++ s.Exhaled amount; ret
+  fn leafGas v s:m a wet:b ::
+    let light sine << ++ 8192 -- a s.Solar 7
+    let d parcel a LowAir
+    otherwise gt light 0 ::
+      let amount convert s d Carbon Oxygen select wet 4 3
+      put s Fixed ++ s.Fixed amount
+    ::
+      respire s d 1
+    ret
+  fn ignition b s:m p ::
+    let d ambient s p; let hot ++ d Anomaly
+    let supply get s ++ d Oxygen; let air gasTotal s d
+    if or le supply div air 7 lt barometer s d 160 ::
+      return -
+    respire s d 16; put s hot min 960 ++ s.hot 5
+    return +
+  fn carry v s:m source dest amount ::
+    let n min s.source max 0 amount
+    put s source -- s.source n; put s dest ++ s.dest n; ret
+  fn blendAir v s:m a b divisor ::
+    let x get s ++ a Ratio; let y get s ++ b Ratio
+    let weight max 1 ** ++ x y divisor
+    for i 0 4 ::
+      let src ++ a i; let dst ++ b i
+      let flow div -- ** s.src y ** s.dst x weight
+      put s src -- s.src flow; put s dst ++ s.dst flow
+    ret
+  fn windAt i s:r p ::
+    return get s ++ ambient s p Wind
+  fn breathStress i s:r g:r p ::
+    let d ambient s p
+    let bad or lt barometer s d 150 le get s ++ d Oxygen div gasTotal s d 7
+    let smoky ge get s ++ d Aerosol 96
+    let haze eq kind read g p Smoke
+    return select bad 8 select or smoky haze 4 neg 3
+  fn vented b s:r g:r region ::
+    let p get s ++ Vents region
+    if eq p 0 ::
+      return -
+    let k kind read g p
+    return ne and :2 bits k :5 bits Air Smoke Steam Grass 0
+  fn breeze v s:m g:r region ::
+    let a ++ << region 8 128; let d parcel a LowAir
+    let upper parcel a CloudAir; let cave parcel a CaveAir; let high parcel a HighAir
+    let next parcel ++ a 256 LowAir; let last parcel -- a 256 LowAir
+    let day sine << ++ 8192 -- a s.Solar 7
+    let phase >> sine << ++ s.Moon ** a 3 7 14
+    let wind ++ d Wind; let energy ++ d Anomaly
+    let push -- barometer s last barometer s next
+    put s wind clamp ++ ++ phase push >> day 14 neg 12 12
+    put s ++ upper Wind clamp ++ 3 s.wind neg 14 14
+    put s ++ high Wind ++ 4 phase
+    let to select lt s.wind 0 last next
+    blendAir s d to 7; blendAir s d upper 12; blendAir s upper high 15
+    let updraft ++ 1 >>> s.energy 6
+    for i Vapour ++ Aerosol 1 ::
+      let p ++ d i; let q ++ upper i
+      carry s p ++ to i >>> s.p 4
+      carry s p q ++ updraft >>> s.p 2
+      let top ++ high i
+      carry s top q ++ 1 >>> s.top 4
+    if vented s g region ::
+      blendAir s cave d 3
+      for i Vapour ++ Aerosol 1 ::
+        let p ++ cave i
+        carry s p ++ d i ++ 1 >>> s.p 4
+    for b 0 4 ::
+      let heat ++ parcel a b Anomaly
+      put s heat max 0 -- s.heat ++ 1 >>> s.heat 4
+    ret
+  fn condense v s:m region temp ::
+    let a << region 8; let z ++ Sky << region 3
+    let d parcel a CloudAir; let vapor ++ d Vapour; let smoke ++ d Aerosol
+    let limit clamp ++ 4 >> temp 2 0 18
+    let wet max 0 -- s.vapor limit
+    carry s vapor z wet
+    let dust ++ z 1
+    carry s smoke dust ++ 1 >>> s.smoke 2
+    let drift parcel ++ a select lt get s ++ d Wind 0 neg 256 256 CloudAir
+    carry s vapor ++ drift Vapour >>> s.vapor 2
+    carry s smoke ++ drift Aerosol >>> s.smoke 2
+    let floor ++ parcel a CaveAir Aerosol
+    let film ++ SmokeFilm region; let fall min s.floor ++ 1 >>> s.floor 6
+    carry s floor film fall; put s Settled ++ s.Settled fall
+    ret
+entry 'breeze'
+name atmosphere
+)

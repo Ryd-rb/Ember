@@ -6,6 +6,7 @@ const (
 )
 decls :
   fn spawn v s:m id species a h house age r ::
+    put s ++ Choke >>> -- id Fauna 4 0
     put s id species; put s ++ id 1 and a 32767; put s ++ id 2 h
     put s ++ id 3 select eq and r 1 0 1 neg 1
     put s ++ id 4 age; put s ++ id 5 5; put s ++ id 6 house
@@ -379,6 +380,20 @@ decls :
     if eq s.id Goblin ::
       let pop ++ get s ++ id 6 Tenants; put s pop max 0 -- s.pop 1
     put s id 0; put s Deaths ++ s.Deaths 1; ret
+  fn drawBreath b s:m g:r id ::
+    if ne and get s ++ id 4 15 0 ::
+      return -
+    let pos get s ++ id 12; let k s.id
+    let head polar get s ++ id 1 ++ get s ++ id 2 select eq k People 4 2
+    if eq material g head Water ::
+      return -
+    let d :3 ambient s pos
+    respire s d 1
+    let strain ++ Choke >>> -- id Fauna 4
+    put s strain max 0 ++ s.strain :4 breathStress s g head
+    if ge s.strain 96 ::
+      put s Suffocated ++ s.Suffocated 1; perish s id; return +
+    return -
   fn paddle b s:m g:r id b h ::
     let here get s ++ id 1; let face ++ id 3
     for rise 0 4 ::
@@ -546,6 +561,9 @@ decls :
     let age ++ id 4; let wait ++ id 8; let task ++ id 7; let a get s ++ id 1
     put s ++ id 14 get s ++ id 12
     put s age ++ s.age 1
+    if lt k Minnow ::
+      if drawBreath s g id ::
+        ret
     if eq k People ::
       if :6 delving s g q bank id ::
         ret

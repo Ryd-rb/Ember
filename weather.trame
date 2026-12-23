@@ -126,7 +126,8 @@ decls :
     let w waterline g a level
     if ne w 0 ::
       if and gt t 7 and inv freeze lt and r 31 t ::
-        place g q bank w Air; put s z ++ s.z 1
+        let vapor ++ :3 parcel a LowAir Vapour
+        place g q bank w Air; put s vapor ++ s.vapor 1; ret
       if and or freeze lt t neg 3 eq and r 3 0 ::
         place g q bank w Ice
     if and gt t 1 inv freeze ::
@@ -143,6 +144,8 @@ decls :
     let r hash region tick s.Seed; let a ++ << region 8 and r 255
     let z zone a; let dust ++ z 1; let storm ++ z 2; let frost ++ z 5
     coast s g q bank a >>> r 8
+    breeze s g region
+    condense s region temperature s a ++ max Sea elevation s a 140
     let burden ++ s.z min 18 s.dust
     let charge ++ StaticCharge region
     let rising eq and hash region >>> s.Calendar 12 s.Seed 7 0

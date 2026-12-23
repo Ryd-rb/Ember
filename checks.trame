@@ -19,6 +19,9 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 15 ::
+      let dry ++ min 1023 div s.Exhaled 1000 << min 1023 div s.Fixed 1000 10
+      return ++ dry ++ << min 63 s.Settled 20 << min 31 s.Suffocated 26
     if eq mode 14 ::
       return ++ min 65535 s.Swimmers << min 32767 s.Drowned 16
     if eq mode 13 ::
@@ -82,7 +85,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 14 ::
+    if and ge mode 4 le mode 15 ::
       let delta sub observatory s mode s.Sample
       put s Sample add s.Sample delta; return delta
     return s.Active
@@ -90,7 +93,7 @@ decls :
     return kind read g index x y
   fn blank v s:m g:m q:m seed ::
     put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
-    put s Fresh 0; put s FocusAngle 0; put s FocusHeight 0
+    fillAir s; put s Fresh 0; put s FocusAngle 0; put s FocusHeight 0
     for i 0 Words ::
       put g i 0
     for j 0 65536 ::
@@ -213,6 +216,11 @@ decls :
     for i 0 index 0 310 ::
       if eq kind read g i Smoke ::
         return 126
+    let cloud 0
+    for i 0 512 ::
+      set cloud add cloud get s add add Gas Aerosol mul i 16
+    if ne cloud 1 ::
+      return 127
     return 0
   fn grove i s:m g:m q:m ::
     blank s g q 44

@@ -74,10 +74,12 @@ decls :
     otherwise eq species Algae ::
       if inv roots s id k ::
         ret
+      leafGas s get s ++ id 1 +
     ::
       if ne k select eq species Sapling Wood Grass ::
         put s id 0; ret
       let a get s ++ id 1; let water get s zone a
+      leafGas s a -
       let minerals ++ zone a 6
       if or eq s.Season 3 and lt water 5 ne and r 3 0 ::
         ret

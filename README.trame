@@ -47,6 +47,8 @@ notes :
   'crust.trame generates ridges, snowy peaks, caves, aquifers and faulted rock. Coal and iron favor shallower beds. Copper, gold and rare diamonds reach successively deeper layers.'
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust.'
   'The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
+  'atmosphere.trame starts with an approximate dry Earth mix from https://www.noaa.gov/jetstream/atmosphere. It tracks nitrogen, oxygen, argon, carbon dioxide, water vapor, suspended soot, heat and wind in four layers of 128 regions.'
+  'Air thins with height. Fires and breathing consume oxygen and release carbon dioxide. Plants exchange these gases in daylight. Hot smoke drifts and rises. Trapped steam condenses and smoke collects beneath ceilings or deposits soot.'
   'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and soot washed into the soil feeds plants. Tides move water between connected coasts.'
   'Drizzle, steady rain and downpours spend stored moisture on individual water cells. Cold drops form snow. The rain power stays calm and the storm power brings lightning.'
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
@@ -82,6 +84,7 @@ notes :
   'Case 12 packs shaft layers, ingots, upgrades and a four-bit mask for tools, bows, arrows and spears into 13, 8, 6 and 4 bits, low to high.'
   'Case 13 packs palisades, towers, parties, threats repelled, shots and a delay at a wall into 5, 5, 7, 7, 6 and 1 bits, low to high.'
   'Case 14 counts swimming episodes in the low 16 bits and drownings in the high 15 bits.'
+  'Case 15 counts thousands of oxygen units consumed, thousands released by plants, settled soot and suffocations in 10, 10, 6 and 5 bits.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -89,11 +92,11 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :25 main planet orbit crust matter support rubble hydraulics weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
+sources :26 main planet orbit crust atmosphere matter support rubble hydraulics weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1330894; :4 6221105 1 720 3103475; :4 6221105 2 720 210376
-  :4 20261222 0 720 1659126; :4 20261222 1 720 3190502; :4 20261222 2 720 340950
-  :4 neg 123456789 0 720 1535390; :4 neg 123456789 1 720 3190581; :4 neg 123456789 2 720 236153
-  :4 6221105 3 720 424296; :4 6221105 4 960 2047
+  :4 6221105 0 720 1301947; :4 6221105 1 720 3105135; :4 6221105 2 720 213806
+  :4 20261222 0 720 1628014; :4 20261222 1 720 3173813; :4 20261222 2 720 320404
+  :4 neg 123456789 0 720 1520722; :4 neg 123456789 1 720 3192098; :4 neg 123456789 2 720 240146
+  :4 6221105 3 720 428906; :4 6221105 4 960 2047
 )

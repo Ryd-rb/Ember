@@ -107,6 +107,7 @@ decls :
       put s ++ first i p
     let exitPos get s ++ first Passes
     if gt h Sea ::
+      put s ++ Vents and >>> a 8 127 exitPos
       catwalk s g id; wake q 0 col exitPos row exitPos
     ret
   fn wings v s:m g:m id ::
