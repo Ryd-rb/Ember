@@ -34,7 +34,8 @@ WetStore 17825808
 WetLimit 131072
 Tiles 1048576
 BankSize 32768
-QueueSize 4916272
+Awake 4916272
+QueueSize 4918320
 PoreMap 4882432
 PorePages 4915200
 PoreBooks 4916224
@@ -190,7 +191,8 @@ decls :
   fn schedule v q:m bank t ::
     let a ++ bank >>> t 5; let bit << 1 and t 31
     if eq and q.a bit 0 ::
-      let slot ++ 65536 << t 1; put q slot 0; put q ++ slot 1 0; put q a or q.a bit
+      let slot ++ 65536 << t 1; put q slot 0; put q ++ slot 1 0
+      put q ++ Awake >>> a 5 1; put q a or q.a bit
     ret
   fn wake v q:m bank x y ::
     let a tile -- x 1 -- y 1; let b tile ++ x 1 ++ y 1; schedule q bank a

@@ -32,7 +32,7 @@ decls :
     return ne and get q ++ Seen >>> p 5 << 1 and p 31 0
   fn structure i g:r p ::
     let v read g p
-    if ne g.WetLive 0 ::
+    if ne and Carriers :2 bits and v 15 0 ::
       let plant understory g p
       if ne plant 0 ::
         return or plant << v 8

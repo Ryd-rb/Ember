@@ -58,7 +58,7 @@ loop ::
   draw vapor storm display 6 128 blend always
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
 memory ::
-  events input; words state 524288; words touches 96; words cells 19922960; words queue 4916272
+  events input; words state 524288; words touches 96; words cells 19922960; words queue 4918320
   words view 32; words shapes 16384; metrics type; words trial 6160
 name Ember
 proofs ::

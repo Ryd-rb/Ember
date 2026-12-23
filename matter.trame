@@ -311,11 +311,12 @@ decls :
     if eq v Air ::
       return +
     return floodable g p v
-  fn outletRoom b g:r p ::
-    let v read g p
+  fn acceptsWater b g:r p v ::
     if ne and Breath :2 bits kind v 0 ::
       return +
     return floodable g p v
+  fn outletRoom b g:r p ::
+    return acceptsWater g p read g p
   fn transfer v g:m q:m bank p dest v w ::
     let cover and eq kind v Water permeable w
     vacated g q p kind v select cover Air kind w
@@ -491,8 +492,9 @@ decls :
       let src cursor; set cursor neighbor cursor dir
       if inv inside col cursor row cursor ::
         return -
-      if ne material g cursor Air ::
-        if inv and liquid waterGap g cursor ::
+      let cross read g cursor
+      if ne cross Air ::
+        if inv and liquid floodable g cursor cross ::
           return -
       if inv corner g src dir ::
         return -
@@ -500,7 +502,8 @@ decls :
       let dx -- col dest C; let dy -- row dest C
       if ge ++ ** dx dx ** dy dy rr ::
         return -
-      if or eq material g dest Air and liquid waterGap g dest ::
+      let target read g dest
+      if or eq target Air and liquid floodable g dest target ::
         if and inside col dest row dest corner g cursor down ::
           exchange g q bank p dest; return +
         return -
@@ -598,31 +601,36 @@ decls :
   fn advance i s:m g:m q:m bank tick seed ::
     let next xor bank BankSize; let flip and mix tick 32767; let mask and >>> mix tick 16 63
     let active 0
-    for t 0 BankSize ::
-      let area xor t flip; let slot ++ area bank; let setBits q.slot
-      if ne setBits 0 ::
-        put q slot 0
-        for bit 0 32 ::
-          let n xor bit and mask 31
-          if ne and setBits << 1 n 0 ::
-            let tileID ++ << area 5 n
-            otherwise ge active 8192 ::
-              schedule q next tileID
-            ::
-              set active ++ active 1
-              let start index << and tileID 1023 3 << >>> tileID 10 3
-              let heat heatAt s tileID
-              if gt heat 0 ::
-                linger s g q next tileID start tick heat
-              for group 0 16 ::
-                let part xor group >>> mask 2; let packed get g ++ << tileID 4 part
-                if ne packed 0 ::
-                  let head ++ start index << and part 1 2 >>> part 1
-                  for i 0 4 ::
-                    let j xor i and mask 3; let p ++ head j; let v and >>> packed << j 3 255
-                    if ne and Moves :2 bits kind v 0 ::
-                      if inv moved q next p ::
-                        update s g q next p v tick seed
+    let shift >>> flip 5; let base ++ Awake >>> bank 5
+    for groupID 0 1024 ::
+      let page xor groupID shift; let summary ++ base page
+      if ne q.summary 0 ::
+        put q summary 0
+        for offset 0 32 ::
+          let area or << page 5 xor offset and flip 31; let slot ++ area bank; let setBits q.slot
+          if ne setBits 0 ::
+            put q slot 0
+            for bit 0 32 ::
+              let n xor bit and mask 31
+              if ne and setBits << 1 n 0 ::
+                let tileID ++ << area 5 n
+                otherwise ge active 8192 ::
+                  schedule q next tileID
+                ::
+                  set active ++ active 1
+                  let start index << and tileID 1023 3 << >>> tileID 10 3
+                  let heat heatAt s tileID
+                  if gt heat 0 ::
+                    linger s g q next tileID start tick heat
+                  for group 0 16 ::
+                    let part xor group >>> mask 2; let packed get g ++ << tileID 4 part
+                    if ne packed 0 ::
+                      let head ++ start index << and part 1 2 >>> part 1
+                      for i 0 4 ::
+                        let j xor i and mask 3; let p ++ head j; let v and >>> packed << j 3 255
+                        if ne and Moves :2 bits kind v 0 ::
+                          if inv moved q next p ::
+                            update s g q next p v tick seed
     return active
 entry 'advance'
 name matter

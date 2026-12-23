@@ -89,6 +89,23 @@ decls :
     step s g q
     if ne s.Active 8192 ::
       return 312
+    blank s g q 911
+    for page 0 1024 ::
+      let trialTile add mul page 1024 and mul page 191 1023
+      schedule q BankSize trialTile; schedule q BankSize trialTile
+      if ne get q add add Awake 1024 page 1 ::
+        return 1850
+    schedule q 0 sub Tiles 1; schedule q 0 0
+    let visited :7 advance s g q BankSize 99 911
+    if ne visited 1024 ::
+      return 1851
+    for page 0 1024 ::
+      if ne get q add add Awake 1024 page 0 ::
+        return 1852
+    if ne :7 advance s g q 0 100 911 2 ::
+      return 1853
+    if ne :7 advance s g q BankSize 101 911 0 ::
+      return 1854
     return 0
   fn climates i s:m g:m q:m ::
     let z zone 0; let h :3 tideHeight s 0

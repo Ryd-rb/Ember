@@ -47,12 +47,12 @@ decls :
         set capacity select and le -- count first 7 le exposed 8 Conduit Volume
       for i 0 4 ::
         let dest neighbor point << i 1
-        let k material g dest
+        let v :3 read g dest; let k and v 15
         otherwise eq k Water ::
           if and lt count capacity inv tagged q dest ::
             channel q count dest; set count ++ count 1
         ::
-          if outletRoom g dest ::
+          if :4 acceptsWater g dest v ::
             set exposed ++ exposed 1; let energy potential dest
             if and lt energy low inside col dest row dest ::
               if inv moved q bank dest ::
