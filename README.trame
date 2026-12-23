@@ -42,6 +42,7 @@ notes :
   'The mean radius grew from 336 to 3360 cells. The old zoom stops remain. Whole-world views use a wider lens, with up to 16 screen pixels per cell at 1080p.'
   'planet.trame stores four cells per word in 8 by 8 tiles. Each cell has four material bits and four bits for temperature, lifetime or variety.'
   'matter.trame wakes neighboring tiles and marks moved cells. The budget of 8192 tiles per tick defers excess work. Sand sinks, water spreads downhill and hot material radiates heat.'
+  'Falling water accelerates across open cells and deflects on impact. hydraulics.trame equalizes pressure through connected water, searching 384 cells per inlet without crossing sealed corners.'
   'rubble.trame checks nearby connected solids after a support is cut. Loose timber floats. Falling stone displaces water. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
   'crust.trame generates ridges, snowy peaks, caves, aquifers and faulted rock. Coal and iron favor shallower beds. Copper, gold and rare diamonds reach successively deeper layers.'
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust.'
@@ -86,11 +87,11 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :24 main planet orbit crust matter support rubble weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
+sources :25 main planet orbit crust matter support rubble hydraulics weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1058714; :4 6221105 1 720 2765467; :4 6221105 2 720 121106
-  :4 20261222 0 720 1314237; :4 20261222 1 720 2674368; :4 20261222 2 720 169136
-  :4 neg 123456789 0 720 1165097; :4 neg 123456789 1 720 2774334; :4 neg 123456789 2 720 111097
-  :4 6221105 3 720 294337; :4 6221105 4 960 2047
+  :4 6221105 0 720 1199540; :4 6221105 1 720 2992815; :4 6221105 2 720 100346
+  :4 20261222 0 720 1504085; :4 20261222 1 720 3049560; :4 20261222 2 720 197370
+  :4 neg 123456789 0 720 1368236; :4 neg 123456789 1 720 3057557; :4 neg 123456789 2 720 89514
+  :4 6221105 3 720 247586; :4 6221105 4 960 2047
 )

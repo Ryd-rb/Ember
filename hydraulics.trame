@@ -1,0 +1,53 @@
+!k2 uses material:2 col:1 row:1 inside:2 neighbor:2 tagged:2
+  nadir:1 moved:3
+(
+const (
+Volume 384
+)
+decls :
+  fn potential i p ::
+    let x -- col p C; let y -- row p C
+    return ++ ** x x ** y y
+  fn channel v q:m n p ::
+    put q ++ Stack n p; raiseBit q Seen p; ret
+  fn vent i g:r q:m bank p ::
+    let gravity max abs -- col p C abs -- row p C
+    let low -- potential p gravity
+    let outlet 0; let first 0; let count 1
+    channel q 0 p
+    while lt first count ::
+      let point get q ++ Stack first
+      set first ++ first 1
+      for i 0 4 ::
+        let dest neighbor point << i 1
+        let k material g dest
+        otherwise eq k Water ::
+          if and lt count Volume inv tagged q dest ::
+            channel q count dest; set count ++ count 1
+        ::
+          if ne and Free :2 bits k 0 ::
+            let energy potential dest
+            if and lt energy low inside col dest row dest ::
+              if inv moved q bank dest ::
+                set low energy; set outlet dest
+    for i 0 count ::
+      unset q Seen get q ++ Stack i
+    return outlet
+  fn equalize b g:m q:m bank p ::
+    if or ne material g p Water moved q bank p ::
+      return -
+    let up ++ nadir p 4
+    if eq and Free :2 bits material g neighbor p up 0 ::
+      return -
+    let outlet vent g q bank p
+    if eq outlet 0 ::
+      return -
+    exchange g q bank p outlet; return +
+  fn balance v g:m q:m bank ::
+    for i 0 q.Headers ::
+      let p get q ++ Feeds i
+      let pressure equalize g q bank p
+    put q Headers 0; ret
+entry 'balance'
+name hydraulics
+)

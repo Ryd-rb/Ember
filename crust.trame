@@ -176,6 +176,9 @@ decls :
       put q i 0
     for i LoadMap Stack ::
       put q i 0
+    put q Headers 0
+    for i Motion QueueSize ::
+      put q i 0
     for i 0 OrbitSize ::
       put s ++ Heights i relief i seed
     for i 0 Tiles ::

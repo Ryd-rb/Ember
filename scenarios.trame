@@ -2150,6 +2150,90 @@ decls :
     if ne get s add hero 15 Returning ::
       return 857
     put s hero 0; return 0
+  fn plumbing i s:m g:m q:m ::
+    blank s g q 43
+    let x sub C 4; let y add C 4
+    let left index x 632; let right index y 647
+    let cross index C 648
+    for j 626 650 ::
+      for k sub C 5 add C 6 ::
+        let visit index k j
+        let hole or and eq j 648 le abs sub k C 4 and lt j 649 eq abs sub k C 4
+        let full or eq j 648 ge j select eq k y 647 632
+        write g visit select hole select full Water Air Rock
+    write g cross Rock
+    if :5 equalize g q 0 left ::
+      return 858
+    write g cross Water; write g sub left S Rock
+    if :5 equalize g q 0 left ::
+      return 859
+    write g sub left S Air
+    if :5 equalize g q 0 sub left S ::
+      return 860
+    stampCell g q BankSize sub right S or Smoke 64
+    if ne :5 vent g q BankSize left 0 ::
+      return 878
+    if inv :5 equalize g q 0 left ::
+      return 861
+    if or ne read g left or Smoke 64 ne material g sub right S Water ::
+      return 862
+    write g left Air
+    if :3 tagged q cross ::
+      return 863
+    for i 0 42 ::
+      step s g q
+    let high 0; let low 0
+    for j 626 649 ::
+      set high add high select eq :4 at g x j Water 1 0
+      set low add low select eq :4 at g y j Water 1 0
+    if or gt abs sub high low 1 ne add high low 19 ::
+      return 864
+    for j sub x 1 add y 2 ::
+      if ne :4 at g j 649 Rock ::
+        return 865
+    for j add x 1 y ::
+      if ne :4 at g j 648 Water ::
+        return 866
+    let p index C 712
+    write g p Water; write g add p 1 Rock; write g add p S Rock
+    let leak add add p 1 S
+    if :4 corner g p 1 ::
+      return 867
+    if :9 slide g q 0 p 1 Water - - ::
+      return 868
+    if ne material g leak Air ::
+      return 869
+    if :8 spill g q 0 p 1 1 2 ::
+      return 870
+    let fountain index C 520
+    place g q bank s fountain or Water 112
+    for i 0 4 ::
+      step s g q
+    let jet add fountain mul S 10
+    if or ne material g jet Water ne material g fountain Air ::
+      return 871
+    if ne >>> :4 incoming q jet s.Tick 3 4 ::
+      return 872
+    write g add jet S Rock
+    write g add jet 1 Rock
+    if inv :9 impact g q bank s jet read g jet 2 neg 1 s.Tick ::
+      return 873
+    if or ne material g sub jet 1 Water ne material g jet Air ::
+      return 874
+    let p2 sub jet 1
+    write g sub p2 1 Wood; write g jet Wood
+    if :9 impact g q bank s p2 read g p2 2 1 add s.Tick 1 ::
+      return 875
+    let edge index 2 620
+    if :9 deflect g q 0 edge Water 4 3 100 ::
+      return 876
+    let stop index C 800
+    write g stop Water; write g add stop mul S 2 Rock
+    rememberFlow q stop 6 2 4
+    rapid g q 0 stop Water add stop S 2 7
+    if or ne material g add stop S Water ne material g add stop mul S 2 Rock ::
+      return 877
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2226,7 +2310,10 @@ decls :
     set code modeTests s t v g q e
     if ne code 0 ::
       return code
-    return detach s g q
+    set code detach s g q
+    if ne code 0 ::
+      return code
+    return plumbing s g q
 entry 'validate'
 name scenarios
 )

@@ -141,9 +141,59 @@ decls :
     let slot flagWord dest; put q slot or q.slot flagBit dest; ret
   fn exchange v g:m q:m bank p dest ::
     transfer g q bank p dest read g p read g dest; ret
+  fn slotFor i p ::
+    return ++ Motion << and xor p >>> p 11 262143 1
+  fn rememberFlow v q:m p tick heading speed ::
+    let slot slotFor p
+    put q slot or << p 6 or << speed 3 and heading 7
+    put q ++ slot 1 ++ tick 1; ret
+  fn incoming i q:r p tick ::
+    let slot slotFor p; let v q.slot
+    return select and eq >>> v 6 p eq tick get q ++ slot 1 and v 63 0
+  fn corner b g:r p dir ::
+    if eq and dir 1 0 ::
+      return +
+    let left material g neighbor p -- dir 1
+    let right material g neighbor p ++ dir 1
+    return or eq and Seal :2 bits left 0 eq and Seal :2 bits right 0
+  fn rapid v g:m q:m bank p v next dir tick ::
+    let state incoming q p tick
+    let speed min 4 ++ >>> state 3 1
+    let distance 1
+    let span max abs -- C col p abs -- C row p
+    while lt distance min span speed ::
+      let dest neighbor next dir
+      if or ne read g dest Air inv corner g next dir ::
+        transfer g q bank p next v Air
+        rememberFlow q next tick dir speed; ret
+      set next dest; set distance ++ distance 1
+    transfer g q bank p next v Air
+    rememberFlow q next tick dir speed; ret
+  fn deflect b g:m q:m bank p v dir speed tick ::
+    let dest neighbor p dir
+    if inv and inside col dest row dest corner g p dir ::
+      return -
+    if ne read g dest Air ::
+      return -
+    transfer g q bank p dest v Air
+    rememberFlow q dest tick dir -- speed 1; return +
+  fn impact b g:m q:m bank p v down side tick ::
+    let state incoming q p tick; let speed >>> state 3
+    if lt speed 2 ::
+      return -
+    let previous and state 7
+    let bend and -- previous down 7
+    let tangential or eq bend 2 eq bend 6
+    let left ++ down << side 1
+    let pushed select tangential previous left
+    if deflect g q bank p v pushed speed tick ::
+      return +
+    return deflect g q bank p v ++ pushed 4 speed tick
   fn slide b g:m q:m bank p dir k gas:b slow:b ::
     let dest neighbor p dir
     if inv inside col dest row dest ::
+      return -
+    if inv corner g p dir ::
       return -
     let other read g dest; let t kind other
     if ne t Air ::
@@ -165,6 +215,8 @@ decls :
   fn spill b g:m q:m bank p down dir range ::
     let cursor p; let x -- col p C; let y -- row p C; let rr ++ ** x x ** y y
     for i 0 range ::
+      if inv corner g cursor dir ::
+        return -
       set cursor neighbor cursor dir
       if inv inside col cursor row cursor ::
         return -
@@ -175,7 +227,7 @@ decls :
       if ge ++ ** dx dx ** dy dy rr ::
         return -
       if eq material g dest Air ::
-        if inside col dest row dest ::
+        if and inside col dest row dest corner g cursor down ::
           exchange g q bank p dest; return +
         return -
     return -
@@ -211,10 +263,15 @@ decls :
     let slow and eq k Lava ne and >>> r 10 3 0
     if and inv gas gt max abs a abs b 1 ::
       let dest neighbor p down
-      if eq read g dest Air ::
+      if and eq read g dest Air corner g p down ::
+        if eq k Water ::
+          rapid g q bank p v dest down tick; ret
         if slow ::
           schedule q bank block p; ret
         transfer g q bank p dest v Air; ret
+    if eq k Water ::
+      if impact g q bank p v down side tick ::
+        ret
     let lead select and gas eq and >>> r 16 3 0 ++ down side down
     if slide g q bank p lead k gas slow ::
       ret
@@ -236,6 +293,9 @@ decls :
         ret
       if spill g q bank p normal -- normal d range ::
         ret
+      if and eq k Water lt q.Headers Streams ::
+        if and eq material g neighbor p normal Water ne and Breath :2 bits material g neighbor p ++ normal 4 0 ::
+          put q ++ Feeds q.Headers p; put q Headers ++ q.Headers 1
     ret
   fn advance i s:m g:m q:m bank tick seed ::
     let next xor bank BankSize; let flip and mix tick 32767; let mask and >>> mix tick 16 63

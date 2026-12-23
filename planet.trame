@@ -27,7 +27,12 @@ N 67108864
 Words 16777216
 Tiles 1048576
 BankSize 32768
-QueueSize 4325376
+QueueSize 4849664
+Motion 4325376
+Headers 4303104
+Feeds 4303105
+Streams 12
+Seal bits Rock Soil Sand Ice Snow Wood Thatch
 Ground bits Rock Soil
 Bound bits Rock Soil Ice Wood Thatch Leaves Grass
 LoadMap 2162688

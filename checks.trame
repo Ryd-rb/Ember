@@ -97,6 +97,9 @@ decls :
       put q j 0
     for i LoadMap Stack ::
       put q i 0
+    put q Headers 0
+    for i Motion QueueSize ::
+      put q i 0
     ret
   fn terrainChecks i s:r g:r ::
     if or lt s.Trees 1 gt s.Trees 768 ::
@@ -381,7 +384,7 @@ decls :
     for i 0 63 ::
       step s g q
     let grains 0; let drops 0
-    for n 0 index 0 1090 ::
+    for n 0 index 0 1230 ::
       let k kind read g n
       if ne k Air ::
         if inv :3 inside rem n S div n S ::
