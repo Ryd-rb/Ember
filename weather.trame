@@ -20,7 +20,7 @@ decls :
       let p polar a -- ++ level 14 j; let k material g p
       if eq k Water ::
         return p
-      if ne and :2 bits k :5 bits Air Smoke Steam Fire 0 ::
+      if or ne and :2 bits k :5 bits Air Smoke Steam Fire 0 :2 permeable :3 read g p ::
         set k Air
       if ne k Air ::
         return 0
@@ -54,9 +54,9 @@ decls :
     let right gt excess deficit
     let base select right d p; let angle select right b a
     let dst polar angle ++ radial base 1
-    if ne material g dst Air ::
+    if inv :3 waterGap g dst ::
       set dst polar angle ++ radial base 2
-    if eq material g dst Air ::
+    if :3 waterGap g dst ::
       exchange g q bank select right p d dst
     ret
   fn swell v s:r g:m q:m bank a ::
@@ -68,7 +68,7 @@ decls :
       ret
     let src select gt high low p d; let base select gt high low d p
     let dst polar select gt high low b a ++ radial base 2
-    if and eq material g dst Air ne waterline g and ++ a 5 32767 Sea 0 ::
+    if and :3 waterGap g dst ne waterline g and ++ a 5 32767 Sea 0 ::
       exchange g q bank src dst
     ret
   fn blast v s:m g:m q:m bank x y radius brush seed ::

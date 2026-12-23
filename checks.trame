@@ -297,6 +297,7 @@ decls :
     for i HeatMap Records ::
       put s i 0
     fillAir s; put s Fresh 0; put s FocusAngle 0; put s FocusHeight 0
+    clearWet g
     for i 0 Words ::
       put g i 0
     for j 0 65536 ::

@@ -27,7 +27,7 @@ decls :
     if and inv wet or lt h ++ Sea 2 gt h 3550 ::
       return -
     if inv wet ::
-      let k select eq species Meadow Grass Wood
+      let k select eq species Meadow Grass LivingWood
       place g q bank tip cell k seed
     remember s id species a tip 1 seed
     if wet ::
@@ -106,6 +106,8 @@ decls :
         ret
       canopyGas s id +
     ::
+      if ne :3 understory g p 0 ::
+        ret
       if ne k select eq species Sapling Wood Grass ::
         put s id 0; ret
       if inv anchored g p ::
@@ -178,7 +180,8 @@ decls :
       set p :3 index u v
     if or eq material g p Air eq material g p Sand ::
       let side :2 bank s
-      place g q side p cell Wood seed; limb g q side col p row p col tip row tip 0 0 seed
+      place g q side p cell LivingWood seed
+      woodLine g q side LivingWood col p row p col tip row tip 0 0 seed
       disk g q side col tip row tip 2 Leaves seed
       loosen q p
       remember s id Sapling a p 1 seed; put s ++ id 6 min 88 ++ 22 ** 4 size

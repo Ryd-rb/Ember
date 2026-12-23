@@ -206,6 +206,8 @@ decls :
     let plot ++ house 13; let sprig ++ house 6; let stage ++ house 15
     let a s.plot
     if ne s.sprig 0 ::
+      if ne :3 understory g s.sprig 0 ::
+        ret
       if ne material g s.sprig Grass ::
         put s sprig 0; put s stage 0
     if or ge s.stage 4 or lt :3 daylight s a 0 lt :4 temperature s a get s ++ house 1 1 ::
@@ -267,6 +269,9 @@ decls :
     if eq root 0 ::
       ret
     let age ++ bed 2; let a get s ++ bed 1; let v :3 read g root
+    for j 1 ++ s.age 1 ::
+      if ne :3 understory g shootAt root j 0 ::
+        ret
     if inv stalkReady g root s.age ::
       put s bed 0; put s age 0; ret
     if or eq s.age 4 le :3 daylight s a 0 ::

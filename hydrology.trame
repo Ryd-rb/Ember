@@ -17,7 +17,7 @@ decls :
     if or inv inside col dst row dst inv corner g p dir ::
       return -
     let next read g dst; let speed conductivity v
-    if and eq next Air eq dir nadir p ::
+    if and :3 waterGap g dst eq dir nadir p ::
       otherwise lt and r 255 speed ::
         place g q bank p and v 127; place g q bank dst Water
         put s Seeps ++ s.Seeps 1

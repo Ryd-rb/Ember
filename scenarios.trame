@@ -4119,7 +4119,7 @@ decls :
     if :8 throughfall g q 0 p 2 1 101 ::
       return 1140
     update s g q 0 p Water 101 2
-    if or ne material g add base 1 Air ne material g tip Leaves ::
+    if or ne material g add base 1 Air or ne material g tip Water ne :3 understory g tip Leaves ::
       return 1141
     return 0
   fn measuredSteps i s:m g:m q:m ::
@@ -4323,7 +4323,13 @@ decls :
       return code
     return measuredSteps s g q
   fn weatherSuite i s:m g:m q:m ::
-    let code :4 rainGarden s g q
+    let code :4 floodBeds s g q
+    if ne code 0 ::
+      return code
+    set code :4 forestFlood s g q
+    if ne code 0 ::
+      return code
+    set code :4 rainGarden s g q
     if ne code 0 ::
       return code
     set code :4 wetBasin s g q

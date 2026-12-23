@@ -25,6 +25,13 @@ Sea 3310
 World 3360
 N 67108864
 Words 16777216
+LivingWood 134
+Carriers bits Water Ice Snow Smoke Steam
+WetNext 17825792
+WetFree 17825793
+WetLive 17825794
+WetStore 17825808
+WetLimit 131072
 Tiles 1048576
 BankSize 32768
 QueueSize 4916272
@@ -85,15 +92,68 @@ decls :
     return << and p 3 3
   fn read i g:r p ::
     return and >>> get g address p lane p 255
-  fn write v g:m p v ::
+  fn rawWrite v g:m p v ::
     let a address p; let bit lane p
     put g a or and g.a inv << 255 bit << v bit; ret
   fn kind i v ::
     return and v 15
+  fn permeable b v ::
+    let k kind v
+    return or eq k Leaves or eq k Grass eq and v 143 LivingWood
+  fn clearWet v g:m ::
+    if ne g.WetNext 0 ::
+      for i Words WetNext ::
+        put g i 0
+      put g WetNext 0; put g WetFree 0; put g WetLive 0
+    ret
+  fn wetSpace b g:r p ::
+    return or lt g.WetLive WetLimit ne get g ++ Words block p 0
+  fn understory i g:r p ::
+    let base and get g ++ Words block p 33554431
+    if eq base 0 ::
+      return 0
+    return and >>> get g ++ base and address p 15 lane p 255
+  fn keepPlant v g:m p v ::
+    let slot ++ Words block p; let page and g.slot 33554431
+    if eq page 0 ::
+      otherwise ne g.WetFree 0 ::
+        set page g.WetFree; put g WetFree g.page
+      ::
+        set page ++ WetStore << g.WetNext 4; put g WetNext ++ g.WetNext 1
+      for i 0 16 ::
+        put g ++ page i 0
+      put g slot page; put g WetLive ++ g.WetLive 1
+    let a ++ page and address p 15
+    put g a or g.a << v lane p
+    put g slot ++ g.slot 33554432; ret
+  fn clearPlant v g:m p ::
+    let slot ++ Words block p; let page and g.slot 33554431
+    let a ++ page and address p 15
+    put g a and g.a inv << 255 lane p
+    put g slot -- g.slot 33554432
+    if eq g.slot page ::
+      put g page g.WetFree; put g WetFree page
+      put g slot 0; put g WetLive -- g.WetLive 1
+    ret
+  fn write v g:m p v ::
+    let k kind v
+    if eq k Water ::
+      let prior read g p
+      if permeable prior ::
+        if inv wetSpace g p ::
+          ret
+        keepPlant g p prior
+    if and ne g.WetLive 0 eq and Carriers :2 bits k 0 ::
+      let saved understory g p
+      if ne saved 0 ::
+        clearPlant g p
+        if eq k Air ::
+          set v saved
+    rawWrite g p v; ret
   fn cell i k r ::
     if eq k Air ::
       return 0
-    let tint and r select or eq k Sand eq k Soil 7 15
+    let tint and r select or eq k Sand or eq k Soil eq k Wood 7 15
     if eq k Fire ::
       set tint ++ 4 and r 3
     if or eq k Smoke or eq k Steam eq k Lava ::
@@ -167,6 +227,8 @@ decls :
   fn vacated v g:r q:m p old k ::
     if eq old k ::
       ret
+    if and eq k Water permeable read g p ::
+      ret
     if ne and Seal :2 bits old 0 ::
       let top neighbor p ++ 4 nadir p
       if damp read g top ::
@@ -185,6 +247,8 @@ decls :
       return cell k r
     if or eq old Air or eq old Smoke eq old Steam ::
       return cell k r
+    if and eq k Water permeable v ::
+      return Water
     if ne and Fuel :2 bits old 0 ::
       if or eq k Fire eq k Lava ::
         return heat old r
@@ -208,12 +272,14 @@ decls :
         if and fill or eq old Air eq old Leaves ::
           let pigment or and seed 24 and r 7; write g p cell k pigment; wake q bank i j
     ret
-  fn limb v g:m q:m bank x y ex ey thick tip seed ::
+  fn woodLine v g:m q:m bank k x y ex ey thick tip seed ::
     let dx -- ex x; let dy -- ey y; let n max 1 max abs dx abs dy
     for i 0 ++ n 1 ::
       let tx ++ x div ** dx i n; let ty ++ y div ** dy i n; let radius ++ ** thick -- n i ** tip i
-      disk g q bank tx ty div ++ radius >>> n 1 n Wood seed
+      disk g q bank tx ty div ++ radius >>> n 1 n k seed
     ret
+  fn limb v g:m q:m bank x y ex ey thick tip seed ::
+    woodLine g q bank Wood x y ex ey thick tip seed; ret
   fn root v g:m q:m bank x y ux uy depth side seed ::
     for i 0 depth ::
       let d ** i side; let tx -- x >> ++ ** ux i ** uy d 10; let ty -- y >> -- ** uy i ** ux d 10
@@ -227,7 +293,7 @@ decls :
           ret
       if damp read g p ::
         ret
-      write g p cell Wood hash tx ty seed; wake q bank tx ty
+      write g p cell select eq k Air LivingWood Wood hash tx ty seed; wake q bank tx ty
     ret
   fn crown v g:m q:m bank x y size seed ::
     let rr max 2 >>> ** size 3 2; disk g q bank x y rr Leaves seed
@@ -240,7 +306,7 @@ decls :
     for i 0 2 ::
       let sign select eq i 0 1 neg 1; let len ++ reach and >>> r << i 1 1; let wing ** sign len
       let dip >>> len 2; let dx -- ** uy wing ** ux dip; let dy -- neg ** ux wing ** uy dip
-      let bx ++ x >> dx 10; let by ++ y >> dy 10; limb g q bank x y bx by 0 0 r
+      let bx ++ x >> dx 10; let by ++ y >> dy 10; woodLine g q bank LivingWood x y bx by 0 0 r
       for t 0 5 ::
         let lift -- 4 t; let tx ++ x >> ++ ** dx t ** ux lift 12
         let ty ++ y >> ++ ** dy t ** uy lift 12; let size ++ 1 >>> ** ++ len 7 lift 4
@@ -262,7 +328,7 @@ decls :
     for n 0 span ::
       let r hash n x seed; let h div ** height ++ n 1 span; let drift ++ >> ** sway h 9 -- and r 3 1
       let ax ++ x >> ++ ** ux h ** uy drift 10; let ay ++ y >> -- ** uy h ** ux drift 10
-      let tip div ** ++ trunk 1 -- span ++ n 1 span; limb g q bank ox oy ax ay width tip seed
+      let tip div ** ++ trunk 1 -- span ++ n 1 span; woodLine g q bank LivingWood ox oy ax ay width tip seed
       set width tip; set ox ax; set oy ay
       if and conifer ge n 2 ::
         boughs g q bank ax ay ux uy div ** height -- span n 39 r
@@ -272,12 +338,12 @@ decls :
         if eq n 0 ::
           set rise neg h; set reach max 2 >>> reach 1
         let wing ** side reach; let bx ++ ax >> ++ ** ux rise ** uy wing 10
-        let by ++ ay >> -- ** uy rise ** ux wing 10; limb g q bank ax ay bx by >>> width 1 0 seed
+        let by ++ ay >> -- ** uy rise ** ux wing 10; woodLine g q bank LivingWood ax ay bx by >>> width 1 0 seed
         if gt n 0 ::
           let size ++ div height 9 and r 3; crown g q bank bx by size or and r 7 and tint 24
           let mx >> ++ ax bx 1; let my >> ++ ay by 1; let up ++ size and >>> r 5 7
           let tx ++ mx >> ** ux up 10; let ty ++ my >> ** uy up 10
-          limb g q bank mx my tx ty 0 0 seed; crown g q bank tx ty max 2 -- size 1 tint
+          woodLine g q bank LivingWood mx my tx ty 0 0 seed; crown g q bank tx ty max 2 -- size 1 tint
     crown g q bank ox oy max 3 div height select conifer 12 7 tint; ret
   fn soil b k ::
     return or eq k Sand or eq k Soil eq k Rock

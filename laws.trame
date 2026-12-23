@@ -100,6 +100,11 @@ decls :
       return eq >>> v 4 add 12 rem grain 4
     if or eq k Sand eq k Soil ::
       return and eq >>> v 4 rem grain 8 inv :2 damp v
+    if eq k Wood ::
+      let living :3 cell LivingWood r
+      let grainID rem grain 8
+      let match and eq v or Wood mul grainID 16 eq living or v 128
+      return and match and inv :2 permeable v and :2 permeable living eq :4 deposit living Water r Water
     return eq >>> v 4 rem grain 16
   fn materialsLaw b prior brush grain life ::
     let r add grain mul life 256; let old :3 cell prior inv r
@@ -110,6 +115,8 @@ decls :
       return eq next brush
     if or eq prior Steam or eq prior Smoke eq prior Air ::
       return eq next brush
+    if and eq brush Water or eq prior Leaves eq prior Grass ::
+      return eq out Water
     if and eq prior Water eq brush Sand ::
       return and eq next Sand :2 damp out
     if or and eq prior Water eq brush Lava and eq prior Lava eq brush Water ::

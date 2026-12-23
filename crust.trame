@@ -224,6 +224,7 @@ decls :
         return p
     return 0
   fn generate v s:m g:m q:m seed ::
+    clearWet g
     for i 0 65536 ::
       put q i 0
     for i LoadMap Stack ::

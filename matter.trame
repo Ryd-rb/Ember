@@ -1,5 +1,5 @@
 !k2 uses block:1 col:1 row:1 inside:2 kind:1 index:2 read:2 neighbor:2
-  direction:3 hash:3 mix:1 cell:2 bearing:1
+  direction:3 hash:3 mix:1 cell:2 bearing:1 permeable:1 wetSpace:2 understory:2
 (
 const (
 Moves bits Sand Water Lava Fire Smoke Steam Ash Snow
@@ -302,11 +302,32 @@ decls :
           place g q bank dest cell Fire r
       return +
     return and ne k Fire eq and >>> r 5 3 0
+  fn floodable b g:r p v ::
+    if inv permeable v ::
+      return -
+    return wetSpace g p
+  fn waterGap b g:r p ::
+    let v read g p
+    if eq v Air ::
+      return +
+    return floodable g p v
+  fn outletRoom b g:r p ::
+    let v read g p
+    if ne and Breath :2 bits kind v 0 ::
+      return +
+    return floodable g p v
   fn transfer v g:m q:m bank p dest v w ::
-    vacated g q p kind v kind w
+    let cover and eq kind v Water permeable w
+    vacated g q p kind v select cover Air kind w
     let a :2 address p; let b :2 address dest
-    let change xor v w
-    put g a xor g.a << change :2 lane p; put g b xor g.b << change :2 lane dest
+    let layered cover
+    if ne g.WetLive 0 ::
+      set layered or layered ne or get g ++ Words >>> a 4 get g ++ Words >>> b 4 0
+    otherwise layered ::
+      write g p select cover Air w; write g dest v
+    ::
+      let change xor v w
+      put g a xor g.a << change :2 lane p; put g b xor g.b << change :2 lane dest
     wake q bank col p row p
     let u and dest 7; let t and row dest 7
     if or ne block p block dest or eq min u t 0 eq max u t 7 ::
@@ -330,9 +351,10 @@ decls :
   fn corner b g:r p dir ::
     if eq and dir 1 0 ::
       return +
-    let left material g neighbor p -- dir 1
-    let right material g neighbor p ++ dir 1
-    return or eq and Seal :2 bits left 0 eq and Seal :2 bits right 0
+    let left read g neighbor p -- dir 1; let right read g neighbor p ++ dir 1
+    if or eq and Seal :2 bits kind left 0 eq and Seal :2 bits kind right 0 ::
+      return +
+    return and eq material g p Water or permeable left permeable right
   fn uptake i v ::
     let k kind v; let clay eq and v 96 32
     return select eq k Sand 55 select eq k Soil select clay 3 19 0
@@ -376,13 +398,13 @@ decls :
     let speed >>> flow 3; let top p; let distance 0
     while lt distance speed ::
       let dest neighbor top dir
-      otherwise and inside col dest row dest and eq read g dest Air corner g top dir ::
+      otherwise and inside col dest row dest and waterGap g dest corner g top dir ::
         set distance ++ distance 1; set top dest
       ::
         set distance speed
     if eq top p ::
       return -
-    transfer g q bank p top v Air
+    transfer g q bank p top v read g top
     if gt speed 1 ::
       rememberFlow q top tick dir -- speed 1
     return +
@@ -401,24 +423,24 @@ decls :
     let span max abs -- C col p abs -- C row p
     while lt distance min span speed ::
       let dest neighbor next dir
-      let open eq read g dest Air
+      let open waterGap g dest
       if open ::
         set open corner g next dir
       if inv open ::
-        transfer g q bank p next v Air
+        transfer g q bank p next v read g next
         rememberFlow q next tick dir speed; ret
       set next dest; set distance ++ distance 1
-    transfer g q bank p next v Air
+    transfer g q bank p next v read g next
     rememberFlow q next tick dir speed; ret
   fn deflect b g:m q:m bank p v dir speed tick ::
     let dest neighbor p dir
     if inv inside col dest row dest ::
       return -
-    if ne read g dest Air ::
+    if inv waterGap g dest ::
       return -
     if inv corner g p dir ::
       return -
-    transfer g q bank p dest v Air
+    transfer g q bank p dest v read g dest
     rememberFlow q dest tick dir -- speed 1; return +
   fn impact b g:m q:m bank p v down side tick state ::
     let speed >>> state 3
@@ -441,8 +463,15 @@ decls :
       if gas ::
         return -
       let loose or ne and Breath :2 bits t 0 and eq t Fire eq and other 128 0
-      if inv or loose and eq k Sand eq t Water ::
-        return -
+      if inv loose ::
+        otherwise eq k Water ::
+          if inv floodable g dest other ::
+            return -
+        ::
+          if inv and eq k Sand eq t Water ::
+            return -
+          if ne understory g dest 0 ::
+            return -
       if moved q bank dest ::
         return -
     if inv gas ::
@@ -457,19 +486,21 @@ decls :
     transfer g q bank p dest read g p other; return +
   fn spill b g:m q:m bank p down dir range ::
     let cursor p; let x -- col p C; let y -- row p C; let rr ++ ** x x ** y y
+    let liquid eq material g p Water
     for i 0 range ::
       let src cursor; set cursor neighbor cursor dir
       if inv inside col cursor row cursor ::
         return -
       if ne material g cursor Air ::
-        return -
+        if inv and liquid waterGap g cursor ::
+          return -
       if inv corner g src dir ::
         return -
       let dest neighbor cursor down
       let dx -- col dest C; let dy -- row dest C
       if ge ++ ** dx dx ** dy dy rr ::
         return -
-      if eq material g dest Air ::
+      if or eq material g dest Air and liquid waterGap g dest ::
         if and inside col dest row dest corner g cursor down ::
           exchange g q bank p dest; return +
         return -
@@ -525,10 +556,13 @@ decls :
             schedule q bank block p; ret
           transfer g q bank p dest v Air; ret
     if eq k Water ::
-      let canopy material g neighbor p down
-      if or eq canopy Leaves eq canopy Grass ::
-        if throughfall g q bank p down side tick ::
-          ret
+      let stem neighbor p down; let canopy read g stem
+      if permeable canopy ::
+        if corner g p down ::
+          if throughfall g q bank p down side tick ::
+            ret
+          if wetSpace g stem ::
+            rapid g q bank p v stem down tick flow; ret
       if impact g q bank p v down side tick flow ::
         ret
     let lead select and gas eq and >>> r 16 3 0 ++ down side down
@@ -558,7 +592,7 @@ decls :
           if corner g p normal ::
             let absorbed soak s g q bank p below r
             ret
-        if and eq material g neighbor p normal Water ne and Breath :2 bits material g neighbor p ++ normal 4 0 ::
+        if and eq material g neighbor p normal Water outletRoom g neighbor p ++ normal 4 ::
           inlet q bank p
     ret
   fn advance i s:m g:m q:m bank tick seed ::

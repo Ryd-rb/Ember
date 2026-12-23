@@ -27,7 +27,7 @@ build :
   'Use the compiler revision below for Trame source revision 2 headers !k2, !g2, !a2 and !b2.'
   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
-  'git -C Trame -c core.autocrlf=false checkout --detach cdf1ff0e15ba8aa4c1c9da35e122693abb3849ad'
+  'git -C Trame -c core.autocrlf=false checkout --detach 4114981d1074ed8fd88bf8b0592ac56b7955544f'
   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
   './Ember.exe --check | Out-String'
@@ -40,11 +40,11 @@ notes :
   'Ember uses Trame for every game system, input, UI, test and shader. The common Trame compiler and Windows device services use Rust, LLVM, Win32 and Vulkan. main.trame links the program. The grammar is in Trame/bootstrap/source/README.md. optics.trame compiles to SPIR-V.'
   'The mean radius grew from 336 to 3360 cells. The old zoom stops remain. Whole-world views use a wider lens, with up to 16 screen pixels per cell at 1080p.'
   'Material and object layers'
-  'The 8192 by 8192 map uses 64 MiB. planet.trame packs four cells per word in 8 by 8 tiles. Each byte holds one material in the low four bits and a property in the high four.'
+  'The 8192 by 8192 map uses 64 MiB for terrain. planet.trame packs four cells per word in 8 by 8 tiles. Each byte holds one material in the low four bits and a property in the high four.'
   'The sixteen materials are air, sand, water, rock, lava, fire, wood, leaves, smoke, snow, steam, ash, soil, ice, grass and thatch. Tool 9 plants a tree. On the map, material 9 is snow. A tree consists of wood and leaves.'
   'Rock stores its mineral. Water stores heat. Lava stores cooling stages with zero reserved for the molten core. Fire stores burn time and a flag for burning fuel. Smoke and steam count down to their next dispersal attempt.'
   'Smoke and steam occupy cells while they move, then transfer to the regional atmosphere or settle on surfaces. The gas mix, humidity and airborne soot share air parcels. Clouds keep separate amounts of water and soot. Rain transfers cloud water back to the map.'
-  'Plant records track growth. Trees, meadow stems and crops occupy cells. Kelp lives in plant records and holds a reference to its seabed cell. Water flows through a frond and keeps its temperature.'
+  'Plant records track growth. A 12 MiB layer keeps the original plants in up to 131072 flooded tiles. A tile returns to the pool when the last plant dries. Water, heat and pressure pass through foliage, stems and tree trunks. Buried roots, construction timber and thatch hold water back. Kelp lives in plant records and holds a reference to its seabed cell.'
   'Villagers plant up to four kitchen gardens near their homes. Crops need a real bed of earth or sand, sunlight, warmth and room to grow. Wet soil improves the harvest and returns water to the air. Farmers and fire keepers dry surplus food in warm sun or smoke it at a lit hearth. They use straw to pack the jars by each doorway. The village opens them when supplies run low. Neighbors help hunt and fish when provisions run low.'
   'Creatures have a separate list of positions, life histories and jobs. Buildings keep household data and construction points attached to timber, thatch or stone cells. Drawn details such as roof patterns, ropes, carried gear and the hoist platform do not obstruct water.'
   'A tick updates weather, plants and creatures, moves loose matter, relieves water pressure and checks for collapse. Walkers finish their turn on the resulting terrain. An 18.75 MiB work queue tracks active tiles, movement flags, momentum, pressure and support checks. The 2 MiB world state includes a 1 MiB field for heat left in stone.'
@@ -75,7 +75,7 @@ notes :
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
   'Life and settlements'
-  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Fish can return to water during a brief stranding. Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal. Rain passes through leaves and grass, drips around branches and stops at closed roofs.'
+  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Fish can return to water during a brief stranding. Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal. Rain passes through foliage, branches and grass and stops at closed roofs.'
   'Villagers check that the hearth is clear before lighting it. Walkers avoid open flames and lava. Villagers can step around their hearth if there is safe footing beyond it. Humans and goblins swim up for air and paddle for land. They look along both shores and can reach a nearby ledge above or below the waterline. At a sheer bank a villager can catch a real handhold above the waterline and climb out. Trapped or exhausted swimmers can drown. Children tire sooner. Swimming, wading and falling use the same adjacent cell to test for support.'
   'Walkers and swimmers keep their heading through short terrain changes. Animals at a dead end pause before trying again. Crawling creatures settle near their goal. Villagers can take a shorter step on rough ground and react immediately to threats.'
   'Kelp sprouts against the seabed. A detached frond follows strong currents, rises in calm water and drifts with waves until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
@@ -143,8 +143,8 @@ entry main
 sources :33 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers hands interface checks waterChecks commerceChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1763475; :4 6221105 1 720 3544820; :4 6221105 2 720 490578
-  :4 20261222 0 720 2279456; :4 20261222 1 720 3872420; :4 20261222 2 720 849693
-  :4 neg 123456789 0 720 2104282; :4 neg 123456789 1 720 3781427; :4 neg 123456789 2 720 627182
-  :4 6221105 3 720 729645; :4 6221105 4 960 2047
+  :4 6221105 0 720 1751040; :4 6221105 1 720 3615771; :4 6221105 2 720 498097
+  :4 20261222 0 720 2314366; :4 20261222 1 720 3886038; :4 20261222 2 720 868121
+  :4 neg 123456789 0 720 2108082; :4 neg 123456789 1 720 3813695; :4 neg 123456789 2 720 631140
+  :4 6221105 3 720 731107; :4 6221105 4 960 2047
 )

@@ -1,6 +1,6 @@
 !g2 (
 bindings ::
-  words view 32; words cells 16777216; words shapes 16384; words state 524288
+  words view 32; words cells 19922960; words shapes 16384; words state 524288
   image stars; image field; image chart; image letters
 decls :
   fn screen f4 index item ::
@@ -127,6 +127,14 @@ decls :
     let t or >>> u 3 << >>> v 3 10; let j or << and v 7 1 and >>> u 2 1
     let q get cells or << t 4 j
     return and >>> q << and u 3 3 255
+  fn floodedPlant i p:f2 ::
+    let u int p.x; let v int p.y
+    let tile or >>> u 3 << >>> v 3 10
+    let base and get cells ++ 16777216 tile 33554431
+    if eq base 0 ::
+      return 0
+    let slot or << and v 7 1 and >>> u 2 1
+    return and >>> get cells ++ base slot << and u 3 3 255
   fn kind i v ::
     return and v 15
   fn exposed f32 p:f2 ::
@@ -378,6 +386,10 @@ decls :
     if or lt min coord.x coord.y zero ge max coord.x coord.y f8192 ::
       return vec4 air one
     let cell floor coord; let v at cell; let k kind v
+    if and le fixed 6 f4 or eq k 2 or eq k 8 eq k 10 ::
+      let plant floodedPlant cell
+      if ne plant 0 ::
+        set v plant; set k kind plant
     let detail sub one smooth .57 2.45 fixed 6
     let p mix pos sub cell 4095.5 detail; let t div float >>> v 4 f15; let life float >>> v 4
     let grain mix .5 hash add cell mul salt f17 detail; let tc div coord f8192

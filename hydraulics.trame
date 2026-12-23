@@ -1,5 +1,5 @@
 !k2 uses material:2 col:1 row:1 inside:2 neighbor:2 tagged:2
-  nadir:1 moved:3
+  nadir:1 moved:3 outletRoom:2
 (
 const (
 Volume 384
@@ -16,7 +16,7 @@ decls :
     for j 0 160 ::
       let across neighbor p side; let k material g across
       if ne k Water ::
-        if eq and Free :2 bits k 0 ::
+        if inv outletRoom g across ::
           return best
         if ne material g neighbor p down Water ::
           return best
@@ -26,7 +26,7 @@ decls :
       let above neighbor across up
       if eq material g above Water ::
         set across above; set above neighbor across up
-      if eq and Free :2 bits material g above 0 ::
+      if inv outletRoom g above ::
         return best
       let head potential above
       if and lt head limit inside col above row above ::
@@ -52,7 +52,7 @@ decls :
           if and lt count capacity inv tagged q dest ::
             channel q count dest; set count ++ count 1
         ::
-          if ne and Free :2 bits k 0 ::
+          if outletRoom g dest ::
             set exposed ++ exposed 1; let energy potential dest
             if and lt energy low inside col dest row dest ::
               if inv moved q bank dest ::
@@ -73,7 +73,7 @@ decls :
     if or ne material g p Water moved q bank p ::
       return -
     let up ++ nadir p 4
-    if eq and Free :2 bits material g neighbor p up 0 ::
+    if inv outletRoom g neighbor p up ::
       return -
     let outlet vent g q bank p
     if eq outlet 0 ::
@@ -95,7 +95,7 @@ decls :
           let depth potential t
           if gt depth head ::
             let d nadir t
-            if ne and Free :2 bits material g neighbor t ++ d 4 0 ::
+            if outletRoom g neighbor t ++ d 4 ::
               if and eq material g neighbor t d Water inv moved q bank t ::
                 set head depth; set high t
     return high

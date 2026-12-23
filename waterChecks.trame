@@ -703,6 +703,152 @@ decls :
     if or ne material g inlet Sand or inv :2 damp read g inlet eq q.Seeping 0 ::
       return 1462
     return 0
+  fn floodBeds i s:m g:m q:m ::
+    blank s g q 4421
+    let x C; let y 712; let base index x y
+    let page add Words :2 block base
+    for j 0 64 ::
+      let p add base index and j 7 div j 8
+      let k select lt j 20 LivingWood select lt j 48 Leaves Grass
+      let stem :3 cell k j
+      write g p stem; write g p Water
+      if or ne read g p Water ne :3 understory g p stem ::
+        return 1800
+    if or ne g.WetLive 1 ne >>> g.page 25 64 ::
+      return 1801
+    let warm or Water 112
+    write g base Ice; write g base warm; write g base Steam
+    if ne :3 understory g base LivingWood ::
+      return 1802
+    exchange g q 0 base sub base S
+    if or ne read g base LivingWood ne material g sub base S Steam ::
+      return 1803
+    for i 1 64 ::
+      let j and mul i 19 63; let p add base index and j 7 div j 8
+      let k select lt j 20 LivingWood select lt j 48 Leaves Grass
+      write g p Air
+      if or ne read g p :3 cell k j ne :3 understory g p 0 ::
+        return 1804
+    if or ne g.WetLive 0 or ne g.page 0 ne g.WetFree WetStore ::
+      return 1805
+    let tip add base 16; let branch or LivingWood 80
+    write g tip branch; paint s g q 0 add x 16 y 0 Water 31
+    if or ne read g tip Water or ne :3 understory g tip branch ne g.WetNext 1 ::
+      return 1806
+    write g tip warm; write g add tip 1 or Grass 240
+    if inv :9 deflect g q BankSize tip warm 0 3 15 ::
+      return 1807
+    let edge add tip 1
+    if or ne read g tip branch or ne read g edge warm ne :3 understory g edge or Grass 240 ::
+      return 1808
+    write g edge Rock
+    if or ne :3 understory g edge 0 ne g.WetLive 0 ::
+      return 1809
+    let crop sub base 96; let bed add crop S
+    let fieldID village 2; let rowID :3 patchAt fieldID 2
+    let root :2 herb 81
+    write g crop or Grass 192; write g bed Soil
+    remember s root Meadow 0 crop 5 912
+    put s rowID bed; put s add rowID 2 1
+    put s add fieldID 6 crop; put s add fieldID 15 1
+    write g crop Water; write g sub crop S Sand
+    if :9 slide g q 0 sub crop S 2 Sand - - ::
+      return 1821
+    field s g q 0 fieldID; tendRow s g q 0 rowID; tend s g q 0 root 0
+    if or ne s.root Meadow or ne s.rowID bed ne get s add fieldID 6 crop ::
+      return 1822
+    write g crop Air
+    if or inv :4 stalkReady g bed 1 ne material g sub crop S Sand ::
+      return 1823
+    put s root 0; put s rowID 0; put s add rowID 2 0
+    put s add fieldID 6 0; put s add fieldID 15 0
+    let trapped index 1624 1624
+    for i 0 8 ::
+      write g :3 neighbor trapped i Rock
+    let diagonal :3 neighbor trapped 1
+    write g diagonal Leaves; write g trapped Water; update s g q 0 trapped Water 12 96
+    if or ne read g diagonal Leaves ne read g trapped Water ::
+      return 1824
+    let beam add tip 8
+    limb g q 0 add x 24 y add x 28 y 0 0 15
+    paint s g q 0 add x 24 y 1 Water 44
+    if or ne material g beam Wood :2 permeable read g beam ::
+      return 1810
+    let leaf sub base 24; write g leaf Leaves; put g WetLive WetLimit
+    write g leaf Water
+    if or ne material g leaf Leaves :3 waterGap g leaf ::
+      return 1811
+    let dam index C 568; let wet sub dam S
+    for i 0 8 ::
+      write g :3 neighbor dam i Rock
+      write g :3 neighbor wet i Rock
+    write g dam Leaves; write g wet Water; update s g q 0 wet Water 24 16
+    if or ne read g wet Water ne read g dam Leaves ::
+      return 1825
+    put q Revisit 0; tumble g q 0 0 1 2
+    if ne q.Revisit 1 ::
+      return 1812
+    put g WetLive 0
+    let trunk sub base 56
+    write g trunk branch; write g trunk warm; write g sub trunk S Leaves
+    loosen q trunk; collapse g q 0
+    let next add trunk S
+    if or ne read g next warm or ne :3 understory g next branch ne read g trunk Leaves ::
+      return 1813
+    if or ne material g sub trunk S Air ne :3 understory g trunk 0 ::
+      return 1814
+    paint s g q BankSize sub x 56 add y 1 0 Air 81
+    if or ne read g next branch ne g.WetLive 0 ::
+      return 1815
+    return 0
+  fn forestFlood i s:m g:m q:m ::
+    blank s g q 722
+    let y 780; let bottom add y 1
+    for j neg 24 25 ::
+      let x add C j
+      write g index x bottom Rock
+      for i 0 26 ::
+        if eq abs j 24 ::
+          write g index x sub y i Rock
+    grow g q 0 C y 22 32
+    let planted 0
+    for j neg 23 24 ::
+      for i 0 26 ::
+        let p index add C j sub y i
+        let v read g p
+        if :2 permeable v ::
+          set planted add planted 1
+        put s add add 202000 mul add j 23 26 i v
+    if or lt planted 60 inv :2 permeable read g index C y ::
+      return 1816
+    let count 0
+    for j neg 23 neg 7 ::
+      for i 0 18 ::
+        let p index add C j sub y i
+        write g p Water; wake q 0 add C j sub y i
+        set count add count 1
+    for i 0 220 ::
+      step s g q
+    let free 0; let across 0; let soaked 0
+    for j neg 23 24 ::
+      for i 0 26 ::
+        let p index add C j sub y i
+        let original get s add add 202000 mul add j 23 26 i
+        if eq material g p Water ::
+          set free add free 1
+          set across add across select gt j 0 1 0
+          if ne original Air ::
+            if ne :3 understory g p original ::
+              return 1817
+            set soaked add soaked 1
+          write g p Air
+        if ne read g p original ::
+          return 1818
+    if or ne free count or lt across 112 lt soaked 10 ::
+      return 1819
+    if ne g.WetLive 0 ::
+      return 1820
+    return 0
 entry 'wetBasin'
 name waterChecks
 )
