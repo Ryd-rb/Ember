@@ -151,14 +151,16 @@ decls :
       let lift :3 neighbor p ++ dir 4
       let drift :3 neighbor p ++ dir sign
       let rise and eq material g lift Water ne and ++ seed >>> s.Tick 5 3 0
-      set dest select rise lift select eq material g drift Water drift p
+      let afloat and rise :4 corner g p ++ dir 4
+      let slack and eq material g drift Water :4 corner g p ++ dir sign
+      set dest select afloat lift select slack drift p
       let velocity :4 incoming q p s.Tick
       if ge velocity 16 ::
         let face and velocity 7; let next :3 neighbor p face
         if and eq material g next Water :4 corner g p face ::
           set dest next
     ::
-      if or eq below Water ne and Breath :2 bits below 0 ::
+      if and :4 corner g p dir or eq below Water ne and Breath :2 bits below 0 ::
         set dest base
     put s place dest; put s ++ id 1 :2 bearing dest; put s ++ id 2 radial dest; ret
   fn orchard v s:m g:m q:m bank ::

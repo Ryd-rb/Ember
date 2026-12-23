@@ -54,13 +54,17 @@ decls :
     return -
   fn stands b g:r p dir ::
     let k material g neighbor p dir
-    return or hard k or eq k Wood eq k Thatch
+    if or hard k or eq k Wood eq k Thatch ::
+      return +
+    if eq and dir 1 0 ::
+      return -
+    return and hard material g neighbor p -- dir 1 hard material g neighbor p ++ dir 1
   fn ford b g:r p ::
     let d nadir p
     if inv stands g p d ::
       return -
-    let k material g neighbor p ++ d 4
-    return or eq k Air ne and :2 bits k :6 bits Grass Steam Smoke Wood Leaves 0
+    let up neighbor p ++ d 4; let k material g up
+    return and openCorner g p up or eq k Air ne and :2 bits k :6 bits Grass Steam Smoke Wood Leaves 0
   fn foothold i g:r p rise drop ::
     let d nadir p
     for j 0 rise ::

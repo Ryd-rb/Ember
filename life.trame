@@ -796,7 +796,8 @@ decls :
     let head material g polar a ++ h select young 3 5
     let tired gt s.fatigue select young 380 720
     let up neighbor pos ++ d 4; let ceiling material g up
-    let trapped or tired or eq head Water or eq head Ice or eq ceiling Ice :2 soil ceiling
+    let sealed inv :4 openCorner g pos up
+    let trapped or tired or sealed or eq head Water or eq head Ice hard ceiling
     put s lungs select trapped ++ s.lungs 1 max 0 -- s.lungs 4
     if ge s.lungs select young 64 96 ::
       let lost ++ LostAtSea select eq s.id People 0 select eq s.id Goblin 1 select lt s.id Minnow 2 3
@@ -807,7 +808,7 @@ decls :
     put s fatigue ++ s.fatigue 1
     put s ++ id 7 Swim; put s ++ id 8 0
     let gait ++ id 11; put s gait and ++ s.gait 1 31
-    if and inv tired eq ceiling Water ::
+    if and inv or tired sealed eq ceiling Water ::
       let high ++ h 1; let same eq up polar a high
       put s ++ id 12 up; put s ++ id 2 select same high radial up
       put s ++ id 1 select same a :2 bearing up; return +
@@ -910,7 +911,7 @@ decls :
       if eq here Water ::
         let tip neighbor s.pos ++ nadir s.pos 4
         let up material g tip
-        if or eq up Water or hard up ne and Hot :2 bits up 0 ::
+        if or inv :4 openCorner g s.pos tip or eq up Water or hard up ne and Hot :2 bits up 0 ::
           return swim s g id
         put s pos tip; put s high radial tip; put s ++ id 1 :2 bearing tip
         dryFeet s id; put s ++ id 8 0; return +
@@ -920,7 +921,8 @@ decls :
     if eq here Water ::
       let d nadir s.pos
       let free ne and Breath :2 bits material g neighbor s.pos d 0
-      if and free ne and Breath :2 bits material g neighbor s.pos ++ d 4 0 ::
+      let top neighbor s.pos ++ d 4
+      if and free and :4 openCorner g s.pos top ne and Breath :2 bits material g top 0 ::
         dryFeet s id; return fall s g id
     if swim s g id ::
       put s ++ dossier id 11 0; return +

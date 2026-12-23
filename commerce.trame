@@ -149,9 +149,10 @@ decls :
   fn navigable b g:r p ::
     if eq p 0 ::
       return -
-    let d nadir p
-    let deep or eq material g neighbor p d Water eq material g neighbor p ++ d 4 Water
-    return and eq material g p Water deep
+    let d nadir p; let below neighbor p d; let above neighbor p ++ d 4
+    let deep and eq material g below Water :4 openCorner g p below
+    let high and eq material g above Water :4 openCorner g p above
+    return and eq material g p Water or deep high
   fn waterRise i g:r p steps ::
     for i 0 steps ::
       let next neighbor p ++ nadir p 4
@@ -357,8 +358,8 @@ decls :
         walking s id bearing lift lift Boatman get s ++ id 3
         put s ++ id 8 0; put s ++ d Footprint 0
         put s ++ d Cache lift; return -
-      let sky material g neighbor here ++ nadir here 4
-      if or hard sky eq sky Water ::
+      let tip neighbor here ++ nadir here 4; let sky material g tip
+      if or inv :4 openCorner g here tip or hard sky eq sky Water ::
         let stroke :4 swim s g id
         if eq s.id 0 ::
           put s slot 0
