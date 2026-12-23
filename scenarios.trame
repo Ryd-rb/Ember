@@ -1618,7 +1618,7 @@ decls :
     if ne get s add den Mark parent ::
       return 616
     track s
-    if or ne s.Following den ne s.Angle << get s add id 1 7 ::
+    if or ne s.Following den gt abs :3 arc >>> s.Angle 7 get s add id 1 4 ::
       return 646
     let original s.Tick; put s Tick 8; realms s g q 0; put s Tick original
     let phase add id 15; let prev get s add id 12
@@ -1632,7 +1632,7 @@ decls :
     if or ne s.leader 0 ne s.captive parent ::
       return 618
     track s
-    if ne s.Angle << get s add parent 1 7 ::
+    if gt abs :3 arc >>> s.Angle 7 get s add parent 1 16 ::
       return 647
     let bio :2 dossier parent
     if or ne get s add bio 6 den ne s.Taken add held 1 ::
@@ -4228,7 +4228,7 @@ decls :
     set code :4 caravanSuite s g q
     if ne code 0 ::
       return code
-    set code :5 followMerchants s t g q
+    set code :7 followMerchants s t g q v e
     if ne code 0 ::
       return code
     set code :4 windContinuity s g q

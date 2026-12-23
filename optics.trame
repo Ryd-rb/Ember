@@ -561,8 +561,9 @@ decls :
     let trip get state ++ 151040 item
     if ne trip 0 ::
       set phase >>> -- trip 1536 4
-    let age ++ 1 and -- -- get state 1 phase 1 7
-    return mix unpack get state ++ a 14 unpack get state ++ a 12 div float age f8
+    let age and -- -- get state 1 phase 1 7
+    let elapsed add float age div float get state 16 f1000000
+    return mix unpack get state ++ a 14 unpack get state ++ a 12 div elapsed f8
   fn life f4 index item ::
     let a ++ 73728 << item 4
     if or eq get state a 0 gt fixed 6 f4 ::

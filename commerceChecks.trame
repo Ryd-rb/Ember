@@ -653,7 +653,7 @@ decls :
     if ne code 0 ::
       return code
     return circuitTest s g q
-  fn followMerchants i s:m t:m g:m q:m ::
+  fn followMerchants i s:m t:m g:m q:m v:m e:m ::
     tradingPost s g q
     put s Following 0; put s Paused 0; put s Destination 0; put s Zoom One
     keyboard s t g q 84 +
@@ -668,13 +668,31 @@ decls :
     let id get s add d Guide
     let old polar 32764 3341; let now polar 4 3342
     put s add id 14 old; walking s id 4 now Merchant 1
-    for i 1 9 ::
-      put s Tick add 4096 i; track s
+    let prior 0
+    for i 0 17 ::
+      put s Tick add 4097 >>> i 1; put s Accum mul and i 1 500000
+      if eq i 16 ::
+        put s Tick 4104; put s Accum 1000000
+      track s
       let angle >>> s.Angle 7
       if and gt angle 6 lt angle 32762 ::
         return 1436
-    if or ne s.Angle 512 ne s.Altitude :2 whole add get s add id 2 9 ::
+      let delta and sub s.Angle prior 4194303
+      if and ne i 0 or lt delta 60 gt delta 90 ::
+        return 1690
+      set prior s.Angle
+    if or gt abs sub s.Angle 699 16 gt abs sub s.Altitude sub :2 whole 3351 32768 4096 ::
       return 1437
+    put s Tick 4100; put s Accum 0; put s Slow 1; put e 2 16666
+    project s v 1920 1080; track s
+    let start s.Angle; let oldHeight s.Altitude
+    simulate s t v g q e
+    let turn and sub s.Angle start 4194303
+    if or lt turn 60 or gt turn 90 ne s.Tick 4100 ::
+      return 1691
+    if or le s.Altitude oldHeight or ne v.5 :2 sine s.Angle ne v.7 s.Altitude ::
+      return 1692
+    put s Slow 0; put e 2 0; put s Accum 0
     keyboard s t g q 84 +
     if ne s.Following 0 ::
       return 1438

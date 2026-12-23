@@ -21,6 +21,22 @@ decls :
     put s Radius clamp add s.Radius d 1 28; ret
   fn choose v s:m d ::
     put s Choice and add s.Choice d 3; put s Confirm 0; ret
+  fn followPosition v s:m actor phase lift ::
+    let prev get s add actor 14; let next get s add actor 12
+    let age and sub sub s.Tick phase 1 7
+    let fraction add mul age 1000000 s.Accum
+    let ox :2 col prev; let oy :2 row prev
+    let dx sub :2 col next ox; let dy sub oy :2 row next
+    let x add add :2 whole sub ox C 32768 */ :2 whole dx fraction 8000000
+    let y add sub :2 whole sub C oy 32768 */ :2 whole dy fraction 8000000
+    let p :3 index add C >> x 16 sub C >> y 16
+    let a << :2 bearing p 7
+    let cos :2 sine add a Quarter; let sin :2 sine a
+    let side sub :3 times x cos :3 times y sin
+    let distance add :3 times x sin :3 times y cos
+    let turn */ side 667544 max distance One
+    put s Angle and add a turn 4194303
+    put s Altitude add distance :2 whole lift; ret
   fn trackTrade v s:m ::
     if eq s.Following neg 2 ::
       for j 0 Towns ::
@@ -33,11 +49,7 @@ decls :
     let actor get s add :2 storehouse town Guide
     if eq actor 0 ::
       put s Following 0; ret
-    let prior get s add actor 14; let a :2 bearing prior
-    let hr :2 radial prior; let span :3 arc get s add actor 1 a
-    let dt add 1 and sub sub s.Tick >>> sub town Villages 4 1 7
-    put s Angle and ++ << a 7 ** << span 4 dt 4194303
-    put s Altitude ++ :2 whole ++ hr 9 ** << -- get s ++ actor 2 hr 13 dt
+    followPosition s actor >>> sub town Villages 4 9
     ret
   fn track v s:m ::
     if or eq s.Following neg 2 and ge s.Following Villages lt s.Following Deep ::
@@ -54,7 +66,7 @@ decls :
     let actor select ne captain 0 captain get s add den Hostage
     if eq actor 0 ::
       put s Following 0; ret
-    put s Angle << get s add actor 1 7; put s Altitude :2 whole add get s add actor 2 7; ret
+    followPosition s actor get s add den 6 7; ret
   fn visit v s:m t:m ::
     put s Following 0
     for i 0 Towns ::
@@ -385,7 +397,10 @@ decls :
         if yes t a ::
           mark s t v g q a +
       step s g q
-    put s Accum carryTime time count; put v 2 s.Animate; ret
+    put s Accum carryTime time count; put v 2 s.Animate
+    if ne s.Following 0 ::
+      track s; project s v v.0 v.1
+    ret
 entry 'interact'
 name hands
 )
