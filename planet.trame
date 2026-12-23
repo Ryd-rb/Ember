@@ -187,6 +187,8 @@ decls :
           if ne old v ::
             vacated g q p kind old kind v
             write g p v; wake q bank i j
+            if ne and Bound :2 bits kind v 0 ::
+              loosen q p
     ret
   fn disk v g:m q:m bank x y radius k seed ::
     let rr ** radius radius
@@ -305,6 +307,7 @@ decls :
           let site planting_site g x y
           if ne site 0 ::
             grow g q bank col site row site min 88 ++ 22 ** size 4 r
+            loosen q site
       ::
         paint g q bank x y size k r
     ret

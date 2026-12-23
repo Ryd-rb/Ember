@@ -877,7 +877,7 @@ decls :
   fn estuary i s:m g:m q:m ::
     let a 0; let h sub Sea 20; let id herb 0
     put s Heights h
-    let floor polar a h; let tip polar a add h 2
+    let floor polar a h; let tip polar a add h 1
     write g floor Rock
     for j 1 19 ::
       write g polar a add h j or Water 32
@@ -1986,30 +1986,30 @@ decls :
     write g p or Water 16; write g bed Rock
     write g sub p S or Water 32; write g add p S Water
     remember s id Algae a p 21 3; put s hold bed
-    floatKelp s g id
+    floatKelp s g q id
     if or ne s.stored p ne s.hold bed ::
       return 810
     place g q 0 bed Water
     let old s.Tick; put s Tick 0
-    floatKelp s g id
+    floatKelp s g q id
     if or ne s.hold 0 ne s.stored sub p S ::
       return 811
     let top s.stored; write g sub top 1 Water; write g add top 1 Water
-    floatKelp s g id
+    floatKelp s g q id
     let side s.stored
     if or ne abs sub side top 1 ne read g top or Water 32 ::
       return 812
-    write g side Ice; floatKelp s g id
+    write g side Ice; floatKelp s g q id
     if ne s.stored side ::
       return 813
-    write g side Air; write g add side S Water; floatKelp s g id
+    write g side Air; write g add side S Water; floatKelp s g q id
     if ne s.stored add side S ::
       return 814
-    write g add s.stored S Soil; floatKelp s g id
+    write g add s.stored S Soil; floatKelp s g q id
     if or ne s.hold add s.stored S ne read g p or Water 16 ::
       return 815
-    write g s.hold Air; write g s.stored Fire; floatKelp s g id
-    write g s.stored Air; write g add s.stored S Soil; floatKelp s g id
+    write g s.hold Air; write g s.stored Fire; floatKelp s g q id
+    write g s.stored Air; write g add s.stored S Soil; floatKelp s g q id
     if ne s.stored add side S ::
       return 816
     put s Tick old; put s id 0
@@ -2845,6 +2845,56 @@ decls :
     if ne get s add deer 12 sub p S ::
       return 1017
     return 0
+  fn brushGravity i s:m g:m q:m ::
+    blank s g q 43
+    let x C; let y 806
+    for j 0 3 ::
+      let a add x mul j 24; let p index a y
+      let k select eq j 0 Rock select eq j 1 Wood Leaves
+      pourAt s g q a y 0 k
+      let old read g p; let next add p S
+      if or ne :2 kind old k eq q.Loads 0 ::
+        return 1019
+      collapse g q BankSize
+      if or ne read g next old ne material g p Air ::
+        return 1020
+    let tree index x 624
+    sow s g q x 624 2
+    let bark read g tree
+    if ne :2 kind bark Wood ::
+      return 1021
+    collapse g q BankSize
+    if ne read g add tree S bark ::
+      return 1022
+    let bankSide index x 932
+    for i 1 97 ::
+      write g add bankSide mul i S Soil
+    pourAt s g q x 932 0 Rock
+    collapse g q 0
+    if ne material g bankSide Rock ::
+      return 1023
+    let id herb 0; let h 3010; let bed polar 0 h; let root sub bed S
+    put s Heights h; write g bed Rock
+    for i 0 4 ::
+      write g sub root mul i S or Water 112
+    if inv :9 sprout s g q 0 id Algae 0 1 ::
+      return 1024
+    if or ne get s add id 3 root ne get s add id 6 bed ::
+      return 1025
+    write g bed Water; write g add root 1 or Water 160
+    rememberFlow q root 448 0 3; put s Tick 449
+    floatKelp s g q id
+    if or ne get s add id 3 add root 1 ne get s add id 6 0 ::
+      return 1026
+    if or ne read g root or Water 112 ne read g add root 1 or Water 160 ::
+      return 1027
+    let west sub root 1; let tip sub west S
+    write g west Rock; write g sub root S Rock; write g tip Water
+    put s add id 3 root; rememberFlow q root 448 5 3
+    floatKelp s g q id
+    if eq get s add id 3 tip ::
+      return 1028
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2951,7 +3001,10 @@ decls :
     set code shoreChecks s g q
     if ne code 0 ::
       return code
-    return movingFloor s g q
+    set code movingFloor s g q
+    if ne code 0 ::
+      return code
+    return brushGravity s g q
 entry 'validate'
 name scenarios
 )

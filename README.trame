@@ -43,7 +43,7 @@ notes :
   'planet.trame stores four cells per word in 8 by 8 tiles. Each cell has four material bits and four bits for temperature, lifetime or variety.'
   'matter.trame wakes neighboring tiles and marks moved cells. The budget of 8192 tiles per tick defers excess work. Sand sinks, water spreads downhill and hot material radiates heat.'
   'Falling water accelerates across open cells and deflects on impact. hydraulics.trame equalizes pressure through connected water, searching 384 cells per inlet, or up to 1536 in narrow passages. Water can jet out of a pressurized opening. A queue gives waiting inlets a turn and closed corners stay sealed.'
-  'rubble.trame checks nearby connected solids after a support is cut. Submerged ice and timber displace water as they rise. When the water drains, they fall again. Falling stone displaces water. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
+  'rubble.trame checks nearby connected solids after a support is cut. God mode also checks the support of new solids and trees. Submerged ice and timber displace water as they rise. When the water drains, they fall again. Falling stone displaces water. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
   'crust.trame generates ridges, snowy peaks, caves, aquifers and faulted rock. Coal and iron favor shallower beds. Copper, gold and rare diamonds reach successively deeper layers.'
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust.'
   'The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
@@ -57,7 +57,7 @@ notes :
   'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Fish can return to water during a brief stranding.'
   'Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal. Fish and kelp keep their own positions in the water.'
   'Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner. Swimming, wading and falling use the same adjacent cell to test for support.'
-  'Kelp grows on a separate layer so water can flow through it. Detached kelp rises and follows the wave slope until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
+  'Kelp grows on a separate layer so water can flow through it. Kelp sprouts against the seabed. A detached frond follows strong currents, rises in calm water and drifts with waves until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
   'villageLife.trame assigns a lodge to each family. Builders raise and replace timber frames for up to 12 families per village. Families can take over vacant homes and other adults help when a builder is away. Patterns, roof profiles and dyes vary by household.'
@@ -100,8 +100,8 @@ entry main
 sources :26 main planet orbit crust atmosphere matter support rubble hydraulics weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1307838; :4 6221105 1 720 3106995; :4 6221105 2 720 213142
-  :4 20261222 0 720 1645320; :4 20261222 1 720 3188902; :4 20261222 2 720 312402
-  :4 neg 123456789 0 720 1533919; :4 neg 123456789 1 720 3194535; :4 neg 123456789 2 720 240565
+  :4 6221105 0 720 1361668; :4 6221105 1 720 3106995; :4 6221105 2 720 213142
+  :4 20261222 0 720 1673898; :4 20261222 1 720 3188902; :4 20261222 2 720 312402
+  :4 neg 123456789 0 720 1622414; :4 neg 123456789 1 720 3194535; :4 neg 123456789 2 720 240565
   :4 6221105 3 720 428708; :4 6221105 4 960 2047
 )

@@ -1,4 +1,4 @@
-!k2 uses hash:3 surface:3 material:2 radial:1 polar:2 elevation:2 zone:1
+!k2 uses hash:3 surface:3 material:2 radial:1 elevation:2 zone:1
   col:1 row:1 cell:2
 (
 const (
@@ -21,7 +21,7 @@ decls :
     let h radial p; let wet eq species Algae
     if ne wet lt h -- Sea 2 ::
       return -
-    let tip select wet polar a ++ h 2 :3 neighbor p ++ 4 :2 nadir p
+    let tip :3 neighbor p ++ 4 :2 nadir p
     if ne material g tip select wet Water Air ::
       return -
     if and inv wet or lt h ++ Sea 2 gt h 3550 ::
@@ -102,7 +102,7 @@ decls :
     if eq and r 31 0 ::
       let born scatter s g q bank id r
     ret
-  fn floatKelp v s:m g:r id ::
+  fn floatKelp v s:m g:r q:r id ::
     if ne s.id Algae ::
       ret
     let hold ++ id 6
@@ -126,13 +126,18 @@ decls :
       let drift :3 neighbor p ++ dir sign
       let rise and eq material g lift Water ne and ++ seed >>> s.Tick 5 3 0
       set dest select rise lift select eq material g drift Water drift p
+      let velocity :4 incoming q p s.Tick
+      if ge velocity 16 ::
+        let face and velocity 7; let next :3 neighbor p face
+        if and eq material g next Water :4 corner g p face ::
+          set dest next
     ::
       if or eq below Water ne and Breath :2 bits below 0 ::
         set dest base
     put s place dest; put s ++ id 1 :2 bearing dest; put s ++ id 2 radial dest; ret
   fn orchard v s:m g:m q:m bank ::
     for j 0 64 ::
-      floatKelp s g herb and ++ << s.Tick 6 j 2047
+      floatKelp s g q herb and ++ << s.Tick 6 j 2047
     for j 0 8 ::
       let i and ++ << s.Tick 3 j 2047; tend s g q bank herb i hash i s.Tick s.Seed
     ret
@@ -155,6 +160,7 @@ decls :
       let side :2 bank s
       place g q side p cell Wood seed; limb g q side col p row p col tip row tip 0 0 seed
       disk g q side col tip row tip 2 Leaves seed
+      loosen q p
       remember s id Sapling a p 1 seed; put s ++ id 6 min 88 ++ 22 ** 4 size
       put s Planted ++ s.Planted 1
     ret
