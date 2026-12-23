@@ -59,11 +59,13 @@ notes :
   'pockets.trame cuts rounded lenses with varying tilt, width, curvature and thickness. It checks the entire rock shell before opening a chamber. Trapped water sits above the deeper magma pockets. A shared distance from the center sets the free surface of each pool.'
   'rubble.trame checks nearby connected solids after a support is cut. God mode also checks the support of new solids and trees. Submerged ice and timber displace water as they rise. When the water drains, they fall again. Rock resting on loose timber or ice carries it down. A beam fixed to solid ground supports the rock. Falling debris displaces water and gases. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
   'crust.trame generates ridges, snowy peaks, caves, aquifers and faulted rock. Coal and iron favor shallower beds. Copper, gold and rare diamonds reach successively deeper layers.'
+  'Windward slopes, rain shadows, latitude and elevation set the local climate. Warm dry ground has sand over sandstone. Wet lowlands accumulate clay. The woodland floor is dark loam. Cold uplands favor granite and frost.'
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust. The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
   'atmosphere.trame starts with an approximate dry Earth mix from https://www.noaa.gov/jetstream/atmosphere. It tracks nitrogen, oxygen, argon, carbon dioxide, water vapor, suspended soot, heat and wind in four layers of 128 regions.'
   'Air thins with height. Fires and breathing consume oxygen and release carbon dioxide. Plants exchange these gases in daylight. Hot smoke drifts and rises. Trapped steam condenses and smoke collects beneath ceilings or deposits soot.'
   'Smoke and mist leave a haze as they disperse. Cave chambers exchange air along the shaft to its surface opening. Obstructed shafts retain gases and excess moisture drips from cold ceilings.'
   'clouds.trame carries 128 cloud bodies. Each holds a local grid of 16 by 8 parcels of water and ice. Their weight, phase and separated charges travel with the body. Upper winds shift the whole grid over land and sea. Mineral deposits stay on the ground.'
+  'Clouds travel independently. Each has a height, a fractional longitude, a wind speed and a climb rate. They shear past one another, follow air currents over ridges, and draw vapor from the air where they are. When clouds cross, each rain band spends its own water.'
   'Seas supply vapor to low air. Air currents lift it, cold air condenses it, and warm dry air reclaims droplets. Cloud water starts as humidity. The weather powers gather available moisture from neighboring bodies and air parcels.'
   'weather.trame uses smoke to seed precipitation. Washed soot feeds plants. Drizzle, steady rain and downpours take mass from the cloud where each drop falls. Blocked drops stay in the cloud. Rain recharges soil, springs and storage barrels. Snow and ice return meltwater.'
   'Meteor and volcanic blasts transfer displaced water, ice, snow and steam to the atmosphere. Burning fuel and displaced smoke feed airborne soot. Crushed ground contributes dust and minerals. Lightning also preserves the smoke and steam it displaces.'
@@ -81,6 +83,7 @@ notes :
   'Each grass blade grows from the previous cell. Crops follow their stems. Removing their footing releases fire pits, mineheads and stone furnace bases. Abandoned settlements still check their foundations. Homes, defenses and workshops disappear from their old positions when their supporting matter moves.'
   'Miners prospect for buried ore and dig a shaft with a hoist. Settlements with little ore can make basic equipment from stone and timber. The hoist platform follows the worker. Water, heat and alarms cut trips short. Forges consume ore and wood to make ingots, tools, spears, bows, arrows and stone footings.'
   'Watchtowers extend sight. Palisades hold up raids. Nearby adults form a party while others seek cover. A bow consumes real arrows and a successful interception can free a captive.'
+  'Raiders muster at the foot of the shaft and regroup before leaving it. Two to four adults travel together. The settlement keeps at least half the eligible adults at home. A nearby escort must be present to take a prisoner or bring down prey. Defenders can turn back a party and an armed village may kill a raider.'
   'Woodcutters plant groves and mark a tree for the trip. A blocked route eventually sends them to another tree. If families need homes, workers can fell mature forest trees nearby and plant farther out. Homes, mine openings and defenses are protected during cutting. Unattached branches fall. Builders cut terraces and recover stone, soil and ore. Adults can bridge a short gap with stalks from the harvest or timber. Removing both banks releases the span.'
   'Children learn from nearby adults and enter the trades their village needs. Look for the straw hats of the farmers and colorful headbands of the hunters, anglers, builders, woodcutters and fire keepers.'
   'Anglers cast from a dry bank. Families talk by the fire at dusk and return to their own lodges at night. Food, apprenticeships, old age and changing households shape each generation.'
@@ -88,6 +91,7 @@ notes :
   'Four flights and three timber outposts connect a settled hall to the surface. Lookouts travel both ways and stop at each landing. A broken connection can strand a patrol or free a captive.'
   'Goblins settle the six largest halls. They walk on live floors and climb rope ladders to timber bridges at the cave mouths. Cutting the tie at the cave mouth drops climbers and frees a carried captive. Replacing the support restores the route. Miners dig real stone and ore. Masons, smiths and mushroom growers expand the settlement and feed new generations.'
   'On some nights a goblin leaves by a real passage to hunt or carry off an adult. Erase the stone beneath the stockade to help them escape. They can also get away with time.'
+  'The moon travels between 5440 and 5824 cells from the center. Its craters and dark plains stay on the rotating body. Sun direction sets the phase. Tidal influence varies with the inverse cube of the orbital distance.'
   'Heights and ore depths use cell units. Water pressure and heat use bounded searches. Loose clusters translate without rotating. Air mixes within sectors, and tides sample the moon, sun and local sea surface. God tools can replace material directly.'
   'powers.trame defines the nine Sandbox events. orbit.trame, hands.trame and interface.trame control the camera, input and tool layout.'
   'Checking a build'
@@ -114,6 +118,8 @@ notes :
   'Case 21 reports aquifers and magma chambers in the low and high 16 bits.'
   'Case 22 counts cave chambers and secondary connections in the low and high 16 bits.'
   'Case 23 counts lookout stops and completed patrols in the low 16 and high 15 bits.'
+  'Case 24 counts expeditions, raiders sent, close attacks, escorts repelled and escorts returned in 7, 8, 6, 4 and 6 bits.'
+  'Case 25 has one bit each for prairie, woodland, dunes, marsh, alpine, tundra and coastal water.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -124,8 +130,8 @@ entry main
 sources :30 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks waterChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1507727; :4 6221105 1 720 3359362; :4 6221105 2 720 257081
-  :4 20261222 0 720 1820385; :4 20261222 1 720 3387369; :4 20261222 2 720 333929
-  :4 neg 123456789 0 720 1785539; :4 neg 123456789 1 720 3427442; :4 neg 123456789 2 720 277395
-  :4 6221105 3 720 455488; :4 6221105 4 960 2047
+  :4 6221105 0 720 1708610; :4 6221105 1 720 3533753; :4 6221105 2 720 466280
+  :4 20261222 0 720 2435046; :4 20261222 1 720 3984257; :4 20261222 2 720 997966
+  :4 neg 123456789 0 720 2028199; :4 neg 123456789 1 720 3703289; :4 neg 123456789 2 720 573976
+  :4 6221105 3 720 714714; :4 6221105 4 960 2047
 )

@@ -95,7 +95,7 @@ decls :
     put s Moon 8192; put s Solar 8192
     if eq h :3 tideHeight s 0 ::
       return 321
-    put s CloudTravel 0; put s Calendar 17279
+    put s Calendar 17279
     for i 0 4 ::
       put s Calendar sub mul add i 1 17280 1
       clockwork s g q bank s
@@ -110,15 +110,15 @@ decls :
       return 324
     if or eq get s add z 2 0 ne s.Lightning add hits 1 ::
       return 325
-    let aim polar 0 :5 fallHeight s 0 Water 0
+    let aim polar 0 :6 fallHeight s z 0 Water 0
     write g aim Rock
-    if :8 weatherDrop s g q bank s 0 Water 0 ::
+    if :9 weatherDrop s g q bank s z 0 Water 0 ::
       return 326
     let v s.z; let a :2 bearing aim
     if ne a 0 ::
       return 327
     write g aim Air
-    if inv :8 weatherDrop s g q bank s 0 Water 0 ::
+    if inv :9 weatherDrop s g q bank s z 0 Water 0 ::
       return 328
     if or ne s.z sub v 1 ne material g aim Water ::
       return 329
@@ -202,6 +202,151 @@ decls :
     write g get s add oak 3 Air; tend s g q bank s oak 0
     if ne s.oak 0 ::
       return 354
+    return 0
+  fn raidingParty i s:m g:m q:m ::
+    blank s g q 263
+    let den Deep; let town village 0; let d :2 storehouse town
+    for j 0 256 ::
+      put s add den j 0; put s add d j 0
+    for j 0 16 ::
+      put s :3 goblin den j 0; put s add town j 0
+    for j Land Birds ::
+      put s animal j 0
+    put s den 112; put s add den 4 2825; put s add den 2 3350
+    put s add den 12 polar 0 2825; put s add den 5 town
+    let first add den Trail; let start polar 0 2800; let top polar 0 3350
+    for j 0 add Passes 1 ::
+      put s add first j :5 between start top j Passes
+    let bolt add top S
+    for x neg 180 181 ::
+      write g add add start S x Rock; write g add bolt x Wood
+    let count add den Tenants
+    for j 0 12 ::
+      let id :3 goblin den j
+      spawn s id Goblin 0 2800 den select lt j 10 481 74 add j 942
+      put s count add s.count 1
+      if eq j 3 ::
+        if ne :3 strength s den 0 ::
+          return 1279
+      if eq j 4 ::
+        if ne :3 strength s den 2 ::
+          return 1280
+    let prey animal Land; spawn s prey Hare 90 3350 0 500 319
+    let captain add den Captain; let size add den BandSize; let p :3 wing den 0
+    let sent s.MenOut; let attacks s.Attacks; let returned s.Rejoined
+    if inv :3 launch s den ::
+      return 1281
+    if or ne s.size 4 ne s.MenOut add sent 4 ::
+      return 1282
+    if or inv :3 onDuty s den :3 launch s den ::
+      return 1283
+    let home 0
+    for j 0 12 ::
+      set home add home select :3 marchReady s :3 goblin den j 1 0
+    if ne home 6 ::
+      return 1284
+    let hero s.captain; let phase add hero 15
+    let id s.p; let role add id 15; let track :3 trailhead s den
+    let retreat add den Recall; let hostile add d Retreat
+    let surfaced 0; let last start
+    for j 0 520 ::
+      if or ne s.captain 0 :3 onDuty s den ::
+        patrol s g den
+        let now get s add id 12
+        if gt :3 distanceTo last now 7 ::
+          return 1285
+        set last now
+        if and eq s.phase Prowling eq s.role Prowling ::
+          set surfaced add surfaced 1
+    if or eq surfaced 0 or ne s.prey 0 ne s.Attacks add attacks 1 ::
+      return 1286
+    if or ne s.Rejoined add returned 3 or ne s.captain 0 :3 onDuty s den ::
+      return 1287
+    recallBand s den; put s retreat 0
+    put s captain hero; put s size 2; put s phase Climbing
+    enterPass s den hero +
+    if :4 muster s den hero ::
+      return 1288
+    if or ne s.phase Descending ne s.retreat 1 ::
+      return 1289
+    put s retreat 0; put s p id; put s role Prowling; put s phase Prowling
+    put s add hero 12 top; put s add hero 2 3350
+    put s add id 12 add top 65; put s add id 2 3350
+    put s add den Mark prey; put s add den Party Hare; put s add den SearchTime 10
+    spawn s prey Hare 0 3350 0 500 331
+    stalk s g den hero
+    if or ne s.prey Hare ne s.phase Prowling ::
+      return 1290
+    recallBand s den
+    if or ne s.phase Returning ne s.retreat 1 ::
+      return 1306
+    put s retreat 0; put s phase Prowling
+    let person animal 0; spawn s person People 0 3350 town 641 208
+    tether s den hero person; put s hostile id
+    marchWing s g den p 0
+    if or ne s.role Returning or ne s.retreat 1 ne get s add den Hostage 0 ::
+      return 1291
+    let spears add d Spears; put s spears 2
+    for j 0 64 ::
+      if eq and :4 hash id j s.Seed 3 0 ::
+        put s Tick j
+    put s hostile id; let pop s.count
+    if inv :5 resist s den p id ::
+      return 1292
+    if or ne s.id 0 or ne s.p 0 ne s.count sub pop 1 ::
+      return 1293
+    put s p id; marchWing s g den p 0
+    if ne s.p 0 ::
+      return 1294
+    spawn s id Goblin 0 2800 den 411 91
+    put s p id; put s role Mustering; marchWing s g den p 0
+    if ne s.p 0 ::
+      return 1295
+    put s retreat 0; put s phase Prowling; put s role Mustering; put s p id
+    put s add id 12 add start 19; marchWing s g den p 0
+    if ne s.p 0 ::
+      return 1296
+    put s p id; put s role Climbing; plantFeet s id start; enterPass s den id +
+    write g sub start S Rock; marchWing s g den p 0
+    if ne s.role Descending ::
+      return 1297
+    put s add id 13 3; plantFeet s id sub start mul S 3
+    marchWing s g den p 0; write g sub start S Air
+    if ne s.p 0 ::
+      return 1298
+    put s role Climbing; put s p id; put s phase Returning
+    plantFeet s id sub start mul S 16; put s add id 13 16
+    marchWing s g den p 0
+    if or ne s.role Descending ne get s add id 12 sub start mul S 12 ::
+      return 1299
+    write g bolt Air; marchWing s g den p 0
+    if or ne s.p 0 ne s.role 0 ::
+      return 1300
+    put s phase Prowling; put s role Prowling; put s p id
+    plantFeet s id sub top mul S 3; marchWing s g den p 0
+    if le get s add id 12 sub top mul S 3 ::
+      return 1301
+    write g bolt Wood; plantFeet s id top; put s add :2 dossier id 11 0
+    let extent add den StepsOut; let link add p 1; let delay add p 2
+    put s extent 18; put s link 0; put s track add top 2; write g add top 2 Rock
+    if :7 wingRoad s g den p id - ::
+      return 1302
+    write g add top 2 Air; put s track add top 11
+    put s delay 23; marchWing s g den p 0
+    if or ne s.role Returning ne s.delay 0 ::
+      return 1303
+    let foot add top 3; plantFeet s id foot; write g top Rock
+    let moved :7 wingRoad s g den p id +
+    if eq s.role Descending ::
+      return 1304
+    write g top Air; put s track 0; let far add top 38
+    plantFeet s id far; put s add id 1 :2 bearing far; put s delay 23
+    for j 1 12 ::
+      for k neg 12 4 ::
+        write g add sub far j mul S k Rock
+    marchWing s g den p 0
+    if or ne s.p 0 ne s.role 0 ::
+      return 1305
     return 0
   fn guardRoad i s:m g:m q:m ::
     blank s g q 607
@@ -1085,7 +1230,7 @@ decls :
     let soot add z 1
     put s soot 32; let cloud polar a add Sea 118
     write g cloud Air
-    if inv :8 weatherDrop s g q 0 a Ash 0 ::
+    if inv :9 weatherDrop s g q 0 z a Ash 0 ::
       return 582
     if or ne s.soot 0 ne material g cloud Ash ::
       return 583
@@ -1860,6 +2005,8 @@ decls :
     let home village 0; let d :2 storehouse home
     let food add home 2; let wood add home 3; let rock add d Stonework
     let den s.Order; let hero :3 goblin den 4; let leader add den Captain
+    for j BandSize 241 ::
+      put s add den j 0
     for i 0 256 ::
       put s add d i 0; put s add Houses i 0
     for i 0 16 ::
@@ -2404,11 +2551,11 @@ decls :
         set sum add sum :3 cadence level phase
       if ne sum select eq i 1 1 select eq i 2 4 16 ::
         return 881
-    let center 128; let pos polar center :5 fallHeight s center Water 0
-    if :8 weatherDrop s g q 0 center Water 0 ::
+    let center 128; let pos polar center :6 fallHeight s z center Water 0
+    if :9 weatherDrop s g q 0 z center Water 0 ::
       return 882
-    put s z 4; set pos polar center :5 fallHeight s center Water 0
-    if inv :8 weatherDrop s g q 0 center Water 0 ::
+    put s z 4; set pos polar center :6 fallHeight s z center Water 0
+    if inv :9 weatherDrop s g q 0 z center Water 0 ::
       return 883
     if or ne s.z 3 ne material g pos Water ::
       return 884
@@ -2435,7 +2582,7 @@ decls :
           set frozen add frozen 1
     if or ne frozen 3 ne s.Rainfall add count 4 ::
       return 888
-    if :8 weatherDrop s g q 0 center Ash 1 ::
+    if :9 weatherDrop s g q 0 z center Ash 1 ::
       return 889
     let energy 0
     for i 0 18 ::
@@ -2742,7 +2889,7 @@ decls :
     if or ne s.SmokeFilm 2 ne get s add z 6 2 ::
       return 957
     let a :5 rainAngle s 0 add 98 739 0
-    let block polar a :5 fallHeight s a Water 0
+    let block polar a :6 fallHeight s z a Water 0
     let count s.Rainfall; paint g q 0 :2 col block :2 row block 7 Rock 91
     front s g q 0 0 98
     if or ne s.Rainfall count or ne s.SmokeFilm 2 ne material g block Rock ::
@@ -3108,7 +3255,7 @@ decls :
     let p index C 620; let left sub p 2; let right add p 2
     write g left or Smoke 224; write g right or Steam 208
     write g add p 5 or Smoke 80
-    strike s g q 0 0 p 349
+    strike s g q 0 z p 349
     if or ne s.mist 1 ne s.soot 1 ::
       return 1039
     if or ne material g left Fire ne material g right Fire ::
@@ -3792,7 +3939,13 @@ decls :
     set code cavernRoute s g q
     if ne code 0 ::
       return code
-    return guardRoad s g q
+    set code guardRoad s g q
+    if ne code 0 ::
+      return code
+    set code raidingParty s g q
+    if ne code 0 ::
+      return code
+    return :4 climateChecks s g q
 entry 'validate'
 name scenarios
 )

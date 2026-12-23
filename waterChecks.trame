@@ -276,18 +276,20 @@ decls :
       return 1223
     if or ne s.Condensed 1 ne massAloft s 1 ::
       return 1224
-    put s CloudTravel 32637; let from :3 centerOf s 0
-    put s CloudTravel 32641; let to :3 centerOf s 0
+    put s Longitude mul 32765 256; put s Jet 32; let from :3 centerOf s 0
+    for i 0 32 ::
+      advanceBanks s
+    let to :3 centerOf s 0
     if or lt from 32760 or gt to 4 ne :3 aloft s to z ::
       return 1225
     if or ne s.bead sample ne massAloft s 1 ::
       return 1226
-    let top polar 0 :5 fallHeight s 0 Water 0
+    let top polar 0 :6 fallHeight s z 0 Water 0
     write g top Rock
-    if or :8 weatherDrop s g q 0 0 Water 0 ne s.bead sample ::
+    if or :9 weatherDrop s g q 0 z 0 Water 0 ne s.bead sample ::
       return 1227
     write g top Air
-    if inv :8 weatherDrop s g q 0 0 Water 0 ::
+    if inv :9 weatherDrop s g q 0 z 0 Water 0 ::
       return 1228
     if or ne read g top Water or ne s.bead Air ne massAloft s 0 ::
       return 1229
@@ -304,7 +306,7 @@ decls :
     put s Solar 0; write g sea Grass; percolate s g q 0 sand read g sand 0
     if or ne read g sand Sand or ne s.low 1 ne massAloft s 1 ::
       return 1231
-    put s CloudTravel 0; breeze s g 0; condense s 0 neg 16; condense s 0 28
+    put s Longitude 32768; breeze s g 0; condense s 0 neg 16; condense s 0 28
     if or ne s.z 0 or ne s.Dispersed 1 ne massAloft s 1 ::
       return 1232
     return 0
@@ -324,13 +326,14 @@ decls :
       set ice add ice select eq k Ice 1 0
     if or ne water 64 ne ice 64 ::
       return 1235
+    put s Jet 57; put s LiftRate 18
+    let h s.CloudLift; let x s.Longitude
     for i 0 256 ::
-      put s CloudTravel i
-      let region >>> :3 overhead s 0 8
-      if ne :3 aloft s add mul region 256 127 Sky ::
+      advanceBanks s
+      if or ne s.Longitude add x mul add i 1 57 ne s.CloudLift add h mul add i 1 18 ::
         return 1236
     let a :3 centerOf s 0
-    strike s g q 0 a polar a Sea 417
+    strike s g q 0 Sky polar a Sea 417
     if or ne s.StaticCharge 0 ne massAloft s 311 ::
       return 1237
     for i 0 128 ::
@@ -386,6 +389,64 @@ decls :
             set space add space select inside 0 1
       if or lt wet 92 or lt space 92 gt add wet space 1040 ::
         return 1249
+    return 0
+  fn climateChecks i s:m g:m q:m ::
+    blank s g q 457
+    if or ne :4 landscape 3348 10 119 Prairie ne :4 landscape 3350 6 191 Woodland ::
+      return 1310
+    if or ne :4 landscape 3370 6 80 Dunes ne :4 landscape 3332 0 202 Marsh ::
+      return 1311
+    if or ne :4 landscape 3482 19 124 Alpine ne :4 landscape 3420 neg 13 114 Tundra ::
+      return 1312
+    if ne :4 landscape 3250 neg 14 216 Shelf ::
+      return 1313
+    for i 0 OrbitSize ::
+      put s add Heights i 3360
+    let p polar 0 3360
+    let clay :3 earth Marsh 27
+    if or ne kind clay Soil ge :2 uptake clay :2 uptake :3 earth Prairie 22 ::
+      return 1314
+    put s Climate or Dunes 8192
+    if or ne kind :4 shoreline s p 118 Sand ne :4 shoreline s polar 0 3352 118 or Rock mul 16 Sandstone ::
+      return 1315
+    let hot :4 temperature s 0 3380
+    put s Climate or Tundra or 32768 mul neg 15 65536
+    if or ne sub hot :4 temperature s 0 3380 15 ne :3 humidity s 32768 128 ::
+      return 1316
+    put s Climate or Marsh 61440
+    if ne and :4 shoreline s p 118 96 32 ::
+      return 1317
+    atlasOf s s.Seed
+    let low 4096; let high 0; let slow 99; let fast 0
+    for id 0 Sectors ::
+      let z :2 zone mul id 256
+      seedBank s id
+      borne s id select eq and id 1 0 neg 17 17
+      let level :3 cloudTop s id; let speed get s add Jet id
+      set low min low level; set high max high level
+      set slow min slow speed; set fast max fast speed
+      put s z add 1 id
+      populateCloud s z
+      for j 0 8 ::
+        let a :5 rainAngle s id j 0
+        if gt :3 separation a :3 centerOf s id 114 ::
+          return 1318
+        if gt :6 fallHeight s z a Water j 4090 ::
+          return 1319
+    if or lt sub high low 150 lt sub fast slow 36 ::
+      return 1322
+    let z :2 zone 256; put s Longitude 0; put s add Longitude 1 0
+    put s Sky 4; put s z 3; populateCloud s Sky; populateCloud s z
+    let h :6 fallHeight s z 0 Water 0
+    if inv :9 weatherDrop s g q 0 z 0 Water 0 ::
+      return 1323
+    if or ne material g polar 0 h Water or ne s.z 2 ne s.Sky 4 ::
+      return 1324
+    let pos s.Longitude; let lift s.CloudLift
+    put s Jet neg 15; put s LiftRate neg 22
+    advanceBanks s
+    if or ne s.Longitude and sub pos 15 8388607 ne s.CloudLift sub lift 22 ::
+      return 1325
     return 0
 entry 'wetBasin'
 name waterChecks

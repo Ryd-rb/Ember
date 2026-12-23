@@ -1,7 +1,6 @@
 !k2 uses elevation:2 clamp:3 hash:3
 (
 const (
-CloudTravel 149
 Evaporated 150
 Condensed 151
 Dispersed 152
@@ -11,37 +10,75 @@ CloudSize 131200
 CloudSign 131328
 CloudPhase 131456
 CloudLift 131584
-Billow 131712
+Longitude 131712
+Jet 131840
+LiftRate 131968
+CloudBulk 150784
 Droplets 132096
 )
 decls :
   fn zone i a ::
     return ++ Sky << and >>> a 8 127 3
-  fn aloft i s:r a ::
-    return zone -- a s.CloudTravel
   fn bodyID i z ::
     return >>> -- z Sky 3
-  fn overhead i s:r id ::
-    return and ++ s.CloudTravel ++ << id 8 128 32767
   fn centerOf i s:r id ::
-    return and ++ overhead s id get s ++ Billow id 32767
+    return >>> get s ++ Longitude id 8
   fn cloudTop i s:r id ::
-    let center centerOf s id
-    return max ++ max Sea elevation s center 167 get s ++ CloudLift id
+    return >>> get s ++ CloudLift id 8
+  fn separation i a b ::
+    return abs -- and ++ -- a b 16384 32767 16384
+  fn aloft i s:r a ::
+    let z zone a; let best separation a centerOf s bodyID z
+    for id 0 Sectors ::
+      let gap separation a centerOf s id
+      if lt gap best ::
+        set z zone << id 8; set best gap
+    return z
+  fn flightLevel i s:r id ::
+    let a centerOf s id; let r hash id 71 s.Seed
+    let level ++ Sea ++ 103 and r 255
+    let parcel >> :4 belt a xor s.Seed 7951 9 2
+    let target ++ level parcel
+    for j neg 7 19 ::
+      let ground max Sea elevation s ++ a << j 5
+      let buffer -- 123 ** 13 max 0 -- abs j 4
+      set target max target ++ ground buffer
+    return min 4002 target
+  fn streamSpeed i s:r id wind ::
+    let r hash id 71 s.Seed; let speed ++ 9 and >>> r 2 63
+    let drive ++ speed ++ ** wind 2 -- and >>> r 14 15 7
+    return clamp drive neg 18 77
+  fn seedBank v s:m id ::
+    let r hash id 785 s.Seed
+    let jitter -- and r 255 128
+    let warp :4 belt << id 8 xor s.Seed 881 9
+    let a and ++ centerOf s id ++ jitter warp 32767
+    put s ++ Longitude id ++ << a 8 and >>> r 8 255
+    put s ++ CloudLift id << flightLevel s id 8
+    put s ++ Jet id streamSpeed s id 0; ret
   fn borne v s:m id wind ::
-    let offset ++ Billow id; let shift clamp ** wind 2 neg 20 20
-    put s offset ++ s.offset clamp -- shift s.offset neg 1 1
-    let a centerOf s id; let h max Sea elevation s a
-    for j neg 2 3 ::
-      set h max h elevation s and ++ a ** j 56 32767
-    let target ++ h ++ 167 and hash id 71 s.Seed 23
-    let lift ++ CloudLift id
-    put s lift max target -- s.lift 3; ret
+    let lift get s ++ CloudLift id; let horizontal ++ Jet id; let vertical ++ LiftRate id
+    let level << flightLevel s id 8
+    let rise clamp >> -- level lift 8 neg 27 61
+    let rate streamSpeed s id wind
+    put s horizontal ++ s.horizontal clamp -- rate s.horizontal neg 3 3
+    put s vertical ++ s.vertical clamp -- rise s.vertical neg 6 8
+    ret
+  fn advanceBanks v s:m ::
+    for i 0 Sectors ::
+      let z zone << i 8; let flash ++ z 3; put s flash max 0 -- s.flash 1
+      let angle ++ Longitude i; let height ++ CloudLift i
+      put s angle and ++ s.angle get s ++ Jet i 8388607
+      put s height clamp ++ s.height get s ++ LiftRate i 869376 1025792
+      let bulk ++ CloudBulk i; let goal << min 64 s.z 8
+      let gap -- goal s.bulk
+      put s bulk ++ s.bulk select lt abs gap 32 gap >> gap 5
+    ret
   fn cloudMetric i k ::
     let dx -- << and k 15 1 15; let dy -- << >>> k 4 1 7
     return ++ ** dx dx ** ** dy dy 6
   fn prepareSky v s:m ::
-    put s CloudTravel 0; put s Evaporated 0; put s Condensed 0; put s Dispersed 0
+    put s Evaporated 0; put s Condensed 0; put s Dispersed 0
     for i 0 Sectors ::
       let score cloudMetric i; let rank 0
       for j 0 Sectors ::
@@ -49,7 +86,8 @@ decls :
         set rank ++ rank select or lt other score and eq other score lt j i 1 0
       put s ++ DropOrder rank i
       put s ++ CloudSize i 0; put s ++ CloudSign i 0; put s ++ CloudPhase i 0
-      put s ++ CloudLift i 0; put s ++ Billow i 0; put s ++ StaticCharge i 0
+      put s ++ CloudLift i << ++ Sea 167 8; put s ++ Longitude i ++ << i 16 32768
+      put s ++ Jet i 0; put s ++ LiftRate i 0; put s ++ StaticCharge i 0; put s ++ CloudBulk i 0
     for i Sky ++ Sky 1024 ::
       put s i 0
     for i Droplets ++ Droplets 16384 ::

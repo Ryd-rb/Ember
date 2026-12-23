@@ -20,6 +20,16 @@ InnerCore 644
 OuterCore 1835
 MoltenAlloy 4
 Metal 243
+Regions 163
+Climate 148480
+Coats 149504
+Prairie 0
+Woodland 1
+Dunes 2
+Marsh 3
+Alpine 4
+Tundra 5
+Shelf 6
 )
 decls :
   fn length i x y ::
@@ -50,6 +60,45 @@ decls :
     let span << 1 shift; let x >>> a shift; let mask -- div OrbitSize span 1
     let t :2 fade div << and a -- span 1 8 span
     return :4 lerp >> mix ++ seed x 24 >> mix ++ seed and ++ x 1 mask 24 t
+  fn district i s:r a ::
+    return get s ++ Climate and >>> a 5 1023
+  fn habitatOf i s:r a ::
+    return and district s a 7
+  fn humidity i s:r a ::
+    let v district s a
+    return select eq v 0 128 and >>> v 8 255
+  fn thermalShift i s:r a ::
+    return >> district s a 16
+  fn landscape i h temp wet ::
+    if lt h -- Sea 3 ::
+      return Shelf
+    if ge h 3480 ::
+      return Alpine
+    if lt temp neg 8 ::
+      return Tundra
+    if and lt h 3344 gt wet 133 ::
+      return Marsh
+    if and ge temp neg 2 lt wet 102 ::
+      return Dunes
+    return select gt wet 155 Woodland Prairie
+  fn atlasOf v s:m seed ::
+    put s Regions 0
+    for i 0 1024 ::
+      let a ++ << i 5 16; let h elevation s a
+      let warm -- 20 abs times 35 sine << a 7
+      let temp ++ warm >> belt a xor seed 13213 10 4
+      let rain ++ belt a xor seed 43451 10 >> belt a xor seed 1353 8 1
+      let shadow >> -- h elevation s -- a 256 1
+      let ocean select lt h Sea 32 0
+      let wet :4 clamp ++ ++ 128 rain ++ shadow ocean 6 250
+      let biome landscape h temp wet
+      put s ++ Climate i or << temp 16 or << wet 8 biome
+      put s Regions or s.Regions :2 bits biome
+    ret
+  fn earth i biome tint ::
+    let grain << and tint 1 4
+    let field select eq biome Woodland 64 select eq biome Marsh 32 select eq biome Tundra 96 0
+    return or Soil or grain field
   fn relief i a seed ::
     let base belt a seed 11; let hills belt a xor seed 985 9
     let spur belt a xor seed 15671 7; let fine belt a xor seed 818 5
@@ -133,12 +182,19 @@ decls :
     if lt depth 0 ::
       return select le r Sea Water Air
     let tint and hash col p row p seed 15
+    let biome habitatOf s bearing p
     if and lt depth 12 lt h 3480 ::
       let bottom select le r Sea 128 0
-      return or bottom or select le h ++ Sea 9 Sand Soil << and tint 7 4
+      if and eq biome Dunes gt depth ++ 3 and tint 1 ::
+        return or Rock << Sandstone 4
+      let beach and le h ++ Sea 9 ne biome Marsh
+      let sand or eq biome Dunes beach
+      let dirt earth biome tint
+      return or bottom select sand or Sand << and tint 7 4 dirt
     if and gt h 3590 lt depth 6 ::
       return or Ice << tint 4
-    return or Rock << select gt h 3490 Granite select gt h Sea Sandstone Limestone 4
+    let bed select eq biome Marsh Limestone select gt h Sea Sandstone Limestone
+    return or Rock << select ge h 3480 Granite bed 4
   fn strata v s:r g:m q:m t seed ::
     let x ++ 4 << and t 1023 3; let y ++ 4 << >>> t 10 3; let p index x y
     let r radial p; let h elevation s bearing p; let depth -- h r; let a << t 4
@@ -177,6 +233,7 @@ decls :
       put q i 0
     for i 0 OrbitSize ::
       put s ++ Heights i relief i seed
+    atlasOf s seed
     for i 0 Tiles ::
       strata s g q i seed
     ret

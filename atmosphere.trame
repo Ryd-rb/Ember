@@ -160,7 +160,7 @@ decls :
   fn humidityLimit i temp ::
     return clamp ++ 4 >> temp 2 0 18
   fn condense v s:m region temp ::
-    let a ++ << region 8 127; let z :3 aloft s a; let id :2 bodyID z
+    let id region; let a :3 centerOf s id; let z :2 zone << id 8
     let d parcel a CloudAir; let vapor ++ d Vapour; let smoke ++ d Aerosol
     let limit humidityLimit temp
     let wet max 0 -- s.vapor limit

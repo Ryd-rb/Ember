@@ -64,19 +64,64 @@ decls :
     return v2 dot d v2 cs.x neg cs.y dot d cs.yx
   fn localSpace f2 pos:f2 ::
     let cs camera; return v2 dot pos cs dot pos v2 neg cs.y cs.x
+  fn crater f32 p:f2 center:f2 radius:f32 sun:f2 ::
+    let d div sub p center radius
+    let r length d
+    if gt r 1.38 ::
+      return zero
+    let edge div mul fixed 6 .00395 radius
+    let softness min .64 add .081 mul .59 edge
+    let pit sub one smooth sub .85 softness add .85 softness r
+    let lip sub one smooth .019 add .19 softness abs sub r .96
+    let contrast dot d sun
+    let bowl mul pit sub -.081 mul contrast .236
+    let wall mul lip add .125 mul contrast .172
+    return add bowl wall
   fn moonlight f3 skyCol:f3 pos:f2 ::
-    let moon unit get state 38; let d sub pos mul moon f4380
-    let r length d; let blue mul v3 .17 .31 .46 exp2 mul r -.004
-    let col add skyCol blue
-    if lt r f218 ::
-      let a div d f214; let n sqrt sat sub one dot a a
-      let light smooth -.15 .18 sub dot a solar mul n dot moon solar
-      let dust cloud add mul a 3.8 salt
-      let stone mix v3 .103 .147 .238 v3 .9 .91 .8 light
-      set stone mul stone add .65 mul .55 dust
-      set stone add stone mul blue pow sat div r f214 f8
-      set col mix stone col smooth f209 f217 r
-    return col
+    let moon unit get state 38; let orbit float max 5440 get state 162
+    let d sub pos mul moon orbit
+    let r length d
+    if gt r f1120 ::
+      return skyCol
+    let tangent v2 neg moon.y moon.x
+    let phase neg dot moon solar
+    let sun v2 dot tangent solar dot moon solar
+    let full add .5 mul .5 phase
+    let limb sub r f247
+    let glow mul add .22 mul .78 full exp2 mul -.005 max zero limb
+    let outer add skyCol mul v3 .053 .108 .215 mul glow sub one smooth f767 f1120 r
+    let aa max 1.6 mul .78 fixed 6
+    if gt limb aa ::
+      return outer
+    let a div v2 dot d tangent dot d moon f247
+    let n sqrt sat sub one dot a a
+    let side sqrt sat sub one mul phase phase
+    let normal add mul n phase mul dot a sun side
+    let surface mul a sub 1.07 mul .16 n
+    let dust cloud add mul surface 3.28 mul salt 4.86
+    let fine noise add mul surface 21.3 mul salt f37
+    let fieldwork sub dust mul .069 fine
+    let sea sub one smooth .309 .432 fieldwork
+    let stone add add .726 mul .394 sub dust .5 mul .088 sub fine .5
+    set stone sub stone mul .228 sea
+    let luster mul sun add .43 mul .57 side
+    set stone add stone crater surface v2 -.371 .206 .229 luster
+    set stone add stone crater surface v2 .293 -.413 .182 luster
+    set stone add stone crater surface v2 -.174 -.697 .093 luster
+    set stone add stone crater surface v2 .629 .063 .143 luster
+    set stone add stone crater surface v2 .059 .537 .117 luster
+    set stone add stone crater surface v2 -.62 -.21 .09 luster
+    let grid mul surface f8; let cell floor grid
+    let pebble hash add cell salt
+    let speck v2 add .311 mul .37 hash cell add .29 mul .367 hash add cell 12.4
+    let pock crater fract grid speck add .117 mul .254 pebble luster
+    set stone add stone mul pock mul .38 sub one smooth 3.4 f14 fixed 6
+    let beam smooth -.107 .167 normal
+    let reflect mul v3 1.17 1.138 1.021 add .62 mul .543 sqrt sat normal
+    let bounce mix v3 .149 .192 .313 v3 .259 .303 .448 sub one full
+    let haze mul v3 .19 .294 .443 mul add .37 mul .48 beam pow sat div r f247 f9
+    let tone add haze mul stone mix bounce reflect beam
+    return mix tone outer smooth neg aa aa limb
   fn at i p:f2 ::
     let a clamp p zero f8191; let u int a.x; let v int a.y
     let t or >>> u 3 << >>> v 3 10; let j or << and v 7 1 and >>> u 2 1
@@ -290,11 +335,18 @@ decls :
     if eq k 12 ::
       let tint div float and >>> v 4 7 f7
       let dirt mix v3 .27 .137 .084 v3 .586 .334 .184 add mul tint .63 mul grain .34
+      if eq and v 96 64 ::
+        set dirt mul dirt v3 .49 .57 .52
+      if eq and v 96 96 ::
+        set dirt mix dirt v3 .494 .491 .462 .6
       if eq and v 96 32 ::
         set dirt mix dirt v3 .71 .317 .19 .42
       if ne and v 128 0 ::
         set dirt mul dirt v3 .57 .64 .74
-      let sod select eq get state 36 3 v3 .81 .925 .964 v3 .468 .714 .22
+      let rim select eq and v 96 96 v3 .679 .65 .375 v3 .468 .714 .22
+      set rim select eq and v 96 32 v3 .578 .637 .24 rim
+      set rim select eq and v 96 64 v3 .246 .56 .276 rim
+      let sod select eq get state 36 3 v3 .81 .925 .964 rim
       return mix dirt sod edge
     if or eq k 13 eq k 9 ::
       return add mix v3 .491 .723 .86 v3 .85 .956 one grain mul .18 edge
@@ -1187,18 +1239,18 @@ decls :
     let d sub p v2 zero f4
     return vec4 gold mul select eq form 0 .51 .158 exp2 mul -.009 dot d d
   fn weatherPos f2 item ::
-    let a and ++ ++ << item 8 128 ++ get state 149 get state ++ 131712 item 32767
-    let h ++ max 3310 get state ++ 32768 a 167
-    let up unit a; let wind v2 neg up.y up.x
-    let slide mul .083 float and -- get state 39 3 7
-    return add mul up float max h get state ++ 131584 item mul wind slide
+    let dt div float get state 16 f1000000
+    let angle add float get state ++ 131712 item mul dt float get state ++ 131840 item
+    let height add float get state ++ 131584 item mul dt float get state ++ 131968 item
+    let phase mul angle .0000007490141
+    return mul v2 sin phase neg cos phase div height f256
   fn vapor f4 index item ::
     let z ++ 256 << item 3
     let flash gt get state ++ z 3 0
-    if and inv flash eq ++ get state z get state ++ z 1 0 ::
+    if and inv flash eq ++ get state ++ 150784 item get state ++ z 1 0 ::
       return v4 f-2 f-2 zero one
-    let fullness sat div float ++ get state z get state ++ z 1 f42
-    return quad index weatherPos item select flash f294 add f111 mul fullness f122
+    let fullness sat div add div float get state ++ 150784 item f256 float get state ++ z 1 f42
+    return quad index weatherPos item select flash f704 add f111 mul fullness f144
   fn plume f32 p:f2 x:f32 width:f32 high:f32 ::
     let center v2 x sub mul high .39 .245
     return sub one length div sub p center v2 width high
@@ -1208,17 +1260,18 @@ decls :
   fn storm f4 sv:f2 item ::
     let z ++ 256 << item 3; let time div val 2 f120
     let pos weatherPos item; let p relative sv pos; let n div pos max length pos one
-    let amount float get state z; let ash float get state ++ z 1
+    let amount div float get state ++ 150784 item f256; let ash float get state ++ z 1
     let wet sat div add amount mul ash .44 f42; let charged gt get state ++ z 2 0
     let night smooth -.27 .53 dot n solar
     let flash sat div float get state ++ z 3 f22
     if gt flash zero ::
       let strike unpack get state ++ z 4
       let q relative sv strike
-      if and gt q.y zero lt q.y f172 ::
+      let root relative pos strike
+      if and gt q.y zero lt q.y root.y ::
         let noiseAt v2 mul q.y .041 floor mul time f17
         let jag add mul f29 sub noise noiseAt .5 mul f9 sub noise mul noiseAt 3.8 .5
-        let width abs sub q.x jag
+        let width abs sub sub q.x mul root.x div q.y max one root.y jag
         let spark add sub one smooth one f4 width mul .49 exp2 mul -.05 width
         return v4 .805 .912 one mul flash spark
     let base ++ 132096 << item 7
@@ -1229,8 +1282,10 @@ decls :
     let drift hash add seed 3.91; let loft hash add seed 17.4
     let l hash add seed 2.67; let r hash add seed 91.2
     let rain mul .045 float get state ++ z 7
-    let width mul add f34 mul f78 wet add .76 mul .39 drift
-    let rise add mix .48 1.21 loft select charged .43 mul .15 electric
+    let thin mul sub one wet smooth f3500 f3640 length pos
+    let width mul add f34 mul f78 wet add add .76 mul .39 drift mul .52 thin
+    let crest add mix .48 1.21 loft select charged .43 mul .15 electric
+    let rise mul crest sub one mul .77 thin
     let high mul add f14 mul f21 wet rise
     let offset v2 mul f48 sub l .5 mul f26 sub r .5
     let q div sub p offset v2 width high
@@ -1241,7 +1296,8 @@ decls :
     let small noise add mul parcel 3.66 mul time v2 -.128 -.024
     let wisps sub add mul .79 fluff mul .21 small .5
     let curl sub noise add mul parcel .42 seed .5
-    let d add q v2 add mul .29 curl mul .21 wisps add mul .54 wisps mul .32 curl
+    let shear mul thin add mul q.x .55 mul wisps .42
+    let d add q v2 add mul .29 curl mul .21 wisps add shear add mul .54 wisps mul .32 curl
     let skirt plume d sub mul .19 r .095 .98 add .199 mul .114 l
     let left plume d sub mul .19 l .72 add .254 mul .175 r add .25 mul .57 l
     let swell plume d sub mul .57 r .32 add .35 mul .21 loft add .45 mul .47 drift
@@ -1254,7 +1310,9 @@ decls :
     let feather mul .26 smooth -.46 .17 bankEdge
     let cover add feather mul .74 smooth -.083 .235 bankEdge
     let veil mul smooth zero f12 add amount mul .28 ash add .44 mul .48 wet
-    let alpha mul cover veil
+    let edgeX sub one smooth 1.19 1.48 abs q.x
+    let edgeY mul smooth -1.01 -.76 q.y sub one smooth 1.83 2.37 q.y
+    let alpha mul mul cover veil mul mul edgeX edgeY sub one mul .47 thin
     if le alpha .002 ::
       return vec4 zero
     let sun dot solar v2 neg n.y n.x

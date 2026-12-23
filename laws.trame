@@ -150,6 +150,15 @@ decls :
     if ne eq i 9 eq a Air ::
       return -
     return eq eq i j eq a b
+  fn lunarLaw b phase ::
+    let distance :2 lunarRange phase
+    let force :2 lunarForce phase
+    let closed :2 lunarRange add phase OrbitSize
+    if or lt distance 5440 gt distance 5824 ::
+      return -
+    if or lt force 59000 gt force 73200 ::
+      return -
+    return and eq distance closed eq lt distance 5632 gt force One
   fn lavaLaw b a b ::
     let v or Lava mul add 1 a 16
     let other or Lava mul add 1 b 16

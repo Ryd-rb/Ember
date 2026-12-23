@@ -12,6 +12,14 @@ Evacuation 149
 Chase 150
 Siege 156
 StepsOut 157
+BandSize 214
+Recall 215
+Companions 216
+Rendezvous 240
+MenOut 158
+Attacks 159
+Scattered 160
+Rejoined 161
 Tracks 12288
 Mustering 1
 Climbing 2
@@ -121,24 +129,56 @@ decls :
       if ne target 0 ::
         return target
     return :4 prey s a -
+  fn marchReady b s:r id ::
+    let base get s ++ get s ++ id 6 Trail
+    let nearby le distanceTo base get s ++ id 12 135
+    return and nearby and eq s.id Goblin and eq get s ++ id 15 0 and ge get s ++ id 4 220 ne get s ++ id 7 Swim
   fn enlist i s:r den ::
     let pick 0
     for j 0 16 ::
       let id goblin den j
-      if and eq s.id Goblin and eq get s ++ id 15 0 and ge get s ++ id 4 220 ne get s ++ id 7 Swim ::
+      if marchReady s id ::
         set pick id
     return pick
+  fn wing i den i ::
+    return ++ ++ den Companions << i 3
+  fn strength i s:r den ::
+    let adults 0
+    for j 0 16 ::
+      set adults ++ adults select marchReady s goblin den j 1 0
+    return select lt adults 5 0 min 4 >>> adults 1
+  fn assemble v s:m den hero size ::
+    put s ++ den Recall 0; put s ++ den Rendezvous 0
+    put s ++ den BandSize size; put s MenOut ++ s.MenOut size
+    put s ++ hero 7 Walk; put s ++ hero 8 0; put s ++ hero 15 Mustering
+    for j 0 -- size 1 ::
+      let p wing den j; let id enlist s den
+      put s p id; put s ++ p 1 0; put s ++ p 2 0; put s ++ p 3 0
+      put s ++ id 15 Mustering; put s ++ id 7 Guard; put s ++ id 8 0
+    ret
+  fn inCompany b s:r den pos ::
+    for j 0 3 ::
+      let id get s wing den j
+      if and ne id 0 and eq s.id Goblin eq get s ++ id 15 Prowling ::
+        if le distanceTo get s ++ id 12 pos 24 ::
+          return +
+    return -
+  fn onDuty b s:r den ::
+    for j 0 3 ::
+      if ne get s wing den j 0 ::
+        return +
+    return -
   fn launch b s:m den ::
-    let entry get s ++ den 1; let hero enlist s den
+    let entry get s ++ den 1; let hero enlist s den; let size strength s den
     let raids ++ den Sent; let seed get s ++ den 8
     let kidnap eq and ++ seed s.raids 1 0
     let target raidTarget s den entry kidnap
-    if or eq hero 0 eq target 0 ::
+    if or eq size 0 or eq target 0 onDuty s den ::
       return -
     put s ++ den Captain hero; put s ++ den Mark target
     put s ++ den Party s.target; put s ++ den SearchTime 216
     put s ++ den Spoils 0; put s ++ den Evacuation 0; put s ++ den Chase 0; put s ++ den Siege 0; put s ++ den StepsOut 0
-    put s ++ hero 7 Walk; put s ++ hero 8 0; put s ++ hero 15 Mustering
+    assemble s den hero size
     put s raids ++ s.raids 1; put s RaidCount ++ s.RaidCount 1; return +
   fn campaign v s:m den ::
     let delay ++ den NextRaid
@@ -172,13 +212,13 @@ decls :
   fn dismiss v s:m den id ::
     put s ++ id 15 0; put s ++ id 7 Walk; put s ++ id 8 0
     put s ++ id 9 select eq get s ++ den Hostage 0 0 blockAt s den 2
-    put s ++ den Captain 0
+    put s ++ den Captain 0; put s ++ den BandSize 0
     let stores ++ den Provisions
     put s stores min 64 ++ s.stores get s ++ den Spoils
     put s ++ den Spoils 0; ret
   fn abandon v s:m den id ::
     let person get s ++ den Hostage; let state get s ++ id 15
-    put s ++ den Captain 0; put s ++ den Spoils 0
+    put s ++ den Captain 0; put s ++ den Spoils 0; put s ++ den BandSize 0
     if ne person 0 ::
       otherwise eq state Returning ::
         free s den person
@@ -208,7 +248,9 @@ decls :
       put s ++ id 15 Returning; ret
     let b get s ++ target 1
     if le distanceTo get s ++ id 12 get s ++ target 12 9 ::
-      take s den id target; ret
+      if inCompany s den get s ++ target 12 ::
+        put s Attacks ++ s.Attacks 1; take s den id target
+      ret
     if inv outwalk s g den id b ::
       put s ++ id 15 Returning
     ret
@@ -352,6 +394,140 @@ decls :
     if or gt abs arc a entry 22 inv moving ::
       free s den person
     ret
+  fn recallBand v s:m den ::
+    put s ++ den Recall 1
+    let leader get s ++ den Captain
+    if ne leader 0 ::
+      let state ++ leader 15
+      if eq s.state Prowling ::
+        put s state Returning
+      if eq s.state Climbing ::
+        put s state Descending
+      let hostage get s ++ den Hostage
+      if and ne hostage 0 eq s.state Returning ::
+        free s den hostage
+      put s ++ den Spoils 0
+    ret
+  fn retireWing v s:m p id ::
+    let x select eq get s ++ id 15 Mustering get s ++ id 9 0
+    put s p 0; put s ++ id 15 0; put s ++ id 7 Walk; put s ++ id 8 0
+    put s ++ id 9 x; ret
+  fn wingRoad b s:m g:r den p id back:b ::
+    let top get s ++ ++ den Trail Passes
+    let pos get s ++ id 12; let n ++ p 1
+    if and back le distanceTo pos top 5 ::
+      if walkTunnel s g id top 5 ::
+        enterPass s den id -; put s ++ id 15 Descending; return +
+    let extent get s ++ den StepsOut
+    let spacing ++ 1 >>> -- p ++ den Companions 2
+    if and inv back ge ++ s.n spacing extent ::
+      return +
+    let i select back max 0 -- s.n 1 s.n
+    let to get s ++ trailhead s den i
+    if and ne to 0 le distanceTo pos to 7 ::
+      let done walkTunnel s g id to 7
+      if inv done ::
+        set done :5 clamber s g id to
+      if done ::
+        put s n select back i ++ i 1; return +
+    if back ::
+      return road s g den id get s ++ den 1
+    return -
+  fn resist b s:m den p id ::
+    let home get s ++ den 5; let d :2 storehouse home
+    let pursuit ++ d Retreat
+    if eq s.pursuit id ::
+      put s pursuit 0; recallBand s den
+      put s ++ id 15 Returning; put s Scattered ++ s.Scattered 1
+      let weapons ++ get s ++ d Spears get s ++ d Bows
+      if and gt weapons 0 eq and hash id s.Tick s.Seed 3 0 ::
+        perish s id; put s p 0
+      return +
+    let warned :4 alarmed s home id
+    return -
+  fn marchWing v s:m g:r den p j ::
+    let id s.p
+    if eq id 0 ::
+      ret
+    let phase ++ id 15; let stall ++ p 2
+    if or ne s.id Goblin eq s.phase 0 ::
+      put s p 0; ret
+    let hero get s ++ den Captain; let lead get s ++ hero 15
+    let back or eq hero 0 or ne get s ++ den Recall 0 ge lead Returning
+    let pos get s ++ id 12; put s ++ id 14 pos
+    if or eq s.phase Climbing eq s.phase Descending ::
+      if inv tied s g den ::
+        retireWing s p id
+        let dropped :6 footing s g id Goblin get s ++ id 1
+        ret
+      if and back eq s.phase Climbing ::
+        put s phase Descending
+      let up eq s.phase Climbing
+      if and up eq lead Mustering ::
+        ret
+      if and up eq lead Climbing ::
+        let n get s ++ id 9
+        if eq n get s ++ hero 9 ::
+          let space -- get s ++ hero 13 get s ++ id 13
+          if le space ** ++ j 1 10 ::
+            ret
+      let status passage s g den id up
+      if lt status 0 ::
+        otherwise up ::
+          put s phase Descending
+        ::
+          retireWing s p id
+          let dropped :6 footing s g id Goblin get s ++ id 1
+        ret
+      if gt status 0 ::
+        otherwise up ::
+          put s phase Prowling; put s ++ id 1 get s ++ den 1
+        ::
+          retireWing s p id; put s Rejoined ++ s.Rejoined 1
+      ret
+    if :6 footing s g id Goblin get s ++ id 1 ::
+      ret
+    if eq s.phase Mustering ::
+      if back ::
+        retireWing s p id; ret
+      if inv corridor s g den id 0 ::
+        retireWing s p id; ret
+      if eq get s ++ id 12 get s ++ den Trail ::
+        enterPass s den id +; put s phase Climbing
+      ret
+    if back ::
+      put s phase Returning
+    if resist s den p id ::
+      ret
+    let moved wingRoad s g den p id eq s.phase Returning
+    put s stall select moved 0 ++ s.stall 1
+    if ge s.stall 24 ::
+      otherwise eq s.phase Prowling ::
+        put s phase Returning; put s stall 0
+      ::
+        retireWing s p id
+    ret
+  fn muster b s:m den hero ::
+    if lt get s ++ den BandSize 2 ::
+      return -
+    let phase get s ++ hero 15
+    let start and eq phase Climbing and eq get s ++ hero 9 0 eq get s ++ hero 13 0
+    let summit and eq phase Prowling eq get s ++ den StepsOut 0
+    if inv or start summit ::
+      return -
+    let ready 0; let wanted 0; let wait ++ den Rendezvous
+    for j 0 3 ::
+      let id get s wing den j
+      if ne id 0 ::
+        let state get s ++ id 15
+        set wanted ++ wanted 1
+        set ready ++ ready select eq state phase 1 0
+    if and gt wanted ready lt s.wait 58 ::
+      put s wait ++ s.wait 1; return +
+    put s wait 0
+    if eq ready 0 ::
+      recallBand s den
+    return -
   fn intercept b s:m g:r den id ::
     let phase ++ id 15
     if and ne s.phase Prowling ne s.phase Returning ::
@@ -359,7 +535,7 @@ decls :
     let home get s ++ den 5; let d :2 storehouse home
     let retreat ++ d Retreat
     if eq s.retreat id ::
-      put s retreat 0; put s phase Returning
+      put s retreat 0; put s phase Returning; put s ++ den Recall 1
       let person get s ++ den Hostage
       if ne person 0 ::
         free s den person
@@ -375,6 +551,8 @@ decls :
         put s HeldLine ++ s.HeldLine 1; return +
     put s ++ id 7 Walk; return -
   fn patrol v s:m g:r den ::
+    for j 0 3 ::
+      marchWing s g den wing den j j
     let hero get s ++ den Captain; let person get s ++ den Hostage
     if ne hero 0 ::
       let state get s ++ hero 15
@@ -383,6 +561,8 @@ decls :
           if eq s.hero 0 ::
             abandon s den hero
           ret
+      if muster s den hero ::
+        ret
       if inv intercept s g den hero ::
         travel s g den hero
       let captive get s ++ den Hostage

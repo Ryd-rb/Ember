@@ -67,6 +67,10 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 25 ::
+      return s.Regions
+    if eq mode 24 ::
+      return ++ min s.RaidCount 127 ++ << min s.MenOut 255 7 ++ << min s.Attacks 63 15 ++ << min 15 s.Scattered 21 << min 63 s.Rejoined 25
     if eq mode 23 ::
       return ++ min 65535 s.OutpostVisits << min 32767 s.Circuits 16
     if eq mode 22 ::
@@ -150,7 +154,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 23 ::
+    if and ge mode 4 le mode 25 ::
       let level 0
       otherwise eq mode 17 ::
         set level supportAudit s g
@@ -163,6 +167,8 @@ decls :
     return kind read g index x y
   fn blank v s:m g:m q:m seed ::
     put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
+    for i Climate ++ Coats Actors ::
+      put s i 0
     for i HeatMap Records ::
       put s i 0
     fillAir s; put s Fresh 0; put s FocusAngle 0; put s FocusHeight 0
@@ -177,6 +183,14 @@ decls :
       put q i 0
     ret
   fn terrainChecks i s:r g:r ::
+    let kinds 0
+    for i 0 1024 ::
+      let a mul i 32; let id :3 habitatOf s a; let humidity :3 humidity s a
+      if or gt id Shelf or lt humidity 6 gt humidity 250 ::
+        return 1320
+      set kinds or kinds bits id
+    if ne s.Regions kinds ::
+      return 1321
     if or lt s.Aquifers 80 lt s.MagmaBeds 80 ::
       return 1250
     if or lt s.Trees 1 gt s.Trees 768 ::
