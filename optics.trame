@@ -1461,10 +1461,11 @@ decls :
   fn vapor f4 index item ::
     let z ++ 256 << item 3
     let flash gt get state ++ z 3 0
-    if and inv flash eq ++ get state ++ 150784 item get state ++ z 1 0 ::
+    let load ++ get state ++ 150784 item get state ++ 152320 item
+    if and inv flash eq load 0 ::
       return v4 f-2 f-2 zero one
-    let fullness sat div add div float get state ++ 150784 item f256 float get state ++ z 1 f42
-    return quad index weatherPos item select flash f704 add f111 mul fullness f144
+    let fullness sat div float load f10752
+    return quad index weatherPos item select flash f736 add f119 mul fullness f166
   fn plume f32 p:f2 x:f32 width:f32 high:f32 ::
     let center v2 x sub mul high .39 .245
     return sub one length div sub p center v2 width high
@@ -1472,55 +1473,70 @@ decls :
     let h max zero sub .42 abs sub a b
     return add max a b mul .595 mul h h
   fn storm f4 sv:f2 item ::
-    let z ++ 256 << item 3; let time div val 2 f120
+    let z ++ 256 << item 3; let time div add val 2 div float get state 16 f1000000 f120
     let pos weatherPos item; let p relative sv pos; let n div pos max length pos one
-    let amount div float get state ++ 150784 item f256; let ash float get state ++ z 1
-    let wet sat div add amount mul ash .44 f42; let charged gt get state ++ z 2 0
+    let amount div float get state ++ 150784 item f256
+    let ash div float get state ++ 152320 item f256
+    let wet sat div add amount mul ash .44 f42
+    let uplift div float get state ++ 150912 item f4096
     let night smooth -.27 .53 dot n solar
     let flash sat div float get state ++ z 3 f22
     if gt flash zero ::
       let strike unpack get state ++ z 4
       let q relative sv strike
-      let root relative pos strike
+      let vertical div strike max one length strike
+      let span sub pos strike
+      let root v2 dot span v2 neg vertical.y vertical.x dot span vertical
       if and gt q.y zero lt q.y root.y ::
         let noiseAt v2 mul q.y .041 floor mul time f17
         let jag add mul f29 sub noise noiseAt .5 mul f9 sub noise mul noiseAt 3.8 .5
-        let width abs sub sub q.x mul root.x div q.y max one root.y jag
+        let reach div q.y max one root.y
+        let taper mul smooth zero f28 q.y smooth zero f28 sub root.y q.y
+        let width abs sub sub q.x mul root.x reach mul taper jag
         let spark add sub one smooth one f4 width mul .49 exp2 mul -.05 width
-        return v4 .805 .912 one mul flash spark
+        if gt spark .006 ::
+          return v4 .805 .912 one sat mul flash spark
     let base ++ 132096 << item 7
     let crystal get state ++ base 55; let crown get state ++ base 71
     let frost select or eq and crown 15 13 eq and crystal 15 13 one zero
-    let electric mul .143 abs sub float and >>> crystal 4 15 f8
     let seed add mul salt f96 v2 mul float item 19.31 mul float item 4.77
     let drift hash add seed 3.91; let loft hash add seed 17.4
     let l hash add seed 2.67; let r hash add seed 91.2
     let rain mul .045 float get state ++ z 7
-    let thin mul sub one wet smooth f3500 f3640 length pos
-    let width mul add f34 mul f78 wet add add .76 mul .39 drift mul .52 thin
-    let crest add mix .48 1.21 loft select charged .43 mul .15 electric
-    let rise mul crest sub one mul .77 thin
-    let high mul add f14 mul f21 wet rise
+    let cirrus smooth f3500 f3720 length pos
+    let thin mul cirrus sub one wet
+    let spread mul sub one uplift smooth .43 .97 hash add seed 41.6
+    let sheets max thin mul .76 spread
+    let aspect add add .64 mul .61 drift add mul .15 spread mul .55 thin
+    let width mul add f32 mul f76 wet aspect
+    let crest add mix .57 1.29 loft mul .42 uplift
+    let rise mul crest sub one mul .73 sheets
+    let high mul add f16 mul f22 wet rise
     let offset v2 mul f48 sub l .5 mul f26 sub r .5
     let q div sub p offset v2 width high
     if or gt abs q.x 1.49 or gt q.y 2.38 lt q.y -1.02 ::
       return vec4 zero
-    let parcel add seed mul p v2 .041 .052
+    let parcel add seed mul p v2 mix .041 .017 sheets mix .052 .116 sheets
     let fluff cloud add parcel mul time v2 -.059 .019
     let small noise add mul parcel 3.66 mul time v2 -.128 -.024
     let wisps sub add mul .79 fluff mul .21 small .5
     let curl sub noise add mul parcel .42 seed .5
-    let shear mul thin add mul q.x .55 mul wisps .42
+    let shear mul sheets add mul q.x sub mul r 1.1 .55 mul wisps .42
     let d add q v2 add mul .29 curl mul .21 wisps add shear add mul .54 wisps mul .32 curl
-    let skirt plume d sub mul .19 r .095 .98 add .199 mul .114 l
-    let left plume d sub mul .19 l .72 add .254 mul .175 r add .25 mul .57 l
-    let swell plume d sub mul .57 r .32 add .35 mul .21 loft add .45 mul .47 drift
-    let shoulder plume d add .29 mul .27 loft add .25 mul .16 l add .34 mul .48 r
-    let low billows skirt left; let upper billows swell shoulder
-    let turret plume d sub mul .92 l .44 add .18 mul .21 drift add .33 mul .76 loft
-    let mass billows low billows upper turret
+    let gap mul sub one sheets smooth .38 .9 hash add seed 6.91
+    let swellX sub mul .81 r .43
+    let skirt plume d sub mul .27 r .135 mix .91 1.16 sheets add .186 mul .142 l
+    let left plume d sub mul .32 l .82 add .193 mul .221 r add .24 mul .56 l
+    let swell plume d swellX add .29 mul .27 loft add .48 mul .49 drift
+    let shoulder plume d add .24 mul .47 loft add .207 mul .181 l add .31 mul .47 r
+    let low billows sub skirt mul .81 gap sub left mul .72 smooth .6 one drift
+    let upper billows swell sub shoulder mul .61 smooth .5 one l
+    let turret plume d sub mul 1.29 l .67 add .152 mul .207 drift add .317 mul .81 loft
+    let top billows upper sub turret mul .82 sheets
+    let mass billows low top
     let floorLine mul 2.84 add .497 add q.y mul .21 wisps
-    let bankEdge min add mass mul .46 wisps floorLine
+    let edgeNoise mul add .47 mul .78 sheets wisps
+    let bankEdge min sub add mass edgeNoise mul .177 gap floorLine
     let feather mul .26 smooth -.46 .17 bankEdge
     let cover add feather mul .74 smooth -.083 .235 bankEdge
     let veil mul smooth zero f12 add amount mul .28 ash add .44 mul .48 wet
@@ -1540,7 +1556,7 @@ decls :
     let hue mix shade lightTop sat add body mul .43 edge
     let tint add mul v3 .174 .068 -.088 gold mul v3 .026 .041 .089 frost
     let soot sat div ash max one add amount ash
-    let dim mul sub one mul .5 soot select charged .67 sub one rain
+    let dim mul sub one mul .5 soot mix sub one rain .67 uplift
     let color add mul add hue tint dim mul flash .67
     return vec4 color alpha
   fn shape i base slot ::

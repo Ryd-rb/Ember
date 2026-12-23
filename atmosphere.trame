@@ -153,6 +153,9 @@ decls :
       for i Vapour ++ Aerosol 1 ::
         let p ++ cave i
         carry s p ++ outlet i ++ 1 >>> s.p 4
+    let floor ++ cave Aerosol
+    let film ++ SmokeFilm region; let fall min s.floor ++ 1 >>> s.floor 6
+    carry s floor film fall; put s Settled ++ s.Settled fall
     for b 0 4 ::
       let heat ++ parcel a b Anomaly
       put s heat max 0 -- s.heat ++ 1 >>> s.heat 4
@@ -177,9 +180,6 @@ decls :
     let drift parcel ++ a select lt get s ++ d Wind 0 neg 256 256 CloudAir
     carry s vapor ++ drift Vapour >>> s.vapor 2
     carry s smoke ++ drift Aerosol >>> s.smoke 2
-    let floor ++ parcel a CaveAir Aerosol
-    let film ++ SmokeFilm region; let fall min s.floor ++ 1 >>> s.floor 6
-    carry s floor film fall; put s Settled ++ s.Settled fall
     ret
 entry 'breeze'
 name atmosphere

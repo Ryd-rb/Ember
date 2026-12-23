@@ -127,7 +127,8 @@ decls :
       let a :3 centerOf s j; let r hash j 3 s.Seed
       let temp :4 temperature s a :3 cloudTop s j
       let air ++ select eq and >>> r 6 31 0 34 0 and r 31
-      let moist max 0 ++ air div -- :3 humidity s a 128 3
+      let front >> :4 belt a xor s.Seed 13745 10 3
+      let moist max 0 ++ air ++ front div -- :3 humidity s a 128 3
       let source ++ :3 parcel a CloudAir Vapour
       put s source ++ s.source ++ moist :2 humidityLimit temp
       condense s j temp

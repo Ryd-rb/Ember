@@ -66,6 +66,7 @@ notes :
   'Smoke and mist leave a haze as they disperse. Cave chambers exchange air along the shaft to its surface opening. Obstructed shafts retain gases and excess moisture drips from cold ceilings.'
   'clouds.trame carries 128 cloud bodies. Each holds a local grid of 16 by 8 parcels of water and ice. Their weight, phase and separated charges travel with the body. Upper winds shift the whole grid over land and sea. Mineral deposits stay on the ground.'
   'Clouds travel independently. Each has a height, a fractional longitude, a wind speed and a climb rate. They shear past one another, follow air currents over ridges, and draw vapor from the air where they are. When clouds cross, each rain band spends its own water.'
+  'High clouds streak out in the wind. Some banks break into tufts or form broad layers. Charge builds into a storm gradually. Soot in caves settles in the local region even when the wind has carried the clouds away.'
   'Seas supply vapor to low air. Air currents lift it, cold air condenses it, and warm dry air reclaims droplets. Cloud water starts as humidity. The weather powers gather available moisture from neighboring bodies and air parcels.'
   'weather.trame uses smoke to seed precipitation. Washed soot feeds plants. Drizzle, steady rain and downpours take mass from the cloud where each drop falls. Blocked drops stay in the cloud. Rain recharges soil, springs and storage barrels. Snow and ice return meltwater.'
   'Meteor and volcanic blasts transfer displaced water, ice, snow and steam to the atmosphere. Burning fuel and displaced smoke feed airborne soot. Crushed ground contributes dust and minerals. Lightning also preserves the smoke and steam it displaces.'
@@ -126,6 +127,7 @@ notes :
   'Case 25 groups four seven-bit masks for biomes, land animals, birds and sea life. Each has one bit for prairie or open ocean, woodland, dunes, marsh, alpine, tundra or cold water and warm shelf water.'
   'Case 26 counts joined pairs of lodges, joined cave homes and living stone, sandstone and adobe homes in 8, 5, 6, 6 and 6 bits.'
   'Case 27 counts departures, market visits, deals, camps, launches and landings in six fields of five bits. Case 28 records the longest voyage in the low 16 bits, then returns, full circuits and parties lost in fields of five bits.'
+  'Case 29 packs the number of clouds carrying at least three water units, height range, speed range and occupied height bands in 8, 10, 7 and 5 bits. Case 30 compares travel since startup in the low 16 bits and counts clouds across the seam in the high 16. Use a single day of 8640 ticks for these measurements.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -136,8 +138,8 @@ entry main
 sources :32 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids commerce powers hands interface checks waterChecks commerceChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1690554; :4 6221105 1 720 3503181; :4 6221105 2 720 451647
-  :4 20261222 0 720 2406324; :4 20261222 1 720 4007505; :4 20261222 2 720 983381
-  :4 neg 123456789 0 720 2052496; :4 neg 123456789 1 720 3711340; :4 neg 123456789 2 720 570406
-  :4 6221105 3 720 677598; :4 6221105 4 960 2047
+  :4 6221105 0 720 1753270; :4 6221105 1 720 3544664; :4 6221105 2 720 489530
+  :4 20261222 0 720 2272554; :4 20261222 1 720 3869386; :4 20261222 2 720 849803
+  :4 neg 123456789 0 720 2099589; :4 neg 123456789 1 720 3789284; :4 neg 123456789 2 720 627254
+  :4 6221105 3 720 728289; :4 6221105 4 960 2047
 )

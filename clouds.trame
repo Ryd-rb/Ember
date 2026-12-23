@@ -14,6 +14,8 @@ Longitude 131712
 Jet 131840
 LiftRate 131968
 CloudBulk 150784
+StormRise 150912
+HazeLoad 152320
 Droplets 132096
 )
 decls :
@@ -36,22 +38,24 @@ decls :
     return z
   fn flightLevel i s:r id ::
     let a centerOf s id; let r hash id 71 s.Seed
-    let level ++ Sea ++ 103 and r 255
+    let level ++ Sea ++ 93 >>> ** 3 and r 511 2
+    let clearance ++ 101 and >>> r 10 127
     let parcel >> :4 belt a xor s.Seed 7951 9 2
     let target ++ level parcel
     for j neg 7 19 ::
       let ground max Sea elevation s ++ a << j 5
-      let buffer -- 123 ** 13 max 0 -- abs j 4
+      let buffer -- clearance ** 17 max 0 -- abs j 4
       set target max target ++ ground buffer
     return min 4002 target
   fn streamSpeed i s:r id wind ::
-    let r hash id 71 s.Seed; let speed ++ 9 and >>> r 2 63
+    let r hash id 873 s.Seed; let speed ++ 9 and >>> r 2 63
     let drive ++ speed ++ ** wind 2 -- and >>> r 14 15 7
     return clamp drive neg 18 77
   fn seedBank v s:m id ::
     let r hash id 785 s.Seed
-    let jitter -- and r 255 128
-    let warp :4 belt << id 8 xor s.Seed 881 9
+    let jitter -- >>> ** 3 and r 255 1 192
+    let longWave :4 belt << id 8 xor s.Seed 4579 11
+    let warp ++ :4 belt << id 8 xor s.Seed 881 9 ** 3 longWave
     let a and ++ centerOf s id ++ jitter warp 32767
     put s ++ Longitude id ++ << a 8 and >>> r 8 255
     put s ++ CloudLift id << flightLevel s id 8
@@ -64,15 +68,21 @@ decls :
     put s horizontal ++ s.horizontal clamp -- rate s.horizontal neg 3 3
     put s vertical ++ s.vertical clamp -- rise s.vertical neg 6 8
     ret
+  fn develop i current goal ::
+    let gap -- goal current
+    let step ++ 1 >>> abs gap 6
+    return ++ current clamp gap neg step step
   fn advanceBanks v s:m ::
     for i 0 Sectors ::
       let z zone << i 8; let flash ++ z 3; put s flash max 0 -- s.flash 1
       let angle ++ Longitude i; let height ++ CloudLift i
       put s angle and ++ s.angle get s ++ Jet i 8388607
       put s height clamp ++ s.height get s ++ LiftRate i 869376 1025792
-      let bulk ++ CloudBulk i; let goal << min 64 s.z 8
-      let gap -- goal s.bulk
-      put s bulk ++ s.bulk select lt abs gap 32 gap >> gap 5
+      let bulk ++ CloudBulk i; let ash ++ HazeLoad i; let rise ++ StormRise i
+      put s bulk develop s.bulk << min 64 s.z 8
+      put s ash develop s.ash << min 64 get s ++ z 1 8
+      let charge min 32 get s ++ StaticCharge i
+      put s rise develop s.rise select gt get s ++ z 2 0 4096 << charge 5
     ret
   fn cloudMetric i k ::
     let dx -- << and k 15 1 15; let dy -- << >>> k 4 1 7
@@ -88,6 +98,7 @@ decls :
       put s ++ CloudSize i 0; put s ++ CloudSign i 0; put s ++ CloudPhase i 0
       put s ++ CloudLift i << ++ Sea 167 8; put s ++ Longitude i ++ << i 16 32768
       put s ++ Jet i 0; put s ++ LiftRate i 0; put s ++ StaticCharge i 0; put s ++ CloudBulk i 0
+      put s ++ StormRise i 0; put s ++ HazeLoad i 0
     for i Sky ++ Sky 1024 ::
       put s i 0
     for i Droplets ++ Droplets 16384 ::

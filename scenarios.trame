@@ -2646,13 +2646,13 @@ decls :
     if :4 vented s g 0 ::
       return 902
     breeze s g 0
-    if or ne s.trapped 20 or ne s.steam 12 ge s.heat 5 ::
+    if or ne add s.trapped s.SmokeFilm 21 or ne s.steam 12 ge s.heat 5 ::
       return 903
     write g p Air
     if inv :4 vented s g 0 ::
       return 904
     breeze s g 0
-    if or ge s.trapped 20 or ge s.steam 12 ge s.water 80 ::
+    if or ge add s.trapped s.SmokeFilm 21 or ge s.steam 12 ge s.water 80 ::
       return 905
     condense s 0 0
     if or le s.z 0 or le get s add z 1 0 le s.SmokeFilm 1 ::
@@ -2861,11 +2861,11 @@ decls :
     let smoke add cave Aerosol; let carried add loft Aerosol
     put s smoke 32
     breeze s g 0
-    if or ne s.smoke 32 ne s.carried 0 ::
+    if or ne s.smoke 31 or ne s.SmokeFilm 1 ne s.carried 0 ::
       return 950
     paint g q 0 :2 col gate :2 row gate 5 Air 1
     breeze s g 0
-    if or ge s.smoke 32 ne add s.smoke s.carried 32 ::
+    if or le s.carried 0 ne add add s.smoke s.carried s.SmokeFilm 32 ::
       return 951
     for i 0 7 ::
       addCloud s p Steam
@@ -3960,7 +3960,10 @@ decls :
     set code :4 caravanSuite s g q
     if ne code 0 ::
       return code
-    return :5 followMerchants s t g q
+    set code :5 followMerchants s t g q
+    if ne code 0 ::
+      return code
+    return :4 windContinuity s g q
 entry 'validate'
 name scenarios
 )

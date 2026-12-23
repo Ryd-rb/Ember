@@ -5,6 +5,7 @@ Longest 138
 Suspended 139
 Adrift 140
 AirTime 126976
+WindOrigins 152448
 )
 decls :
   fn pourAt v s:r g:m q:m x y r k ::
@@ -60,7 +61,35 @@ decls :
       ::
         put s counter 0
     return ++ s.Suspended ++ << s.Longest 16 << s.Adrift 26
+  fn windReport i s:r ::
+    let wet 0; let high 0; let low 4096; let slow 100; let fast neg 100
+    let bands 0; let levels 0
+    for j 0 Sectors ::
+      let z :2 zone << j 8
+      if gt s.z 2 ::
+        let h :3 cloudTop s j; let rate get s ++ Jet j
+        set wet ++ wet 1
+        set high max high h; set low min low h
+        set slow min slow rate; set fast max fast rate
+        let band bits >>> -- h 3328 5
+        set levels ++ levels select eq and bands band 0 1 0
+        set bands or bands band
+    let depth << max 0 -- high low 8
+    let range << max 0 -- fast slow 18
+    return ++ wet ++ depth ++ range << levels 25
+  fn windTravel i s:r ::
+    let east neg 16384; let west 16384; let seams 0
+    for j 0 Sectors ::
+      let dx -- :3 centerOf s j get s ++ WindOrigins j
+      let travel -- and ++ dx 16384 32767 16384
+      set east max east travel; set west min west travel
+      set seams ++ seams select ne travel dx 1 0
+    return ++ -- east west << seams 16
   fn observatory i s:r mode ::
+    if eq mode 29 ::
+      return windReport s
+    if eq mode 30 ::
+      return windTravel s
     let value 0
     if eq mode 4 ::
       for i Rainfall add Meetings 1 ::
@@ -184,8 +213,11 @@ decls :
       flood s g q
     if eq mode 3 ::
       voyage s g q i
+    if and eq mode 30 eq i 0 ::
+      for j 0 Sectors ::
+        put s ++ WindOrigins j :3 centerOf s j
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 28 ::
+    if and ge mode 4 le mode 30 ::
       let level 0
       otherwise eq mode 17 ::
         set level supportAudit s g

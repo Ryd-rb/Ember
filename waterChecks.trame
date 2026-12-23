@@ -607,6 +607,57 @@ decls :
     if or ne s.cut 0 ne s.rock 0 ::
       return 1356
     return 0
+  fn windContinuity i s:m g:m q:m ::
+    blank s g q 8003
+    for i 0 OrbitSize ::
+      put s add Heights i 3360
+    let layer add :3 parcel 5376 CaveAir Aerosol
+    put s layer 15; put s Longitude mul 5376 256
+    condense s 0 6
+    if or ne s.layer 15 ne s.SmokeFilm 0 ::
+      return 1441
+    breeze s g 21
+    if or ne s.layer 14 or ne s.SmokeFilm 0 ne get s add SmokeFilm 21 1 ::
+      return 1442
+    for j 0 Sectors ::
+      seedBank s j
+      put s add WindOrigins j :3 centerOf s j
+    let back add Longitude 1; let tail add Jet 1; let h s.CloudLift
+    put s Longitude 8388593; put s Jet 62; put s LiftRate 18
+    put s back 9; put s tail neg 17
+    put s WindOrigins 32767; put s add WindOrigins 1 0
+    put s Sky 59; put s add Sky 1 50; put s add Sky 2 22
+    advanceBanks s
+    if or ne s.Longitude 47 or ne s.back 8388600 ne s.CloudLift add h 18 ::
+      return 1443
+    if or le s.CloudBulk 0 or ge s.CloudBulk 256 or le s.HazeLoad 0 gt s.StormRise 66 ::
+      return 1444
+    if lt >>> :2 windTravel s 16 2 ::
+      return 1445
+    let old s.StormRise; put s add Sky 2 0
+    advanceBanks s
+    if or ge s.StormRise old le s.StormRise 0 ::
+      return 1446
+    for t 2 Day ::
+      let id and t 127
+      let p add Longitude id; let top add CloudLift id
+      let x s.p; let y s.top; let dx get s add Jet id; let dy get s add LiftRate id
+      advanceBanks s
+      if ne and sub s.p x 8388607 and dx 8388607 ::
+        return 1447
+      if ne s.top :4 clamp add y dy 869376 1025792 ::
+        return 1448
+      for j 0 2 ::
+        let i and add mul t 2 j 127; let speed add Jet i; let lift add LiftRate i
+        let horiz s.speed; let rise s.lift
+        borne s i sub and :4 hash t i s.Seed 31 16
+        if or gt abs sub s.speed horiz 3 gt abs sub s.lift rise 8 ::
+          return 1449
+    if lt and :2 windTravel s 65535 1024 ::
+      return 1450
+    if or ne s.Sky 59 or ne s.CloudBulk mul 59 256 ne s.HazeLoad mul 50 256 ::
+      return 1451
+    return 0
 entry 'wetBasin'
 name waterChecks
 )
