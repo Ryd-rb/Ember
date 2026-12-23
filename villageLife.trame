@@ -212,23 +212,27 @@ decls :
           let p ++ spare j; put s ++ need j s.p; put s p 0
       put s delay 0
     ret
-  fn clearRow b s:r town a ::
+  fn clearRow b s:r town a width ::
     if lt abs arc a ++ s.town 14 23 ::
       return -
     for j 0 Lots ::
       let l lodge town j
-      if and ne s.l 0 lt abs arc a get s ++ l 1 34 ::
-        return -
+      if ne s.l 0 ::
+        let gap select eq width 0 34 max 27 ++ 9 ++ width get s ++ l 3
+        if lt abs arc a get s ++ l 1 gap ::
+          return -
     return +
-  fn freePlot b s:r house a ::
-    if inv clearRow s house a ::
+  fn vacantStreet b s:r house a width ::
+    if inv clearRow s house a width ::
       return -
     for i 0 Towns ::
       let town village i
-      if and ne town house and gt get s ++ town 4 0 lt abs arc a s.town 672 ::
-        if inv clearRow s town a ::
+      if and ne town house and gt get s ++ town 4 0 lt abs arc a s.town 704 ::
+        if inv clearRow s town a 0 ::
           return -
     return +
+  fn freePlot b s:r house a ::
+    return vacantStreet s house a 0
   fn beamPos i a b j dist ::
     let x ++ col a */ -- col b col a j dist
     let y ++ row a */ -- row b row a j dist
@@ -327,17 +331,34 @@ decls :
     let p s.l
     disk g q bank col p row p 1 k seed
     place g q bank p :3 cell k seed; ret
+  fn readyBeam b g:r p harvest:b ::
+    return or frameSpace g p and harvest eq and :3 read g p 143 LivingWood
+  fn trimSite v s:m g:m q:m bank house a h width ::
+    let logs 0
+    for j neg width ++ width 1 ::
+      for k 1 13 ::
+        let p polar ++ a j ++ h k
+        if eq and :3 read g p 143 LivingWood ::
+          place g q bank p Air; set logs ++ logs 1
+    let stock ++ house 3; let bundles ++ storehouse house Sticks
+    put s Lumber ++ s.Lumber logs
+    put s stock max s.stock min 80 ++ s.stock div logs 14
+    put s bundles max s.bundles min 64 ++ s.bundles div rem logs 14 4
+    ret
   fn cottage b s:m g:m q:m bank house r ::
     let l vacancy s house
     if or eq l 0 inv canFrame s house ::
       return -
     let ordinal >>> -- l lodge house 0 4; let slot ++ l 8
-    let sites select ge get s ++ house 10 24 32 20
+    let wait get s ++ house 10; let late ge wait 24; let harvest ge wait 48
+    let seed hash house ordinal s.Seed; let width ++ 7 and >>> seed 4 3
+    let sites select late 32 20; let sweep select late div s.slot sites 0
+    let shift -- rem ++ 19 ** sweep 11 38 19
     let i rem ++ ordinal s.slot sites; let side select eq and i 1 0 neg 1 1
-    let distance ++ select lt side 0 32 54 ** 38 >>> i 1
+    let distance ++ shift ++ select lt side 0 32 54 ** 38 >>> i 1
     let a and ++ s.house ** side distance 32767
-    put s slot rem ++ s.slot 1 sites
-    if inv freePlot s house a ::
+    put s slot rem ++ s.slot 1 select late ** sites 38 sites
+    if or lt distance 26 inv vacantStreet s house a select late width 0 ::
       return -
     let base surface s g a
     if or eq base 0 eq material g base Ice ::
@@ -345,9 +366,8 @@ decls :
     let h radial base
     if lt h Sea ::
       return -
-    let seed hash house ordinal s.Seed; let width ++ 7 and >>> seed 4 3
     let p polar a ++ h 10
-    if inv frameSpace g p ::
+    if inv readyBeam g p harvest ::
       return -
     for j 0 2 ::
       let b ++ a select eq j 0 neg width width
@@ -357,12 +377,14 @@ decls :
       let footing surface s g b
       if or eq footing 0 or eq material g footing Ice gt abs -- h radial footing 9 ::
         return -
-      if inv frameSpace g polar b ++ h 10 ::
+      if inv readyBeam g polar b ++ h 10 harvest ::
         return -
     for j neg width ++ width 1 ::
       let k material g polar ++ a j ++ h 1
       if ne and :2 bits k :5 bits Water Ice Lava Fire 0 ::
         return -
+    if harvest ::
+      trimSite s g q bank house a h width
     grade s g q bank house a h width
     put s l p; put s ++ l 1 a; put s ++ l 2 seed; put s ++ l 3 width
     put s ++ l 6 h; put s ++ l 7 s.Tick; put s slot 0

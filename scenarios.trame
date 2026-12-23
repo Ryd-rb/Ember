@@ -1525,6 +1525,39 @@ decls :
     if :5 preserve s g id house ::
       return 1753
     return 0
+  fn forestStreet i s:m g:m q:m ::
+    tradingPost s g q
+    for j Houses Careers ::
+      put s j 0
+    let house village 0; let l :3 lodge house 0; let slot add l 8
+    put s Huts 0; put s Families 0; put s Lumber 0
+    put s add house 4 0; put s add house 10 48; put s slot 32
+    family s l animal 0 animal 1
+    let a 32725; let h :2 radial surface s g a
+    let foot polar a add h 1; let roof polar a add h 10
+    let trunk or LivingWood 96; let outside polar sub a 15 add h 5
+    write g outside trunk
+    for i 0 2 ::
+      for j 1 13 ::
+        write g polar add a mul i 3 add h j trunk
+    write g foot Water
+    if :7 cottage s g q 0 house 887 ::
+      return 1944
+    if or ne s.slot 33 or ne s.Lumber 0 or ne read g roof trunk ne :3 understory g foot trunk ::
+      return 1945
+    write g foot Air; put s slot 32
+    if inv :7 cottage s g q 0 house 887 ::
+      return 1946
+    if or ne s.l roof or ne read g outside trunk ne and read g roof 143 Wood ::
+      return 1947
+    if or ne get s add l 1 a or ne get s add house 3 14 ne s.Lumber 24 ::
+      return 1948
+    let sticks add :2 storehouse house Sticks
+    if or ne s.sticks 2 or :4 freePlot s house sub a 29 :5 vacantStreet s house sub a 26 7 ::
+      return 1949
+    if inv :5 vacantStreet s house sub a 29 10 ::
+      return 1950
+    return 0
   fn wovenTown i s:m g:m q:m ::
     tradingPost s g q
     let house village 0; let d :2 storehouse house; let wood add house 3
@@ -4559,6 +4592,9 @@ decls :
     if ne code 0 ::
       return code
     set code coldStores s g q
+    if ne code 0 ::
+      return code
+    set code forestStreet s g q
     if ne code 0 ::
       return code
     set code wovenTown s g q
