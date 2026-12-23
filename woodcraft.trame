@@ -2,6 +2,7 @@
   col:1 row:1 herb:1 lodge:2 arc:2 storehouse:1
 (
 const (
+ClaimTime 97
 )
 decls :
   fn bundle i town ::
@@ -15,6 +16,34 @@ decls :
         if le height ++ get s ++ l 6 16 ::
           return +
     return -
+  fn reserved b s:r town a height ::
+    let d storehouse town
+    for j 0 4 ::
+      let site ++ ++ d Fort << j 3
+      if and ne s.site 0 le abs arc a get s ++ site 2 4 ::
+        if le height ++ radial s.site ++ 1 get s ++ site 5 ::
+          return +
+    let hatch get s ++ d DigSite
+    if and ne hatch 0 le abs arc a get s ++ d PitAngle 3 ::
+      if le height ++ 4 get s ++ d PitLevel ::
+        return +
+    return sheltered s town a height
+  fn harvestable b s:r g:r town tree ::
+    if or ne s.tree Sapling lt get s ++ tree 4 25 ::
+      return -
+    let root get s ++ tree 3
+    return and eq material g root Wood inv reserved s town get s ++ tree 1 radial root
+  fn markTree i s:r g:r town plan last urgent:b ::
+    let choice 0; let gap 261
+    for j 0 select urgent 72 8 ::
+      let wild herb rem ++ << plan 6 j Woodlot
+      let tree select lt j 8 sapling town and ++ plan j 7 wild
+      if and ne tree last eq s.tree Sapling ::
+        let a get s ++ tree 1; let distance abs arc a s.town
+        if and ge distance 30 lt distance gap ::
+          if harvestable s g town tree ::
+            set choice tree; set gap distance
+    return choice
   fn commons v s:m g:m q:m bank town ::
     let d storehouse town
     let tree ++ d TreeTarget; let roots ++ d BaseCut
@@ -23,25 +52,36 @@ decls :
     let plan ++ d GrovePlan
     let r hash town s.plan s.Seed; let slot sapling town and s.plan 7
     put s plan and ++ s.plan 1 65535
+    let urgent and gt get s ++ town 10 4 lt get s ++ town 3 3
     if eq s.slot 0 ::
       let side select eq and r 1 0 neg 1 1
       let a and ++ s.town ** side ++ 68 and >>> r 8 63 32767
+      if and urgent inv :4 freePlot s town a ::
+        set a and ++ s.town ** side ++ 136 and >>> r 14 127 32767
       if :4 freePlot s town a ::
         let planted :9 sprout s g q bank slot Sapling a r
-    if and eq s.slot Sapling ge get s ++ slot 4 25 ::
-      let p get s ++ slot 3
-      if eq material g p Wood ::
-        put s tree slot
+    let remaining ++ d ClaimTime
+    if and ne s.tree 0 gt s.remaining 0 ::
+      if harvestable s g town s.tree ::
+        put s remaining -- s.remaining 1; ret
+    put s tree markTree s g town s.plan s.tree urgent
+    put s remaining 15
     ret
   fn fell b s:m g:m q:m bank town tree ::
     let d storehouse town; let root ++ d BaseCut; let p get s ++ tree 3
     if or ne s.root 0 or ne s.tree Sapling lt get s ++ tree 4 25 ::
       return -
-    if or ne material g p Wood sheltered s town get s ++ tree 1 radial p ::
+    if or ne material g p Wood reserved s town get s ++ tree 1 radial p ::
       put s ++ d TreeTarget 0; return -
     put s root p; put s ++ d CutStart 0; put s ++ d CutEnd 1; put s ++ d CutCount 1
     put s bundle town p; put s tree 0; put s ++ d TreeTarget 0
     stampCell g q bank p Air; put s Felled ++ s.Felled 1; return +
+  fn releaseCut v s:m q:m town ::
+    let d storehouse town; let stack bundle town
+    let end get s ++ d CutEnd
+    for j max 0 -- end 512 end ::
+      loosen q get s ++ stack and j 511
+    loosen q get s ++ d BaseCut; put s ++ d BaseCut 0; ret
   fn splitLogs v s:m g:m q:m bank town ::
     let d storehouse town; let base ++ d BaseCut
     if eq s.base 0 ::
@@ -52,7 +92,7 @@ decls :
     let tools get s ++ d Tools
     for i 0 select gt tools 0 42 23 ::
       if eq s.front s.back ::
-        loosen q origin; put s base 0
+        releaseCut s q town
         put s stock min 80 ++ s.stock max 3 div s.logs 14
         put s Lumber ++ s.Lumber s.logs
         let soil ++ :2 zone a 6; put s soil ++ s.soil div s.leaf 8; put s leaf 0; ret
@@ -66,13 +106,16 @@ decls :
           let radius min 35 ++ 6 >>> max 0 height 1
           if and ge height neg 2 and le height 90 le abs delta radius ::
             let clear +
-            if le height 18 ::
-              set clear inv sheltered s town bearing u radial u
+            if le height 28 ::
+              set clear inv reserved s town bearing u radial u
             if clear ::
               let slot select eq k Wood logs leaf
               put s slot ++ s.slot 1
               stampCell g q bank u Air
-              put s ++ stack and s.back 511 u; put s back ++ s.back 1
+              let tail ++ stack and s.back 511
+              if ge s.back 512 ::
+                loosen q s.tail
+              put s tail u; put s back ++ s.back 1
     ret
   fn logging i s:m g:m q:m bank town id a ::
     let d storehouse town; let tree get s ++ d TreeTarget

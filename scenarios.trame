@@ -3191,6 +3191,119 @@ decls :
     if or ne material g sub ledge S Rock ne material g ledge Ice ::
       return 1084
     return 0
+  fn lateBranches i s:m g:m q:m ::
+    blank s g q 769
+    let house village 0; let d :2 storehouse house
+    for j 0 256 ::
+      put s add d j 0; put s add Houses j 0
+    put s house 0; put s add house 3 0
+    let tree :3 sapling house 0; let low index C 752; let high sub low mul S 12
+    remember s tree Sapling 0 low 38 340
+    for i 0 13 ::
+      write g sub low mul S i Wood
+      write g add high i Wood
+    let twig add high 13; write g twig or Leaves 96
+    let watch add d Fort; put s watch low; put s add watch 2 0; put s add watch 5 19
+    if :7 fell s g q 0 house tree ::
+      return 1085
+    if :5 reserved s house 0 3370 ::
+      return 1086
+    put s watch 0; put s add d DigSite low; put s add d PitAngle 0; put s add d PitLevel 3344
+    if :7 fell s g q 0 house tree ::
+      return 1087
+    if :5 reserved s house 0 3352 ::
+      return 1088
+    put s add d DigSite 0
+    if inv :7 fell s g q 0 house tree ::
+      return 1089
+    for j 0 3 ::
+      splitLogs s g q 0 house
+    if or ne material g high Air ne read g twig or Leaves 96 ::
+      return 1090
+    collapse g q BankSize
+    if or ne material g twig Air ne read g add twig S or Leaves 96 ::
+      return 1091
+    let stack :2 bundle house; let p index C 641
+    for j 0 512 ::
+      put s add stack j p
+    put s add d CutStart 511; put s add d CutEnd 512; put s add d CutCount 511
+    put s add d BaseCut p; write g add p 1 Wood
+    splitLogs s g q 0 house
+    if or ne get s add d CutEnd 513 ne get s add d BaseCut 0 ::
+      return 1092
+    if or ne s.stack add p 1 ne material g add p 1 Air ::
+      return 1093
+    return 0
+  fn timberTrip i s:m g:m q:m ::
+    blank s g q 404
+    let house village 0; let d :2 storehouse house; let target add d TreeTarget
+    for j 0 16 ::
+      put s add house j 0
+    for j 0 256 ::
+      put s add d j 0; put s add Houses j 0
+    for j 0 1536 ::
+      put s herb j 0
+    let a 92; let b 32636; let x polar a 3351; let y polar b 3351
+    let east :3 sapling house 0; let west :3 sapling house 1
+    remember s east Sapling a x 38 11; remember s west Sapling b y 16 32
+    write g x Wood; write g y Wood
+    if :5 harvestable s g house west ::
+      return 1094
+    put s add west 4 38
+    commons s g q 0 house
+    if ne s.target east ::
+      return 1095
+    for j 0 15 ::
+      commons s g q 0 house
+      if ne s.target east ::
+        return 1096
+    commons s g q 0 house
+    if ne s.target west ::
+      return 1097
+    write g y Air; commons s g q 0 house
+    if ne s.target east ::
+      return 1098
+    put s east 0; put s west 0
+    let wild herb 22; let root polar 47 3351
+    remember s wild Sapling 47 root 31 204; write g root Wood
+    let close herb 23; remember s close Sapling 22 polar 22 3351 32 9; write g polar 22 3351 Wood
+    put s add d GrovePlan 21
+    put s add house 10 41; put s add house 2 12; put s add house 9 2
+    commons s g q 0 house
+    if ne s.target wild ::
+      return 1099
+    let worker animal 0; spawn s worker People 0 3352 house 960 14; put s Solar 0
+    put s add d Trash polar 180 3352
+    let dest :8 decide s g q 0 worker 0 1
+    if ne dest 47 ::
+      return 1100
+    set dest :8 decide s g q 0 worker 47 1
+    if or ne material g root Air ne get s add worker 7 GatherWood ::
+      return 1101
+    splitLogs s g q 0 house
+    set dest :8 decide s g q 0 worker 47 1
+    if or ne dest 0 lt get s add house 3 3 ::
+      return 1102
+    put s add house 3 0
+    set dest :8 decide s g q 0 worker 127 1
+    if or ne dest 0 ne s.target 0 ::
+      return 1105
+    let plan 37; let r :4 hash house plan s.Seed
+    let side select eq and r 1 0 neg 1 1
+    let near and mul side add 68 and >>> r 8 63 32767
+    let far and mul side add 136 and >>> r 14 127 32767
+    put s Houses 1; put s add Houses 1 near; put s add d GrovePlan plan
+    put s add house 3 0
+    let next :3 sapling house and plan 7
+    put s next 0; put s add Heights far 3350
+    let base polar far 3350; write g base Soil
+    write g :3 neighbor base add :2 nadir base 4 Air
+    if inv :4 freePlot s house far ::
+      return 1104
+    commons s g q 0 house
+    if or ne s.next Sapling ne get s add next 1 far ::
+      return 1103
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3318,7 +3431,13 @@ decls :
     set code firesideSafety s g q
     if ne code 0 ::
       return code
-    return loadedBeam s g q
+    set code loadedBeam s g q
+    if ne code 0 ::
+      return code
+    set code lateBranches s g q
+    if ne code 0 ::
+      return code
+    return timberTrip s g q
 entry 'validate'
 name scenarios
 )

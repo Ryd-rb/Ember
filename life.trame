@@ -314,7 +314,9 @@ decls :
     if ne get s ++ d Enemy 0 ::
       return :6 defend s house id a d
     let danger ne get s ++ d Alarm 0
-    let dirty and ne get s ++ d Trash 0 or eq role Builders or eq role Woodcutters eq role Keepers
+    let help get s ++ house 10
+    let available or lt help 5 eq role Keepers
+    let dirty and available and ne get s ++ d Trash 0 or eq role Builders or eq role Woodcutters eq role Keepers
     if and ne role Students or danger dirty ::
       return :8 respond s g q bank house id a
     if sunset s home ::
@@ -330,12 +332,17 @@ decls :
     if and lt distance 21 eq and r 15 0 ::
       if meet s id house ::
         return a
-    let help get s ++ house 10
     let build or eq role Builders or ge help 22 and eq role Keepers ge help 5
     if and build lt distance 19 ::
       if and lt get s ++ house 4 Lots ge get s ++ house 3 3 ::
         if :7 cottage s g q bank house r ::
           occupy s id Build -- 32 >>> get s ++ bio 1 2; return a
+    if and ge help 5 and ge s.stores 5 or build eq role Woodcutters ::
+      let timber get s ++ house 3
+      if and ge timber 3 ge distance 19 ::
+        return home
+      if and lt timber 3 ne get s ++ d TreeTarget 0 ::
+        return :8 logging s g q bank house id a
     if and eq role Keepers lt distance 25 ::
       if eq get s ++ house 5 0 ::
         if hearth s g q bank house r ::
@@ -702,10 +709,7 @@ decls :
       standDown s town d
     let tree ++ d BaseCut
     if ne s.tree 0 ::
-      let stack :2 bundle town
-      for j get s ++ d CutStart get s ++ d CutEnd ::
-        loosen q get s ++ stack and j 511
-      loosen q s.tree; put s tree 0; put s ++ d Litter 0
+      releaseCut s q town; put s ++ d Litter 0
     ret
   fn community v s:m g:m q:m bank ::
     if eq and s.Tick 7 0 ::
