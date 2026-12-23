@@ -68,18 +68,23 @@ decls :
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
     if eq mode 26 ::
-      let houses 0; let halls 0
+      let houses 0; let halls 0; let hard 0; let cut 0; let clay 0
       for i 0 Towns ::
         for j 0 Lots ::
           let l :3 lodge :2 village i j
-          if and ne s.l 0 ne get s ++ l 8 0 ::
-            set houses ++ houses 1
+          if ne s.l 0 ::
+            let frame get s ++ l 13
+            set hard ++ hard select eq frame StoneWalls 1 0
+            set cut ++ cut select eq frame SandWalls 1 0
+            set clay ++ clay select eq frame Adobe 1 0
+            set houses ++ houses select ne get s ++ l 8 0 1 0
         let den :2 cavern i
         for j 3 8 ::
           let building :3 site den j
           if and ne s.building 0 ne get s ++ building 7 0 ::
             set halls ++ halls 1
-      return ++ houses << halls 8
+      let upgrades ++ << min hard 63 13 ++ << min cut 63 19 << min clay 63 25
+      return ++ upgrades ++ houses << halls 8
     if eq mode 25 ::
       let mask s.Regions
       for i Land Animals ::

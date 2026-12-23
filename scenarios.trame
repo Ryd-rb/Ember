@@ -3951,7 +3951,10 @@ decls :
     set code :4 fieldGuide s g q
     if ne code 0 ::
       return code
-    return :4 neighborhood s g q
+    set code :4 neighborhood s g q
+    if ne code 0 ::
+      return code
+    return :4 buildingStone s g q
 entry 'validate'
 name scenarios
 )

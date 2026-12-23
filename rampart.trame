@@ -47,7 +47,7 @@ decls :
     let counter ++ d select tower Watch Stock
     put s counter ++ s.counter 1
     if tower ::
-      put s rock -- s.rock 3
+      spendStone s d 3 -
     let count select tower Towers Walls
     put s count ++ s.count 1; return +
   fn inspect v s:m g:r home ::

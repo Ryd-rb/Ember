@@ -83,7 +83,8 @@ notes :
   'Builders check neighboring plots even across village and longitude boundaries. Close homes at the same grade share a covered walk. Cave homes have stone arcades. Fire or a broken beam can open a gap without destroying both homes.'
   'Timber and thatch can ignite. Adults interrupt work and rest to beat back flames and use rain barrels. Surviving roofs need replacement timber. Ash goes back into the soil.'
   'Each grass blade grows from the previous cell. Crops follow their stems. Removing their footing releases fire pits, mineheads and stone furnace bases. Abandoned settlements still check their foundations. Homes, defenses and workshops disappear from their old positions when their supporting matter moves.'
-  'Miners prospect for buried ore and dig a shaft with a hoist. Settlements with little ore can make basic equipment from stone and timber. The hoist platform follows the worker. Water, heat and alarms cut trips short. Forges consume ore and wood to make ingots, tools, spears, bows, arrows and stone footings.'
+  'Miners prospect for buried ore and dig a shaft with a hoist. Settlements with little ore can make basic equipment from stone and timber. The hoist platform follows the worker. Water, heat and alarms cut trips short. Forges consume ore and wood to make ingots, tools, spears, bows, arrows and fittings. Builders use an ingot for reinforcement, or two lengths of timber for ties.'
+  'Sandstone belongs to the stone stock. Dressed blocks come from real sandstone seams and clay comes from clay-rich soil. Builders choose adobe on wet lowlands, sandstone in dry and coastal towns, and other stone inland, subject to stores. Each upgrade uses four units of its material.'
   'Watchtowers extend sight. Palisades hold up raids. Nearby adults form a party while others seek cover. A bow consumes real arrows and a successful interception can free a captive.'
   'Raiders muster at the foot of the shaft and regroup before leaving it. Two to four adults travel together. The settlement keeps at least half the eligible adults at home. A nearby escort must be present to take a prisoner or bring down prey. Defenders can turn back a party and an armed village may kill a raider.'
   'Woodcutters plant groves and mark a tree for the trip. A blocked route eventually sends them to another tree. If families need homes, workers can fell mature forest trees nearby and plant farther out. Homes, mine openings and defenses are protected during cutting. Unattached branches fall. Builders cut terraces and recover stone, soil and ore. Adults can bridge a short gap with stalks from the harvest or timber. Removing both banks releases the span.'
@@ -122,7 +123,7 @@ notes :
   'Case 23 counts lookout stops and completed patrols in the low 16 and high 15 bits.'
   'Case 24 counts expeditions, raiders sent, close attacks, escorts repelled and escorts returned in 7, 8, 6, 4 and 6 bits.'
   'Case 25 groups four seven-bit masks for biomes, land animals, birds and sea life. Each has one bit for prairie or open ocean, woodland, dunes, marsh, alpine, tundra or cold water and warm shelf water.'
-  'Case 26 counts joined pairs of lodges and cave homes in the first two bytes.'
+  'Case 26 counts joined pairs of lodges, joined cave homes and living stone, sandstone and adobe homes in 8, 5, 6, 6 and 6 bits.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -135,6 +136,6 @@ sources :30 main planet orbit crust pockets clouds atmosphere matter support rub
 verify :
   :4 6221105 0 720 1690554; :4 6221105 1 720 3503181; :4 6221105 2 720 451647
   :4 20261222 0 720 2406324; :4 20261222 1 720 4007505; :4 20261222 2 720 983381
-  :4 neg 123456789 0 720 2049098; :4 neg 123456789 1 720 3711337; :4 neg 123456789 2 720 570403
+  :4 neg 123456789 0 720 2052496; :4 neg 123456789 1 720 3711340; :4 neg 123456789 2 720 570406
   :4 6221105 3 720 677598; :4 6221105 4 960 2047
 )

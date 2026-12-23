@@ -556,6 +556,57 @@ decls :
     if or ne get s add home 7 0 eq s.home 0 ::
       return 1348
     return 0
+  fn buildingStone i s:m g:m q:m ::
+    blank s g q 765
+    let house village 0; let d :2 storehouse house; let wood add house 3
+    for i 0 256 ::
+      put s add d i 0; put s add Houses i 0
+    let bars add d Ingots; let rock add d Stonework; let cut add d SandBlocks; let clay add d ClayStock
+    let wet add d Cask; put s wood 12; put s bars 2
+    for i 0 4 ::
+      salvage s house or Rock mul 16 Sandstone
+      salvage s house or Rock mul 16 Granite
+      salvage s house or Soil 160
+    if or ne s.rock 8 or ne s.cut 4 or ne s.clay 4 ne s.wet 4 ::
+      return 1349
+    let h 3360
+    for i 0 3 ::
+      let l :3 lodge house i; let a mul i 96
+      let code add Climate >>> a 5
+      put s code select eq i 0 Prairie select eq i 1 Dunes Marsh
+      put s add Heights a h
+      put s l polar a add h 10; put s add l 1 a; put s add l 6 h; put s add l 3 8
+      let left polar sub a 8 add h 1; let right polar add a 8 add h 1
+      write g left Wood; write g right Wood
+      if inv :7 improve s g q 0 house d ::
+        return 1350
+      if ne get s add l 13 add i 1 ::
+        return 1351
+      let corner select eq i 2 or Soil 32 or Rock mul 16 select eq i 0 Granite Sandstone
+      if or ne read g left corner ne read g right corner ::
+        return 1352
+    if or ne s.rock 0 or ne s.clay 0 or ne s.cut 0 or ne s.bars 0 ne s.wood 10 ::
+      return 1353
+    if ne :4 localStone s d 96 0 ::
+      return 1354
+    let fresh :3 lodge house 3; let foot polar 280 add h 1
+    put s fresh polar 288 add h 10; put s add fresh 1 288
+    put s add fresh 6 h; put s add fresh 3 8; write g foot Wood
+    put s wood 1; put s rock 4
+    if :7 improve s g q 0 house d ::
+      return 1357
+    if or ne s.rock 4 or ne s.wood 1 ne read g foot Wood ::
+      return 1358
+    put s wood 2; put s rock 0
+    if or :7 improve s g q 0 house d or ne s.wood 2 ne read g foot Wood ::
+      return 1359
+    put s rock 7; put s cut 5; spendStone s d 4 -
+    if or ne s.cut 3 ne s.rock 3 ::
+      return 1355
+    spendStone s d 3 +
+    if or ne s.cut 0 ne s.rock 0 ::
+      return 1356
+    return 0
 entry 'wetBasin'
 name waterChecks
 )

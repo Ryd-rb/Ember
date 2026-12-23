@@ -1137,6 +1137,22 @@ decls :
     if and ge p.y zero lt p.y height ::
       return vec4 mix v3 one .896 .476 v3 one .262 .034 sat div p.y max one height one
     return v4 one .297 .066 mul .37 exp2 mul -.023 dot p p
+  fn facingStone f3 p:f2 style seed ::
+    let slab select eq style 1 f3 f2
+    let width select eq style 3 f3 f5
+    let level floor div p.y slab; let edge fract div p.y slab
+    let brick div add p.x mul level mul .5 width width
+    let fleck hash add v2 floor brick level mul float and seed 63 .27
+    let surface mix v3 .299 .27 .321 v3 .625 .613 .637 fleck
+    let seam v3 .192 .157 .194
+    if eq style 2 ::
+      set surface mix v3 .659 .384 .204 v3 .988 .799 .507 fleck
+      set seam v3 .501 .273 .15
+    if eq style 3 ::
+      set surface mix v3 .62 .296 .183 v3 .913 .49 .321 fleck
+      set seam v3 .923 .677 .456
+    let joint or lt edge .12 lt fract brick .16
+    return mix surface seam select joint .51 zero
   fn shelter f4 sv:f2 item ::
     let a ++ 94208 << item 4; let seed get state ++ a 2; let pos roofPos item
     if eq and item 15 12 ::
@@ -1146,7 +1162,7 @@ decls :
     let lit smooth -.32 .37 dot div pos max one length pos solar
     let time mul val 2 .022; let wind sin add time float and seed 31
     let lamp add .914 mul .076 sin add mul f4 time float and seed 255
-    let damage float get state ++ a 12
+    let damage float get state ++ a 12; let stone get state ++ a 13
     let shade mul add .54 mul .51 lit max .33 sub one mul .049 damage
     if ne get state ++ a 14 0 ::
       let fire roofFire sub p v2 zero f3 mul time f4
@@ -1186,7 +1202,8 @@ decls :
       if and eq get state 36 3 ge y sub top one ::
         return vec4 mul v3 .847 .923 .968 shade one
       if eq y base ::
-        return vec4 mul select eq get state ++ a 13 0 timber v3 .908 .547 .223 shade one
+        let trim select eq stone 0 timber select eq stone 3 v3 .97 .78 .547 v3 .908 .547 .223
+        return vec4 mul trim shade one
       let motif round mul f2 abs sub mul f2 fract mul add u ochre .217 one
       if eq y add add base one motif ::
         return vec4 mul select eq motif f2 bone dye shade one
@@ -1194,10 +1211,9 @@ decls :
         return vec4 mul bone shade one
       return vec4 mul strawEdge shade one
     let wall sub width f2
-    if and ne get state ++ a 13 0 and le u add wall one and ge y f-10 le y f-8 ::
-      if gt u f2 ::
-        let stone mix v3 .262 .235 .292 v3 .586 .594 .629 hash floor mul p v2 .33 .5
-        return vec4 mul stone shade one
+    if and ne stone 0 and le u add wall one and ge y f-10 lt y base ::
+      if and gt u f2 or le y f-8 ge u sub wall one ::
+        return vec4 mul facingStone p stone seed shade one
     if and le u wall and lt y base ge y f-10 ::
       let door select eq and seed 8 0 zero one
       if and le abs sub x door one le y f-5 ::
@@ -1206,6 +1222,8 @@ decls :
         return vec4 mix ember timber mul lit .71 one
       if or ge u sub wall .83 eq y f-10 ::
         return vec4 mul timber shade one
+      if ne stone 0 ::
+        return vec4 mul facingStone p stone seed shade one
       let timberBand eq fract mul y .5 zero
       let weave select timberBand straw bone
       if and eq y f-8 gt u f2 ::

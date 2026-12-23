@@ -42,6 +42,11 @@ Gate 27
 AlarmTime 28
 ForgeTime 29
 Cask 30
+SandBlocks 98
+ClayStock 99
+StoneWalls 1
+SandWalls 2
+Adobe 3
 Walk 0
 Talk 1
 Build 2
@@ -216,11 +221,19 @@ decls :
       let stored ++ d Cask; put s stored ++ s.stored 1
     let mineral >>> value 4
     let metal and eq k Rock or eq mineral Iron or eq mineral Copper eq mineral Gold
-    let slot ++ d select metal MetalOre select eq k Rock Stonework Litter
+    let clay and eq k Soil eq and value 96 32
+    let slot ++ d select metal MetalOre select eq k Rock Stonework select clay ClayStock Litter
+    if and eq k Rock and eq mineral Sandstone lt s.slot 512 ::
+      let cut ++ d SandBlocks; put s cut ++ s.cut 1
     put s slot min 512 ++ s.slot 1
     put s Excavated ++ s.Excavated 1
     if metal ::
       put s Mined ++ s.Mined 1
+    ret
+  fn spendStone v s:m d count dressed:b ::
+    let stone ++ d Stonework; let special ++ d SandBlocks
+    put s stone -- s.stone count
+    put s special min s.stone max 0 -- s.special select dressed count 0
     ret
   fn grade v s:m g:m q:m bank town a h width ::
     for i neg width ++ width 1 ::
@@ -309,7 +322,8 @@ decls :
           put s alarm cinder
           put s damage ++ s.damage 1
         let broken or inv posts ne material g p Wood
-        let limit select gt get s ++ l 13 0 42 17
+        let frame get s ++ l 13
+        let limit select eq frame Adobe 31 select eq frame SandWalls 37 select eq frame StoneWalls 42 17
         let gone or ge s.damage limit and broken and eq cinder 0 eq s.damage 0
         if gone ::
           put s l 0; put s porch 0; put s count -- s.count 1; put s Huts -- s.Huts 1

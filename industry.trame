@@ -122,7 +122,7 @@ decls :
         return -
       place g q bank base or Rock << Basalt 4
       place g q bank p or Rock << Basalt 4
-      put s anvil p; put s rock -- s.rock 4
+      put s anvil p; spendStone s d 4 -
     if or gt s.time 0 or eq s.iron 0 eq s.wood 0 ::
       return -
     let units min 4 s.iron
@@ -132,22 +132,46 @@ decls :
     if eq material g embers Air ::
       place g q bank embers :3 cell Smoke house
     put s Smelted ++ s.Smelted units; return +
+  fn localStone i s:r d a ::
+    let biome :3 habitatOf s a
+    let total get s ++ d Stonework; let cut get s ++ d SandBlocks
+    let clay get s ++ d ClayStock
+    let wet or eq biome Marsh gt :3 humidity s a 157
+    if and ge clay 4 or wet lt total 4 ::
+      return Adobe
+    if lt total 4 ::
+      return 0
+    let coast le elevation s a ++ Sea 12
+    let favor or eq biome Dunes or coast gt cut -- total cut
+    return select and ge cut 4 or favor lt -- total cut 4 SandWalls StoneWalls
+  fn cornerStone i masonry ::
+    let stone or Rock << select eq masonry SandWalls Sandstone Granite 4
+    return select eq masonry Adobe or Soil 32 stone
   fn improve b s:m g:m q:m bank house d ::
-    let rock ++ d Stonework; let bars ++ d Ingots
-    if or lt s.rock 4 eq s.bars 0 ::
+    let bars ++ d Ingots; let wood ++ house 3
+    if and eq s.bars 0 lt s.wood 2 ::
       return -
     for j 0 Lots ::
       let l lodge house j; let level ++ l 13
       if and ne s.l 0 eq s.level 0 ::
         let a get s ++ l 1; let h get s ++ l 6; let w get s ++ l 3
+        let masonry localStone s d a
+        if eq masonry 0 ::
+          return -
         let made 0
         for i 0 2 ::
           let x ++ a select eq i 0 neg w w
           let p polar x ++ h 1
           if eq material g p Wood ::
-            place g q bank p or Rock << Granite 4; set made ++ made 1
+            place g q bank p cornerStone masonry; set made ++ made 1
         if gt made 0 ::
-          put s level 1; put s bars -- s.bars 1; put s rock -- s.rock 4
+          put s level masonry
+          let cost select gt s.bars 0 bars wood
+          put s cost -- s.cost select eq cost bars 1 2
+          otherwise eq masonry Adobe ::
+            let clay ++ d ClayStock; put s clay -- s.clay 4
+          ::
+            spendStone s d 4 eq masonry SandWalls
           put s Improved ++ s.Improved 1; return +
     return -
   fn smith b s:m g:m q:m bank house d ::
@@ -162,8 +186,8 @@ decls :
       let rock ++ d Stonework
       let item select eq s.pick 0 pick select eq s.spears 0 spears select eq s.bows 0 bows select lt s.arrows 6 arrows 0
       if or lt s.rock 6 eq item 0 ::
-        return -
-      put s rock -- s.rock 6; put s wood -- s.wood 1
+        return improve s g q bank house d
+      spendStone s d 6 -; put s wood -- s.wood 1
       put s item ++ s.item select eq item arrows 8 1
       put s Crafted or s.Crafted bits -- -- item d Tools
       return +
@@ -182,7 +206,8 @@ decls :
       return neg 1
     let rock get s ++ d Stonework; let iron get s ++ d MetalOre
     let bars get s ++ d Ingots; let active get s ++ d Digger
-    if and lt distance 14 or gt bars 0 ge rock 4 ::
+    let reserves or gt bars 0 or ge rock 4 ge get s ++ d ClayStock 4
+    if and lt distance 14 reserves ::
       if smith s g q bank house d ::
         put s ++ id 7 Hammer; put s ++ id 8 26; return a
     if or ne active 0 or ge ++ iron bars 30 ne and r 3 0 ::
