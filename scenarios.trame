@@ -1240,6 +1240,65 @@ decls :
     if or ne get s add z 6 2 ne get s add sap 4 6 ::
       return 584
     return 0
+  fn cliffFarm i s:m g:m q:m ::
+    tradingPost s g q
+    let house village 0; let d :2 storehouse house; let man animal 0
+    let p polar 0 3341; let shift add man 8; let job add man 7
+    let route :2 waypointList man; let clock add man 4
+    walking s man 0 p Walk 1; put s add man 13 32
+    if :4 climbStep s g man ::
+      return 1700
+    put s shift 1; put s add route 1 add p 7
+    if :4 climbStep s g man ::
+      return 1701
+    for i 1 43 ::
+      for j 0 43 ::
+        write g sub add p i mul S j Rock
+    stroll s g man People 0 32 0 -
+    if or ne s.job Scramble or :3 away s man inv :4 liveGrip s g man ::
+      return 1702
+    let time s.clock
+    for i 0 64 ::
+      if eq s.job Scramble ::
+        let before get s add man 12
+        behave s g q 0 man 2
+        if or gt :3 distanceTo before get s add man 12 1 :4 airborne s g man ::
+          return 1703
+    if or eq s.job Scramble or lt get s add man 2 3384 lt s.clock add time 40 ::
+      return 1704
+    walking s man 0 p Walk 1; put s shift 0
+    if inv :5 climbToward s g man 1 ::
+      return 1705
+    let left get s add man 12; let grip get s add man 9
+    let hook :3 neighbor left grip
+    write g hook Air
+    if :4 climbHome s g man ::
+      return 1706
+    if or ne s.shift 0 ne s.job Walk ::
+      return 1707
+    resettle s g man
+    if ne get s add man 12 p ::
+      return 1708
+    put s add :2 dossier man 11 0
+    let open polar 0 3403
+    walking s man 0 open Walk 1
+    if :5 climbToward s g man 1 ::
+      return 1709
+    walking s man 0 p Walk 1
+    for i 0 8 ::
+      let pos :3 neighbor p i
+      write g pos select eq i :2 nadir p Rock Fire
+    if :5 climbToward s g man 1 ::
+      return 1710
+    stroll s g man People 0 32 0 -
+    if or ne get s add man 12 p eq s.job Scramble ::
+      return 1711
+    put s job Scramble; put s add man 9 :2 nadir p; put s shift 1
+    put s add route 1 add p 1
+    behave s g q 0 man 1
+    if or eq s.job Scramble ne get s add man 12 p ::
+      return 1712
+    return 0
   fn wetWorks i s:m g:m q:m ::
     tradingPost s g q
     let house village 0; let d :2 storehouse house; let tank add d Cask
@@ -4052,6 +4111,9 @@ decls :
     if ne code 0 ::
       return code
     set code estuary s g q
+    if ne code 0 ::
+      return code
+    set code cliffFarm s g q
     if ne code 0 ::
       return code
     set code wetWorks s g q

@@ -5,7 +5,7 @@ graphics optics
 images ::
   screen stars; texture field 1024 1024 7; texture chart 1024 1024 6; atlas letters
 init :7 call boot state view cells queue input
-kernels :31 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers hands interface checks waterChecks commerceChecks scenarios laws
+kernels :31 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers hands interface checks waterChecks commerceChecks scenarios laws
 labels ::
   GodName 'God' 25 bold; SandboxName 'Sandbox' 25 bold
   SpringName Spring 19 bold; SummerName Summer 19 bold

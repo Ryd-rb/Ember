@@ -143,7 +143,8 @@ decls :
       let other citizen house i
       if eq s.other 0 ::
         set child other
-      let awake and eq s.other People and eq get s ++ dossier other 6 0 inv :3 away s other
+      let ready and ne get s ++ other 7 Scramble ne get s ++ other 7 Swim
+      let awake and ready and eq s.other People and eq get s ++ dossier other 6 0 inv :3 away s other
       if and ne id other and awake ge get s ++ other 4 Adult ::
         if le abs arc a get s ++ other 1 13 ::
           let alone eq get s ++ dossier other 3 0
@@ -728,7 +729,7 @@ decls :
   fn liveGrip b s:r g:r id ::
     let p get s ++ id 12; let grip get s ++ id 9
     let free and inv hard material g p eq and Hot :2 bits material g p 0
-    return and free and eq get s ++ id 7 Scramble and :3 away s id stands g p grip
+    return and free and eq get s ++ id 7 Scramble and eq s.id People stands g p grip
   fn resettle v s:m g:r id ::
     let k s.id
     if or eq k 0 or and ge k Gull le k Tuna or eq k Wisp eq k Bat ::
@@ -921,6 +922,44 @@ decls :
         if ne and :2 bits material g end :4 bits Soil Rock Wood 0 ::
           return laySpan s g q bank id town start end
     return -
+  fn climbStep b s:m g:r id ::
+    let wait ++ id 8
+    if eq s.wait 0 ::
+      return -
+    let pos get s ++ id 12; let path :2 waypointList id
+    let dest get s ++ path s.wait
+    let dx abs -- :2 col pos :2 col dest
+    let dy abs -- :2 row pos :2 row dest
+    let hold :3 handAt g dest
+    if or ne max dx dy 1 or lt hold 0 eq hold 8 ::
+      put s wait 0; return -
+    let a :2 bearing dest; let h radial dest
+    put s ++ id 12 dest; put s ++ id 1 a; put s ++ id 2 h
+    put s ++ id 9 hold; put s ++ id 7 Scramble; put s wait -- s.wait 1
+    let gait ++ id 11; put s gait and ++ s.gait 1 31
+    let close le abs arc get s ++ id 13 a 2
+    let high ge h -- elevation s a 5
+    if and eq hold nadir dest or eq s.wait 0 and close high ::
+      put s wait 0; put s ++ id 7 Walk
+    return +
+  fn climbToward b s:m g:r id dir ::
+    let p get s ++ id 12
+    if or ne s.id People inv or stands g p nadir p liveGrip s g id ::
+      return -
+    let length :6 planPath s g id dir -
+    if eq length 0 ::
+      return -
+    put s ++ id 3 dir
+    return climbStep s g id
+  fn climbHome b s:m g:r id ::
+    if liveGrip s g id ::
+      if gt get s ++ id 8 0 ::
+        if climbStep s g id ::
+          return +
+      if climbToward s g id get s ++ id 3 ::
+        return +
+    put s ++ id 7 Walk; put s ++ id 8 0
+    return -
   fn stroll v s:m g:r id k a goal r urgent:b ::
     let face ++ id 3; let was s.face; let delta arc goal a
     if inv urgent ::
@@ -931,6 +970,9 @@ decls :
     let choice select turnReady s id r or r 1
     migrate s g id k a goal choice
     let blocked eq get s ++ id 1 a
+    if and blocked and eq k People eq and r 7 0 ::
+      if climbToward s g id select lt delta 0 neg 1 1 ::
+        ret
     if and blocked inv urgent ::
       if ne k People ::
         occupy s id Rest ++ 5 and >>> r 6 7
@@ -955,6 +997,10 @@ decls :
     if eq k People ::
       if :6 delving s g q bank id ::
         ret
+      if eq s.task Scramble ::
+        if climbHome s g id ::
+          let aged lifetime s id get s ++ id 1 r
+          ret
     if footing s g id k a ::
       ret
     if eq k People ::

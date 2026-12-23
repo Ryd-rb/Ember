@@ -90,7 +90,7 @@ notes :
   'Sandstone belongs to the stone stock. Dressed blocks come from real sandstone seams and clay comes from clay-rich soil. Builders choose adobe on wet lowlands, sandstone in dry and coastal towns, and other stone inland, subject to stores. Each upgrade uses four units of its material.'
   'Watchtowers extend sight. Palisades hold up raids. Nearby adults form a party while others seek cover. A bow consumes real arrows and a successful interception can free a captive.'
   'Raiders muster at the foot of the shaft and regroup before leaving it. Two to four adults travel together. The settlement keeps at least half the eligible adults at home. A nearby escort must be present to take a prisoner or bring down prey. Defenders can turn back a party and an armed village may kill a raider.'
-  'Woodcutters plant groves and mark a tree for the trip. A blocked route eventually sends them to another tree. If families need homes, workers can fell mature forest trees nearby and plant farther out. Homes, mine openings and defenses are protected during cutting. Unattached branches fall. Builders cut terraces and recover stone, soil and ore. Adults can bridge a short gap with stalks from the harvest or timber. Removing both banks releases the span.'
+  'Woodcutters plant groves and mark a tree for the trip. A blocked route eventually sends them to another tree. If families need homes, workers can fell mature forest trees nearby and plant farther out. Homes, mine openings and defenses are protected during cutting. Unattached branches fall. Builders cut terraces and recover stone, soil and ore. Adults can bridge a short gap with stalks from the harvest or timber. Removing both banks releases the span. Villagers can climb out of hollows using the local rock or timber. If a handhold breaks, they fall.'
   'Children learn from nearby adults and enter the trades their village needs. Look for the straw hats of the farmers and colorful headbands of the hunters, anglers, builders, woodcutters and fire keepers.'
   'Anglers cast from a dry bank. Families talk by the fire at dusk and return to their own lodges at night. Couples spend evenings together and raise children when they have food and shelter. An adult can live through two full winters.'
   'When a village has at least six residents, four available adults and supplies to spare, two adults can load a caravan. Each village keeps two meals per resident. Hungry traders can buy food from a surplus. Food, timber, ore, ingots, clay, dressed sandstone and other rock move between real stores. Traders follow the coastline, forage at night camps, spend timber on a boat at deep water, land and trade at the next inhabited settlement. They step over short channels, cross catwalks and climb cliff faces one handhold at a time. On broken ground, paths.trame searches up to 31 steps ahead and widens the search to 63 if travelers are stuck. The partner follows the guide and checks each foothold again. If the rock gives way they fall. They can come all the way home around the globe.'
@@ -143,8 +143,8 @@ entry main
 sources :33 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers hands interface checks waterChecks commerceChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1756225; :4 6221105 1 720 3545135; :4 6221105 2 720 490443
-  :4 20261222 0 720 2280124; :4 20261222 1 720 3872339; :4 20261222 2 720 851344
-  :4 neg 123456789 0 720 2105536; :4 neg 123456789 1 720 3789194; :4 neg 123456789 2 720 627464
+  :4 6221105 0 720 1756225; :4 6221105 1 720 3545135; :4 6221105 2 720 490446
+  :4 20261222 0 720 2280085; :4 20261222 1 720 3872359; :4 20261222 2 720 851320
+  :4 neg 123456789 0 720 2104770; :4 neg 123456789 1 720 3781915; :4 neg 123456789 2 720 627670
   :4 6221105 3 720 729437; :4 6221105 4 960 2047
 )
