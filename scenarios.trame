@@ -3331,6 +3331,8 @@ decls :
     write g add start 3 Water
     if :7 footbridge s g q 0 actor 50 ::
       return 1111
+    if :9 laySpan s g q 0 actor house start end ::
+      return 1131
     if or ne s.reeds 4 ne material g add start 3 Water ::
       return 1112
     write g add start 3 Air; write g add p 3 Fire
@@ -3372,6 +3374,23 @@ decls :
     collapse g q BankSize
     if or ne material g add start 2 Air ne material g add add start 2 S Wood ::
       return 1124
+    write g start Soil; write g end Rock
+    write g add start 1 or Soil 48; write g add p 1 Wood
+    write g add start 4 or Rock 128
+    put s reeds 2
+    if inv :9 laySpan s g q 0 actor house start end ::
+      return 1125
+    if or ne s.reeds 0 ne read g add start 1 or Soil 48 ::
+      return 1126
+    if or ne read g add start 4 or Rock 128 ne material g add p 1 Wood ::
+      return 1127
+    if or ne material g add start 2 Thatch ne material g add start 3 Thatch ::
+      return 1128
+    put s reeds 2
+    if :9 laySpan s g q 0 actor house start end ::
+      return 1129
+    if ne s.reeds 2 ::
+      return 1130
     return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m

@@ -661,20 +661,26 @@ decls :
     let distance max abs -- :2 col end :2 col start abs -- :2 row end :2 row start
     if or lt distance 2 gt distance 11 ::
       return -
-    let reeds ++ storehouse town Sticks; let logs ++ town 3; let count -- distance 1
-    let woven ge s.reeds count
-    if and inv woven le s.logs 0 ::
-      return -
+    let count 0
     for j 1 distance ::
       let p :5 shaftPoint start end j distance
       let k material g neighbor p ++ nadir p 4
-      if or ne material g p Air or hard k or eq k Water ne and Hot :2 bits k 0 ::
+      if or hard k or eq k Water ne and Hot :2 bits k 0 ::
         return -
+      let block material g p
+      if eq and :2 bits block :6 bits Air Soil Rock Wood Thatch 0 ::
+        return -
+      set count ++ count select eq block Air 1 0
+    let reeds ++ storehouse town Sticks; let logs ++ town 3
+    let woven ge s.reeds count
+    if or eq count 0 and inv woven le s.logs 0 ::
+      return -
     let store select woven reeds logs
     put s store -- s.store select woven count 1
     for j 1 distance ::
       let p :5 shaftPoint start end j distance
-      place g q bank p :3 cell select woven Thatch Wood hash id j s.Tick
+      if eq material g p Air ::
+        place g q bank p :3 cell select woven Thatch Wood hash id j s.Tick
     loosen q start; occupy s id Joinery ++ 8 ** count 2; return +
   fn footbridge b s:m g:m q:m bank id goal ::
     let a get s ++ id 1; let h get s ++ id 2; let p get s ++ id 12
