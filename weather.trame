@@ -3,7 +3,6 @@
 (
 const (
 QuarterArc 8192
-StaticCharge 11520
 Charge 1200
 Cost 600
 )
@@ -91,7 +90,8 @@ decls :
     put s heat min 960 ++ s.heat ++ radius >>> ++ wet gas 1
     paint g q bank x y radius brush seed; ret
   fn strike v s:m g:m q:m bank a p r ::
-    let z zone a; put s ++ z 3 28; put s ++ z 4 p; put s Lightning ++ s.Lightning 1
+    let z :3 aloft s a; put s ++ z 3 28; put s ++ z 4 p; put s Lightning ++ s.Lightning 1
+    put s ++ StaticCharge :2 bodyID z 0; populateCloud s z
     let x col p; let y row p
     blast s g q bank x y 4 Fire r
     for i 0 8 ::
@@ -113,27 +113,37 @@ decls :
   fn fallHeight i s:r a k r ::
     if eq k Ash ::
       return ++ max Sea elevation s a ++ 118 and r 63
-    let center ++ and a 32512 128
-    let cloud ++ max Sea elevation s center 136
-    return ++ max cloud ++ elevation s a 18 and r 15
+    let z :3 aloft s a; let id :2 bodyID z
+    let h :3 cloudTop s id; let rowID >>> :3 topDrop s z 4
+    let level -- ++ h << rowID 3 35
+    return ++ max level ++ elevation s a 18 and r 3
   fn weatherDrop b s:m g:m q:m bank a k r ::
     let h fallHeight s a k r; let p polar a h
-    let slot ++ zone a select eq k Ash 1 0
-    let cost select eq k Ash 32 1
-    if or lt s.slot cost ne material g p Air ::
+    if ne material g p Air ::
       return -
+    let z :3 aloft s a
+    otherwise eq k Ash ::
+      let dust ++ z 1
+      if lt s.dust 32 ::
+        return -
+      put s dust -- s.dust 32
+    ::
+      if inv :3 releaseDrop s z ::
+        return -
     place g q bank p cell k r
-    put s slot -- s.slot cost
     let counter select eq k Ash Ashfall Rainfall; put s counter ++ s.counter 1; return +
+  fn rainAngle i s:r region tick i ::
+    let center :3 centerOf s region; let z zone << region 8
+    let b hash ++ center i tick s.Seed
+    let x -- << and :3 topDrop s z 15 1 15
+    let offset ++ ** x 7 -- and b 15 8
+    return and ++ center :4 clamp offset neg 104 104 32767
   fn shower v s:m g:m q:m bank region tick amount ::
-    let center ++ << region 8 128; let z zone center
-    let frost gt get s ++ z 5 0
+    let z zone << region 8; let frost gt get s ++ z 5 0
     for i 0 min amount s.z ::
-      let b hash ++ center i tick s.Seed
-      let x -- ++ and b 127 and >>> b 7 63 95
-      let angle ++ center x
+      let angle rainAngle s region tick i
       let cold or frost le temperature s angle max Sea elevation s angle 0
-      let made weatherDrop s g q bank angle select cold Snow Water >>> b 14
+      let made weatherDrop s g q bank angle select cold Snow Water hash angle tick i
     if eq s.z 0 ::
       put s ++ z 7 0
     ret
@@ -146,13 +156,13 @@ decls :
         shower s g q bank region tick drops
     ret
   fn coast v s:m g:m q:m bank a r ::
-    let z zone a; let level max Sea elevation s a
+    let z :3 aloft s a; let level max Sea elevation s a
     let t temperature s a level; let freeze gt get s ++ z 5 0
     let w waterline g a level
     if ne w 0 ::
       if and gt t 7 and inv freeze lt and r 31 t ::
         let vapor ++ :3 parcel a LowAir Vapour
-        place g q bank w Air; put s vapor ++ s.vapor 1; ret
+        place g q bank w Air; put s vapor ++ s.vapor 1; put s Evaporated ++ s.Evaporated 1; ret
       if and or freeze lt t neg 3 eq and r 3 0 ::
         place g q bank w Ice
     if and gt t 1 inv freeze ::
@@ -180,21 +190,24 @@ decls :
     let rise ++ 1 >>> max 0 -- temp 15 3
     return :4 clamp select warm ++ charge rise -- charge 1 0 32
   fn front v s:m g:m q:m bank region tick ::
-    let r hash region tick s.Seed; let a ++ << region 8 and r 255
-    let z zone a; let dust ++ z 1; let storm ++ z 2; let frost ++ z 5
+    let r hash region tick s.Seed; let z zone << region 8
+    let parcelID >>> :3 overhead s region 8
+    breeze s g parcelID
+    let air :3 parcel << parcelID 8 CloudAir
+    borne s region get s ++ air Wind
+    let a and ++ :3 centerOf s region -- and r 127 64 32767
+    let dust ++ z 1; let storm ++ z 2; let frost ++ z 5
     coast s g q bank a >>> r 8
-    breeze s g region
-    condense s region temperature s a ++ max Sea elevation s a 140
-    let drip ceilingDrip s g q bank region
+    condense s parcelID temperature s a :3 cloudTop s region
+    let drip ceilingDrip s g q bank parcelID
     let burden ++ s.z min 18 s.dust
     let charge ++ StaticCharge region
-    let rising eq and hash region >>> s.Calendar 12 s.Seed 7 0
+    let rising eq and hash parcelID >>> s.Calendar 12 s.Seed 7 0
     let temp temperature s a max Sea elevation s a
     put s charge convection s.z temp rising s.charge
     let onset and ge s.z 20 and ge ++ burden s.charge 48 eq s.storm 0
     if onset ::
       put s storm ++ 14 and >>> r 9 15
-      put s charge 0
     if gt s.storm 0 ::
       put s storm -- s.storm 1
       if or onset and ge burden 36 eq and >>> r 15 15 0 ::
@@ -202,27 +215,28 @@ decls :
         strike s g q bank a p r
     if lt s.storm 0 ::
       put s storm ++ s.storm 1
+    populateCloud s z
     let rate rainfallRate s.z s.dust s.storm
     put s ++ z 7 rate
     if gt rate 0 ::
-      let before s.z; shower s g q bank region ++ tick 739 1
+      let before s.z; let aim rainAngle s region ++ tick 739 0
+      shower s g q bank region ++ tick 739 1
       if lt s.z before ::
-        carry s ++ SmokeFilm region ++ z 6 rate
+        carry s ++ SmokeFilm >>> aim 8 ++ zone aim 6 rate
     if and ge s.dust 32 or gt s.storm 0 eq and r 3 0 ::
       let ash weatherDrop s g q bank a Ash r
     if and gt s.dust 0 or gt s.storm 0 eq and r 15 0 ::
-      let trace ++ z 6; let wash min s.dust select gt s.storm 0 4 1
+      let trace ++ zone a 6; let wash min s.dust select gt s.storm 0 4 1
       put s dust -- s.dust wash; put s trace ++ s.trace wash
     put s frost max 0 -- s.frost 1
-    if and gt s.z 0 eq and >>> r 12 3 0 ::
-      let neighborSlot zone and ++ a 256 32767
-      put s z -- s.z 1; put s neighborSlot ++ s.neighborSlot 1
     ret
   fn clockwork v s:m g:m q:m bank ::
     let time rem ++ s.Calendar 1 Year
     put s Calendar time; put s Season div time 17280
     put s Solar */ rem time Day OrbitSize Day; put s Moon and ++ 3800 */ time 65536 Year 32767
     put s Surge max 0 -- s.Surge 1
+    if eq and time 7 3 ::
+      put s CloudTravel and ++ s.CloudTravel 1 32767
     for i 0 9 ::
       let slot ++ Energy i; put s slot min Charge ++ s.slot 1
     for i 0 Sectors ::

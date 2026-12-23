@@ -59,19 +59,40 @@ decls :
         put s ++ target 9 a; put s ++ target 15 720
       migration s g a ++ seed j
     ret
+  fn bringRain v s:m focus z amount ::
+    let goal ++ s.z amount
+    for j 0 128 ::
+      if ge s.z goal ::
+        ret
+      let d select eq and j 1 0 neg >>> j 1 >>> ++ j 1 1
+      let id and ++ focus d 127
+      let a :3 centerOf s id
+      for b LowAir ++ HighAir 1 ::
+        let source ++ :3 parcel a b Vapour
+        carry s source z min 8 -- goal s.z
+      if gt abs d 1 ::
+        let donor zone << id 8
+        let available max 0 -- s.donor 6
+        carry s donor z min available -- goal s.z
+        populateCloud s donor
+    ret
   fn cast v s:m g:m q:m p ::
     let power s.Selected; let charge ++ Energy power
     if lt s.charge Cost ::
       ret
-    let a bearing p; let z zone a; let r hash a s.Tick s.Seed; let next bank s
+    let a bearing p; let z :3 aloft s a; let r hash a s.Tick s.Seed; let next bank s
     let shore polar a ++ 2 max Sea elevation s a
     if or eq power Rain or eq power Storm eq power Blizzard ::
-      for j neg 1 2 ::
-        let slot zone and ++ a ** j 256 32767; put s slot ++ s.slot select eq power Storm 256 110
+      let focus :2 bodyID z
+      for j 0 3 ::
+        let id and ++ focus select eq j 0 0 select eq j 1 neg 1 1 127
+        let slot zone << id 8
+        bringRain s focus slot select eq power Storm 256 110
         put s ++ slot 2 select eq power Storm 24 neg 36
         put s ++ slot 7 select eq power Storm 3 2
         if eq power Blizzard ::
-          put s ++ slot 5 64
+          put s ++ slot 5 64; put s ++ CloudPhase id 2
+        populateCloud s slot
       if eq power Storm ::
         strike s g q next a shore r
     if eq power Volcano ::
@@ -92,11 +113,18 @@ decls :
   fn awaken v s:m g:m q:m ::
     for i 0 9 ::
       put s ++ Energy i Charge
-    for j 0 Sectors ::
-      let z zone << j 8; let r hash j 3 s.Seed
-      put s z ++ select eq and >>> r 6 31 0 38 6 and r 31
     put s Moon 3800; put s Fresh 1
-    fillAir s; garden s g q; populate s g; excavate s g q; colonize s g; ret
+    fillAir s
+    for j 0 Sectors ::
+      let a ++ << j 8 128; let r hash j 3 s.Seed
+      borne s j 0
+      let temp :4 temperature s a :3 cloudTop s j
+      let moist ++ select eq and >>> r 6 31 0 38 6 and r 31
+      let source ++ :3 parcel a CloudAir Vapour
+      put s source ++ moist :2 humidityLimit temp
+      condense s j temp
+    put s Condensed 0
+    garden s g q; populate s g; excavate s g q; colonize s g; ret
 entry 'cast'
 name powers
 )

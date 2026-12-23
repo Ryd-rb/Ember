@@ -38,6 +38,7 @@ decls :
   fn ambient i s:r p ::
     return airAt s bearing p radial p
   fn fillAir v s:m ::
+    prepareSky s
     put s Exhaled 0; put s Fixed 0; put s Settled 0; put s Suffocated 0
     for i 0 Sectors ::
       let a << i 8; put s ++ Vents i 0; put s ++ SmokeFilm i 0
@@ -156,12 +157,21 @@ decls :
       let heat ++ parcel a b Anomaly
       put s heat max 0 -- s.heat ++ 1 >>> s.heat 4
     ret
+  fn humidityLimit i temp ::
+    return clamp ++ 4 >> temp 2 0 18
   fn condense v s:m region temp ::
-    let a << region 8; let z ++ Sky << region 3
+    let a ++ << region 8 127; let z :3 aloft s a; let id :2 bodyID z
     let d parcel a CloudAir; let vapor ++ d Vapour; let smoke ++ d Aerosol
-    let limit clamp ++ 4 >> temp 2 0 18
+    let limit humidityLimit temp
     let wet max 0 -- s.vapor limit
-    carry s vapor z wet
+    carry s vapor z wet; put s Condensed ++ s.Condensed wet
+    let frost gt get s ++ z 5 0
+    put s ++ CloudPhase id select or frost le temp neg 6 2 select le temp 4 1 0
+    if and gt temp 0 and gt -- limit s.vapor 2 and le s.z 22 eq get s ++ z 2 0 ::
+      let left s.z
+      carry s z vapor min 2 -- limit s.vapor
+      put s Dispersed ++ s.Dispersed -- left s.z
+    populateCloud s z
     let dust ++ z 1
     carry s smoke dust ++ 1 >>> s.smoke 2
     let drift parcel ++ a select lt get s ++ d Wind 0 neg 256 256 CloudAir

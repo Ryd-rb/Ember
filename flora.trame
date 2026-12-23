@@ -90,7 +90,7 @@ decls :
         put s id 0; ret
       if inv anchored g p ::
         put s id 0; loosen q p; ret
-      let a get s ++ id 1; let water get s zone a
+      let a get s ++ id 1; let water get s :3 aloft s a
       leafGas s a -
       let minerals ++ zone a 6
       if or eq s.Season 3 and lt water 5 ne and r 3 0 ::

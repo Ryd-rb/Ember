@@ -161,9 +161,9 @@ decls :
     let r hash s.Tick town s.Seed
     let a and ++ s.town -- and r 511 256 32767
     let h :3 elevation s a
-    let cask ++ d Cask; let z :2 zone a
+    let cask ++ d Cask; let z :3 aloft s a
     if and lt s.cask 7 and gt s.z 25 gt get s ++ z 2 0 ::
-      put s z -- s.z 1; put s cask ++ s.cask 1
+      let caught :3 releaseDrop s z; put s cask ++ s.cask 1
     for j 0 18 ::
       let p :3 polar a ++ -- h 2 j; let k material g p
       if or eq k Ash eq k Fire ::

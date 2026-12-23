@@ -1135,13 +1135,26 @@ decls :
     let d sub p v2 zero f4
     return vec4 gold mul select eq form 0 .51 .158 exp2 mul -.009 dot d d
   fn weatherPos f2 item ::
-    let a ++ << item 8 128; let h float max 3310 get state ++ 32768 a
-    return mul unit a add h f167
+    let a and ++ ++ << item 8 128 ++ get state 149 get state ++ 131712 item 32767
+    let h ++ max 3310 get state ++ 32768 a 167
+    return mul unit a float max h get state ++ 131584 item
   fn vapor f4 index item ::
     let z ++ 256 << item 3
-    if lt ++ get state z get state ++ z 1 4 ::
+    let flash gt get state ++ z 3 0
+    if and inv flash eq ++ get state z get state ++ z 1 0 ::
       return v4 f-2 f-2 zero one
-    return quad index weatherPos item f228
+    return quad index weatherPos item select flash f274 f108
+  fn moisture f3 base x y ::
+    if or ge x 16 ge y 8 ::
+      return vec3 zero
+    if or lt x 0 lt y 0 ::
+      return vec3 zero
+    let droplet get state ++ ++ base << y 4 x
+    let liquid float >>> droplet 8
+    let potential sub float and >>> droplet 4 15 f8
+    let icy eq and droplet 15 13
+    let mass min 1.4 mul .94 liquid
+    return v3 mass select icy one zero mul mul .13 potential min one mass
   fn storm f4 sv:f2 item ::
     let z ++ 256 << item 3; let time div val 2 f120
     let pos weatherPos item; let p relative sv pos; let n div pos max length pos one
@@ -1158,22 +1171,34 @@ decls :
         let width abs sub q.x jag
         let spark add sub one smooth one f4 width mul .49 exp2 mul -.05 width
         return v4 .805 .912 one mul flash spark
-    let wind float get state ++ 5895 << item 4
-    let gust add mul 1.65 wind add mul f13 sin add mul time .48 float item mul f7 sin mul time .19
-    let d sub p v2 gust mul f7 sin add float item mul .26 time
-    let uv div d v2 add f28 mul wet f62 add f11 mul wet f21
-    let norm length uv
-    if lt norm 1.65 ::
-      let billow cloud add add mul uv v2 3.8 1.64 float item mul time v2 -.14 .034
-      let bowl sub norm mul .94 sub billow .42
-      let cover sub one smooth .61 1.13 bowl
-      let grey mix v3 .177 .231 .378 v3 .796 .874 .939 night
-      let soot sat div ash max one add amount ash
-      let shadow add .55 mul .41 smooth -.93 .64 add uv.y billow
-      let rain mul .065 float get state ++ z 7
-      let cloudCol mul grey mul shadow select charged .66 sub sub one rain mul .4 soot
-      return vec4 add cloudCol mul flash .67 mul cover mul wet .91
-    return vec4 zero
+    let base ++ 132096 << item 7
+    let d add floor p .5
+    let uv div d v2 9.55 f8
+    if or gt abs uv.x 10.1 gt abs uv.y 6.2 ::
+      return vec4 zero
+    let turbulence noise add add mul d .055 float item mul time v2 -.14 .034
+    let crest add mul .68 sin add mul .93 uv.x float item mul .58 sub turbulence .5
+    let address add uv v2 7.5 sub 3.5 crest
+    let grid floor address; let x int grid.x; let y int grid.y
+    let part fract address
+    let lower mix moisture base x y moisture base ++ x 1 y part.x
+    let higher mix moisture base x ++ y 1 moisture base ++ x 1 ++ y 1 part.x
+    let cloudLayer mix lower higher part.y
+    let veil mul sat div ash f24 sub one smooth .27 1.19 length div uv v2 f8 f3
+    let ball add mul .85 cloudLayer.x mul .36 sub turbulence .54
+    let cover max mul .66 veil smooth .09 .69 ball
+    if le cover .004 ::
+      return vec4 zero
+    let grey mix v3 .177 .231 .378 v3 .823 .892 .951 night
+    let soot sat div ash max one add amount ash
+    let sunbeam smooth f-3 f3 add uv.y sub turbulence higher.x
+    let shadow add .59 mul .36 sunbeam
+    let rain mul .065 float get state ++ z 7
+    let tone mul shadow select charged .64 sub sub one rain mul .46 soot
+    let spark add mul .077 cloudLayer.y mul .045 cloudLayer.z
+    let cloudCol add mul grey tone mul v3 .73 .89 one spark
+    let edge add .56 mul .38 wet
+    return vec4 add cloudCol mul flash .67 mul cover edge
   fn shape i base slot ::
     return get shapes ++ base slot
   fn measure f32 base slot ::

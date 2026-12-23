@@ -95,7 +95,7 @@ decls :
     put s Moon 8192; put s Solar 8192
     if eq h :3 tideHeight s 0 ::
       return 321
-    put s Calendar 17279
+    put s CloudTravel 0; put s Calendar 17279
     for i 0 4 ::
       put s Calendar sub mul add i 1 17280 1
       clockwork s g q bank s
@@ -2262,7 +2262,7 @@ decls :
     let center 128; let pos polar center :5 fallHeight s center Water 0
     if :8 weatherDrop s g q 0 center Water 0 ::
       return 882
-    put s z 4
+    put s z 4; set pos polar center :5 fallHeight s center Water 0
     if inv :8 weatherDrop s g q 0 center Water 0 ::
       return 883
     if or ne s.z 3 ne material g pos Water ::
@@ -2285,7 +2285,7 @@ decls :
       return 887
     let frozen 0
     for x C add C 190 ::
-      for y 626 678 ::
+      for y 600 678 ::
         if eq material g index x y Snow ::
           set frozen add frozen 1
     if or ne frozen 3 ne s.Rainfall add count 4 ::
@@ -2596,10 +2596,9 @@ decls :
     front s g q 0 0 97
     if or ne s.SmokeFilm 2 ne get s add z 6 2 ::
       return 957
-    let r :4 hash 128 add 98 739 s.Seed
-    let a add 33 add and r 127 and >>> r 7 63
-    let block polar a :5 fallHeight s a Water >>> r 14
-    let count s.Rainfall; write g block Rock
+    let a :5 rainAngle s 0 add 98 739 0
+    let block polar a :5 fallHeight s a Water 0
+    let count s.Rainfall; paint g q 0 :2 col block :2 row block 7 Rock 91
     front s g q 0 0 98
     if or ne s.Rainfall count or ne s.SmokeFilm 2 ne material g block Rock ::
       return 958
@@ -3633,7 +3632,13 @@ decls :
     set code :4 wetBasin s g q
     if ne code 0 ::
       return code
-    return :4 lavaContact s g q
+    set code :4 lavaContact s g q
+    if ne code 0 ::
+      return code
+    set code :4 closedWater s g q
+    if ne code 0 ::
+      return code
+    return :4 thunderhead s g q
 entry 'validate'
 name scenarios
 )

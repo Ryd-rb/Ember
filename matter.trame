@@ -6,8 +6,6 @@ Moves bits Sand Water Lava Fire Smoke Steam Ash Snow
 Breath bits Air Smoke Steam
 )
 decls :
-  fn zone i a ::
-    return ++ Sky << and >>> a 8 127 3
   fn flagWord i p ::
     return ++ 65536 or << block p 1 and >>> p 15 1
   fn flagBit i p ::

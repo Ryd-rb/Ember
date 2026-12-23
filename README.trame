@@ -62,7 +62,9 @@ notes :
   'atmosphere.trame starts with an approximate dry Earth mix from https://www.noaa.gov/jetstream/atmosphere. It tracks nitrogen, oxygen, argon, carbon dioxide, water vapor, suspended soot, heat and wind in four layers of 128 regions.'
   'Air thins with height. Fires and breathing consume oxygen and release carbon dioxide. Plants exchange these gases in daylight. Hot smoke drifts and rises. Trapped steam condenses and smoke collects beneath ceilings or deposits soot.'
   'Smoke and mist leave a haze as they disperse. Cave chambers exchange air along the shaft to its surface opening. Obstructed shafts retain gases and excess moisture drips from cold ceilings.'
-  'weather.trame uses smoke to seed precipitation. Washed soot feeds plants. Drizzle, steady rain and downpours spend stored moisture on individual drops of water or snow. The rain power stays calm and the storm power brings lightning.'
+  'clouds.trame carries 128 cloud bodies. Each holds a local grid of 16 by 8 parcels of water and ice. Their weight, phase and separated charges travel with the body. Upper winds shift the whole grid over land and sea. Mineral deposits stay on the ground.'
+  'Seas supply vapor to low air. Air currents lift it, cold air condenses it, and warm dry air reclaims droplets. Cloud water starts as humidity. The weather powers gather available moisture from neighboring bodies and air parcels.'
+  'weather.trame uses smoke to seed precipitation. Washed soot feeds plants. Drizzle, steady rain and downpours take mass from the cloud where each drop falls. Blocked drops stay in the cloud. Rain recharges soil, springs and storage barrels. Snow and ice return meltwater.'
   'Meteor and volcanic blasts transfer displaced water, ice, snow and steam to the atmosphere. Burning fuel and displaced smoke feed airborne soot. Crushed ground contributes dust and minerals. Lightning also preserves the smoke and steam it displaces.'
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
@@ -106,6 +108,7 @@ notes :
   'Case 17 looks for unsupported walkers over three consecutive turns. It packs incident count, longest gap and affected groups into 16, 10 and 5 bits. The check recognizes miners only when a live hatch, worker, cable length and shaft position agree. The group bits cover humans, goblins, land animals, crabs and cave wildlife.'
   'Case 18 counts absorption, underground transfers, springs and moisture returned to the air in 10, 10, 5 and 6 bits.'
   'Case 19 counts hardened cells, quenches, steam vents and bursts of molten rock in 10, 10, 6 and 5 bits.'
+  'Case 20 counts sea evaporation, condensed vapor, water returned to air by dissipating clouds and precipitation in 10, 10, 6 and 5 bits.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -113,11 +116,11 @@ target windows-x64-vulkan13
 
 entry main
 
-sources :28 main planet orbit crust atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks waterChecks scenarios laws optics
+sources :29 main planet orbit crust clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks waterChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1489741; :4 6221105 1 720 3300896; :4 6221105 2 720 214878
-  :4 20261222 0 720 1793566; :4 20261222 1 720 3384580; :4 20261222 2 720 327028
-  :4 neg 123456789 0 720 1732800; :4 neg 123456789 1 720 3402516; :4 neg 123456789 2 720 248188
-  :4 6221105 3 720 435309; :4 6221105 4 960 2047
+  :4 6221105 0 720 1550990; :4 6221105 1 720 3412154; :4 6221105 2 720 284615
+  :4 20261222 0 720 1812572; :4 20261222 1 720 3403836; :4 20261222 2 720 343930
+  :4 neg 123456789 0 720 1774875; :4 neg 123456789 1 720 3434090; :4 neg 123456789 2 720 278328
+  :4 6221105 3 720 484271; :4 6221105 4 960 2047
 )
