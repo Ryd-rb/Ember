@@ -2202,6 +2202,8 @@ decls :
       return 867
     if :9 slide g q 0 p 1 Water - - ::
       return 868
+    if :9 deflect g q 0 p Water 1 4 71 ::
+      return 1018
     if ne material g leak Air ::
       return 869
     if :8 spill g q 0 p 1 1 2 ::

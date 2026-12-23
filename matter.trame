@@ -210,7 +210,10 @@ decls :
     let span max abs -- C col p abs -- C row p
     while lt distance min span speed ::
       let dest neighbor next dir
-      if or ne read g dest Air inv corner g next dir ::
+      let open eq read g dest Air
+      if open ::
+        set open corner g next dir
+      if inv open ::
         transfer g q bank p next v Air
         rememberFlow q next tick dir speed; ret
       set next dest; set distance ++ distance 1
@@ -218,9 +221,11 @@ decls :
     rememberFlow q next tick dir speed; ret
   fn deflect b g:m q:m bank p v dir speed tick ::
     let dest neighbor p dir
-    if inv and inside col dest row dest corner g p dir ::
+    if inv inside col dest row dest ::
       return -
     if ne read g dest Air ::
+      return -
+    if inv corner g p dir ::
       return -
     transfer g q bank p dest v Air
     rememberFlow q dest tick dir -- speed 1; return +
@@ -240,8 +245,6 @@ decls :
     let dest neighbor p dir
     if inv inside col dest row dest ::
       return -
-    if inv corner g p dir ::
-      return -
     let other read g dest; let t kind other
     if ne t Air ::
       if gas ::
@@ -256,18 +259,20 @@ decls :
       let drop ++ ** a -- col dest col p ** b -- row dest row p
       if le drop select or eq k Sand or eq k Snow eq k Ash div ** force 2 5 1 ::
         return -
+    if inv corner g p dir ::
+      return -
     if slow ::
       schedule q bank block p; return +
     transfer g q bank p dest read g p other; return +
   fn spill b g:m q:m bank p down dir range ::
     let cursor p; let x -- col p C; let y -- row p C; let rr ++ ** x x ** y y
     for i 0 range ::
-      if inv corner g cursor dir ::
-        return -
-      set cursor neighbor cursor dir
+      let src cursor; set cursor neighbor cursor dir
       if inv inside col cursor row cursor ::
         return -
       if ne material g cursor Air ::
+        return -
+      if inv corner g src dir ::
         return -
       let dest neighbor cursor down
       let dx -- col dest C; let dy -- row dest C
@@ -319,12 +324,13 @@ decls :
     let slow and eq k Lava ne and >>> r 10 3 0
     if and inv gas gt max abs a abs b 1 ::
       let dest neighbor p down
-      if and eq read g dest Air corner g p down ::
-        if eq k Water ::
-          rapid g q bank p v dest down tick flow; ret
-        if slow ::
-          schedule q bank block p; ret
-        transfer g q bank p dest v Air; ret
+      if eq read g dest Air ::
+        if corner g p down ::
+          if eq k Water ::
+            rapid g q bank p v dest down tick flow; ret
+          if slow ::
+            schedule q bank block p; ret
+          transfer g q bank p dest v Air; ret
     if eq k Water ::
       if impact g q bank p v down side tick flow ::
         ret
