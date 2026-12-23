@@ -970,10 +970,25 @@ decls :
     if or hard material g p inv stands g p d ::
       let moved fall s g id
     ret
-  fn afterFlow v s:m g:r ::
+  fn rideStream v s:m g:r q:r id ::
+    let k s.id
+    if or eq k 0 inv or eq get s ++ id 7 Swim or eq k Minnow eq k Tuna ::
+      ret
+    let p get s ++ id 12; let flow :4 incoming q p ++ s.Tick 1
+    if lt flow 16 ::
+      ret
+    if and eq k People or ne get s ++ dossier id 6 0 :3 away s id ::
+      ret
+    if and eq k Goblin ne get s ++ id 15 0 ::
+      ret
+    let dest neighbor p and flow 7
+    if wetStroke g p dest ::
+      put s ++ id 12 dest; put s ++ id 1 :2 bearing dest; put s ++ id 2 radial dest
+    ret
+  fn afterFlow v s:m g:r q:r ::
     for j 0 >>> Actors 3 ::
-      let i ++ << j 3 and s.Tick 7
-      resettle s g animal i
+      let i ++ << j 3 and s.Tick 7; let id animal i
+      resettle s g id; rideStream s g q id
     ret
   fn stranded b s:m g:r id wet:b ::
     let strain ++ dossier id 15

@@ -4161,6 +4161,59 @@ decls :
     if ne get s add bio 15 0 ::
       return 1004
     return 0
+  fn rapids i s:m g:m q:m ::
+    blank s g q 6221105
+    for i 0 Actors ::
+      put s animal i 0
+    let a 0; let h 3380; let p polar a h
+    let jet sub p 1; let to add p 1; let next add to 1
+    write g jet Water; write g p Leaves; write g to LivingWood
+    write g to Water; write g next Water
+    write g add p S Water; write g add to S Water
+    let villager animal 0; let held animal 8; let rider animal 16
+    let deer animal Land; let bird animal Birds; let fish animal Marine
+    let scout :3 goblin Deep 0; let guard :3 goblin Deep 8; let town village 0
+    spawn s villager People a h town 610 2
+    spawn s held People a h town 610 3
+    spawn s rider People a h town 610 4
+    spawn s deer Deer a h 0 400 12
+    spawn s bird Heron a h 0 300 24
+    spawn s fish Minnow a h 0 80 38
+    spawn s scout Goblin a h Deep 530 17
+    spawn s guard Goblin a h Deep 500 83
+    put s add :2 dossier held 6 Deep; put s :2 token rider town
+    put s add guard 15 Climbing
+    put s add villager 7 Swim; put s add held 7 Swim; put s add rider 7 Swim
+    put s add bird 7 Swim; put s add deer 7 Swim
+    put s add scout 7 Swim; put s add guard 7 Swim
+    if inv :10 impact g q 0 jet Water 2 neg 1 0 34 ::
+      return 2030
+    afterFlow s g q
+    for j 0 5 ::
+      let id select eq j 0 villager select eq j 1 deer select eq j 2 bird select eq j 3 fish scout
+      if or ne get s add id 12 to ne get s add id 14 p ::
+        return 2031
+      if or ne get s add id 1 :2 bearing to ne get s add id 2 :2 radial to ::
+        return 2032
+    if or ne get s add held 12 p or ne get s add guard 12 p ne get s add rider 12 p ::
+      return 2033
+    if or ne material g p Water or ne :3 understory g p Leaves ne :3 understory g to LivingWood ::
+      return 2034
+    let pos add villager 12
+    put s Tick 8; rememberFlow q to 0 0 4; afterFlow s g q
+    if ne s.pos to ::
+      return 2035
+    rememberFlow q to 8 0 1; afterFlow s g q
+    if ne s.pos to ::
+      return 2036
+    write g next Rock; write g sub to S Ice; write g sub next S Water
+    rememberFlow q to 8 7 3; afterFlow s g q
+    if ne s.pos to ::
+      return 2037
+    write g sub to S Water; afterFlow s g q
+    if ne s.pos sub next S ::
+      return 2038
+    return 0
   fn movingFloor i s:m g:m q:m ::
     blank s g q 6221105
     for i 0 Actors ::
@@ -4170,21 +4223,21 @@ decls :
     let crab animal 824; let tide add :2 dossier crab 11
     spawn s crab Crab a h 0 270 18
     write g p Water; write g floor Sand; write g deep Water
-    afterFlow s g
+    afterFlow s g q
     if or ne get s add crab 12 p ne s.tide 0 ::
       return 1005
     write g floor Water; write g add deep S Rock
-    afterFlow s g
+    afterFlow s g q
     if or ne get s add crab 12 floor ne s.tide 1 ::
       return 1006
-    afterFlow s g
+    afterFlow s g q
     if ne get s add crab 12 floor ::
       return 1007
     behave s g q 0 crab 18
     if or ne get s add crab 12 deep ne s.tide 0 ::
       return 1008
     write g p Air; write g floor Water; plantFeet s crab p
-    afterFlow s g
+    afterFlow s g q
     if or ne get s add crab 12 floor ne s.tide 1 ::
       return 1009
     let rider animal 0; let den Deep
@@ -4192,38 +4245,38 @@ decls :
     let passenger add :2 dossier rider 6
     spawn s rider People a h home 550 11
     put s add d Digger rider
-    afterFlow s g
+    afterFlow s g q
     if ne get s add rider 12 p ::
       return 1010
     put s add d Digger 0; put s passenger den
-    afterFlow s g
+    afterFlow s g q
     if ne get s add rider 12 p ::
       return 1011
     put s passenger 0; put s add :2 dossier rider 15 19
-    afterFlow s g
+    afterFlow s g q
     if ne get s add rider 12 p ::
       return 1012
     write g floor Air
-    afterFlow s g
+    afterFlow s g q
     if ne get s add rider 12 floor ::
       return 1013
     let climber :3 goblin den 0
     spawn s climber Goblin a h den 370 4; put s add climber 15 Climbing
-    afterFlow s g
+    afterFlow s g q
     if ne get s add climber 12 p ::
       return 1014
     put s add climber 15 0
-    afterFlow s g
+    afterFlow s g q
     if ne get s add climber 12 floor ::
       return 1015
     let deer animal Land
     spawn s deer Deer a h 0 420 23
     write g p Water
-    afterFlow s g
+    afterFlow s g q
     if ne get s add deer 12 p ::
       return 1016
     write g p Rock
-    afterFlow s g
+    afterFlow s g q
     if ne get s add deer 12 sub p S ::
       return 1017
     return 0
@@ -5037,6 +5090,9 @@ decls :
     if ne code 0 ::
       return code
     set code shoreChecks s g q
+    if ne code 0 ::
+      return code
+    set code rapids s g q
     if ne code 0 ::
       return code
     set code movingFloor s g q
