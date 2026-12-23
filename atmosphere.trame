@@ -104,18 +104,35 @@ decls :
     put s ++ Vents sector mouth
     put s ++ parcel << sector 8 CaveAir Duct first; ret
   fn porous b g:r p ::
-    return ne and :2 bits kind read g p :5 bits Air Smoke Steam Grass 0
+    return ne and :2 bits kind read g p :6 bits Air Smoke Steam Grass Leaves 0
   fn gap b g:r p ::
     if porous g p ::
       return +
-    return or or porous g ++ p 3 porous g -- p 3 or porous g ++ p 24576 porous g -- p 24576
+    for j 0 8 ::
+      let width ** 3 -- :3 neighbor p j p
+      if porous g ++ p width ::
+        return +
+    return -
+  fn inletAir b g:r p ::
+    if porous g p ::
+      return +
+    let down :2 nadir p; let up ++ down 4
+    for side 0 2 ::
+      let dir ++ down select eq side 0 2 6
+      let place p
+      for j 0 4 ::
+        set place :3 neighbor place dir
+        let above :3 neighbor place up
+        if and porous g place and porous g above porous g :3 neighbor above up ::
+          return +
+    return -
   fn vented b s:r g:r region ::
     let p get s ++ Vents region
     if eq p 0 ::
       return -
-    if inv porous g p ::
-      return -
     let duct get s ++ parcel << region 8 CaveAir Duct
+    if inv select eq duct 0 porous g p inletAir g p ::
+      return -
     if ne duct 0 ::
       for j 1 ++ Passes 1 ::
         let tip get s ++ duct j; let tail get s -- ++ duct j 1
@@ -147,6 +164,15 @@ decls :
       carry s p q ++ updraft >>> s.p 2
       let top ++ high i
       carry s top q ++ 1 >>> s.top 4
+    let duct get s ++ cave Duct
+    let adjacent ++ cave select eq region 127 neg 2032 16
+    if and ne duct 0 eq duct get s ++ adjacent Duct ::
+      blendAir s cave adjacent 5
+      for i Vapour ++ Aerosol 1 ::
+        let src ++ cave i; let dest ++ adjacent i
+        let diff -- s.src s.dest
+        let out select gt diff 0 src dest; let into select gt diff 0 dest src
+        carry s out into >>> abs diff 3
     if vented s g region ::
       let outlet parcel bearing get s ++ Vents region LowAir
       blendAir s cave outlet 3

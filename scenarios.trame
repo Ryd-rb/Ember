@@ -2903,6 +2903,62 @@ decls :
       return 948
     put s man 0
     return 0
+  fn cleanAir i s:m g:m q:m ::
+    blank s g q 7408
+    let a 0; let d :3 parcel a LowAir
+    let tree herb 0; let kelp herb 1
+    let p polar 0 3370; let o add d Oxygen; let carbon add d Carbon
+    put s Solar 0; put s Heights 3360
+    remember s tree Sapling a p 48 510
+    remember s kelp Algae a p 48 211
+    let total :3 gasTotal s d; let qty s.o
+    canopyGas s tree -
+    if or le s.Fixed 30 ne sub s.o qty s.Fixed ::
+      return 1501
+    let amount s.Fixed
+    canopyGas s kelp +
+    if or le sub s.Fixed amount 18 ne :3 gasTotal s d total ::
+      return 1502
+    put s Solar 16384; let before s.o
+    canopyGas s tree -
+    if or ne s.o sub before 1 ne s.Exhaled 1 ::
+      return 1503
+    put s Solar 0; put s carbon 124; canopyGas s tree -
+    if ne s.carbon 120 ::
+      return 1504
+    let first add Deep Trail
+    let point polar 0 3260
+    for j 0 add Passes 1 ::
+      put s add first j :5 between point p j Passes
+    linkAir s point first p
+    write g p Leaves
+    if inv :4 vented s g 0 ::
+      return 1505
+    write g p Wood
+    if inv :4 vented s g 0 ::
+      return 1506
+    for j neg 7 8 ::
+      write g add p j Rock
+    if :4 vented s g 0 ::
+      return 1507
+    for j neg 7 8 ::
+      write g add p j Water
+    if :4 vented s g 0 ::
+      return 1508
+    let below :3 parcel 0 CaveAir; let annex :3 parcel 256 CaveAir
+    put s add Vents 1 p; put s add annex Duct first
+    let x add below Oxygen; let y add annex Oxygen
+    let smoke add annex Aerosol; let vapor add below Vapour
+    put s smoke 40; put s vapor 48; put s x sub s.x 2000
+    let both add s.x s.y; let low s.x
+    breeze s g 0
+    if or le s.x low ne add s.x s.y both ::
+      return 1509
+    if or ne add s.vapor get s add annex Vapour 48 ne get s add annex Vapour 6 ::
+      return 1510
+    if or ne s.smoke 35 ne add get s add below Aerosol s.SmokeFilm 5 ::
+      return 1511
+    return 0
   fn ventChecks i s:m g:m q:m ::
     blank s g q 911
     put s Heights 3380
@@ -3918,6 +3974,9 @@ decls :
     if ne code 0 ::
       return code
     set code tideland s g q
+    if ne code 0 ::
+      return code
+    set code cleanAir s g q
     if ne code 0 ::
       return code
     set code ventChecks s g q

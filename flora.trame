@@ -83,6 +83,19 @@ decls :
       if or :2 soil k eq k Ice ::
         return +
     return -
+  fn canopyGas v s:m id wet:b ::
+    let a get s ++ id 1; let age min 48 get s ++ id 4
+    leafGas s a wet
+    let light :3 daylight s a
+    if and gt light 0 ge age 8 ::
+      let area select wet 3 select eq s.id Sapling 5 1
+      let energy */ ** area >>> age 3 light One
+      let d :3 parcel a LowAir
+      let reserve ** 12 get s ++ d Ratio
+      let budget max 0 -- get s ++ d Carbon reserve
+      let release :6 convert s d Carbon Oxygen min energy budget
+      put s Fixed ++ s.Fixed release
+    ret
   fn tend v s:m g:m q:m bank id r ::
     let species s.id
     if eq species 0 ::
@@ -91,14 +104,14 @@ decls :
     otherwise eq species Algae ::
       if inv roots s id k ::
         ret
-      leafGas s get s ++ id 1 +
+      canopyGas s id +
     ::
       if ne k select eq species Sapling Wood Grass ::
         put s id 0; ret
       if inv anchored g p ::
         put s id 0; loosen q p; ret
       let a get s ++ id 1; let water get s :3 aloft s a
-      leafGas s a -
+      canopyGas s id -
       let minerals ++ zone a 6
       if or eq s.Season 3 and lt water 5 ne and r 3 0 ::
         ret

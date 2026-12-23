@@ -64,7 +64,7 @@ notes :
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust. The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
   'atmosphere.trame starts with an approximate dry Earth mix from https://www.noaa.gov/jetstream/atmosphere. It tracks nitrogen, oxygen, argon, carbon dioxide, water vapor, suspended soot, heat and wind in four layers of 128 regions.'
   'Air thins with height. Fires and breathing consume oxygen and release carbon dioxide. Plants exchange these gases in daylight. Hot smoke drifts and rises. Trapped steam condenses and smoke collects beneath ceilings or deposits soot.'
-  'Smoke and mist leave a haze as they disperse. Cave chambers exchange air along the shaft to its surface opening. Obstructed shafts retain gases and excess moisture drips from cold ceilings.'
+  'Growing canopies and kelp convert more carbon dioxide into oxygen in stronger light. Smoke and mist leave a haze as they disperse. Cave chambers exchange air along the shaft to its surface opening. Adjoining rooms on the same shaft share air. Leaves pass air and gaps beside the ladder let it circulate around narrow planks. Fully blocked shafts retain gases and excess moisture drips from cold ceilings.'
   'clouds.trame carries 128 cloud bodies. Each holds a local grid of 16 by 8 parcels of water and ice. Their weight, phase and separated charges travel with the body. Upper winds shift the whole grid over land and sea. Mineral deposits stay on the ground.'
   'Clouds travel independently. Each has a height, a fractional longitude, a wind speed and a climb rate. They shear past one another, follow air currents over ridges, and draw vapor from the air where they are. When clouds cross, each rain band spends its own water.'
   'High clouds streak out in the wind. Some banks break into tufts or form broad layers. Charge builds into a storm gradually. Soot in caves settles in the local region even when the wind has carried the clouds away.'
@@ -142,7 +142,7 @@ sources :33 main planet orbit crust pockets clouds atmosphere matter support rub
 
 verify :
   :4 6221105 0 720 1754973; :4 6221105 1 720 3545697; :4 6221105 2 720 489347
-  :4 20261222 0 720 2279715; :4 20261222 1 720 3869392; :4 20261222 2 720 849816
-  :4 neg 123456789 0 720 2105193; :4 neg 123456789 1 720 3789284; :4 neg 123456789 2 720 627254
+  :4 20261222 0 720 2279768; :4 20261222 1 720 3869392; :4 20261222 2 720 849816
+  :4 neg 123456789 0 720 2105324; :4 neg 123456789 1 720 3789284; :4 neg 123456789 2 720 627254
   :4 6221105 3 720 728769; :4 6221105 4 960 2047
 )
