@@ -7,6 +7,12 @@ TieOff 29
 Rooms 32
 Spans 48
 Passes 12
+RoomCount 158
+Pattern 159
+Branch 160
+Elbows 176
+Neighbors 192
+Crossings 155
 )
 decls :
   fn cavern i i ::
@@ -25,9 +31,10 @@ decls :
     let length max 1 distanceTo p d; let n ++ 1 div length wide
     for i 0 ++ n 1 ::
       let mote between p d i n
-      let x col mote; let y row mote; let radius ++ wide and mix ++ i seed 1
+      let x col mote; let y row mote
+      let radius ++ wide and mix ++ >>> i 2 seed 3
       for j neg radius ++ radius 1 ::
-        let side -- radius div ** j j ++ radius radius
+        let side :4 halfSpan radius radius abs j
         let first index -- x side ++ y j
         for u first ++ first ++ << side 1 1 ::
           write g u Air
@@ -35,7 +42,8 @@ decls :
   fn chamber v g:m center width seed ::
     let x col center; let y row center; let h max 1 radial center
     let nx div << -- x C 10 h; let ny div << -- y C 10 h
-    let floor neg >>> width 2; let crown >>> width 1; let pigment or Rock << Quartz 4
+    let floor neg >>> width 2; let crown >> ** width ++ 98 and >>> seed 10 63 8
+    let pigment or Rock << select eq and seed 3 0 Iron Quartz 4
     let stride ++ width 9
     for j neg stride ++ stride 1 ::
       let across ++ ** ny stride ** nx j
@@ -45,7 +53,7 @@ decls :
         let u >> across 10; let v >> height 10; let edge abs u
         if lt edge width ::
           let foot ++ floor >> max 0 -- edge >>> ** width 3 2 1
-          let tooth and hash >> u 2 seed 31 7
+          let tooth ++ and hash >> u 2 seed 31 7 >> :2 sinq ++ seed ** u 17 7
           let roof -- ++ crown tooth div ** u u << width 1
           if and gt v foot le v roof ::
             write g i Air
@@ -53,6 +61,34 @@ decls :
             if eq material g i Rock ::
               write g i pigment
         set across -- across ny; set height ++ height nx
+    ret
+  fn grotto v g:m center width seed ::
+    let x col center; let y row center; let h radial center
+    let nx div << -- x C 10 h; let ny div << -- y C 10 h
+    let tall ++ 10 and >>> seed 10 31
+    let stride ++ max tall width 12
+    let base neg >>> width 2; let rough ++ 1 and >>> seed 15 3
+    let vein or Rock << select eq and seed 3 0 Iron select eq and seed 3 1 Limestone Quartz 4
+    let pitch ++ 13 and >>> seed 19 63
+    for j neg stride ++ stride 1 ::
+      let across ++ ** ny stride ** nx j
+      let level -- ** ny j ** nx stride
+      let first index -- x stride ++ y j
+      for p first ++ first ++ << stride 1 1 ::
+        let u >> across 10; let v >> level 10; let edge abs u
+        if lt edge width ::
+          let wiggle >> ** :2 sinq ++ seed ** pitch u rough 10
+          let taper div ** u u width
+          let shelf ++ base ++ wiggle >> taper 2
+          let rib and hash >> u 2 seed 517 3
+          let slope div ** tall taper width
+          let vault -- ++ tall ++ rib wiggle slope
+          if and gt v shelf le v vault ::
+            write g p Air
+          if or eq v ++ vault 1 eq v shelf ::
+            if and eq and rib 1 0 eq material g p Rock ::
+              write g p vein
+        set across -- across ny; set level ++ level nx
     ret
   fn mouth i s:r home sector seed ::
     let angle select gt get s ++ home 9 0 s.home ++ << sector 11 1024
@@ -114,21 +150,82 @@ decls :
       linkAir s root first exitPos
       catwalk s g id; wake q 0 col exitPos row exitPos
     ret
+  fn grottoPos i s:r den n ::
+    return get s ++ den select eq n 0 12 ++ -- Rooms 1 n
+  fn reach i s:r den n ::
+    return get s ++ den select eq n 0 0 ++ -- Spans 1 n
+  fn routeCorner i s:r den u v ::
+    let node -- max u v 1
+    let source get s ++ ++ den Branch node
+    return select eq source min u v get s ++ ++ den Elbows node 0
+  fn joinRooms v s:m den u v ::
+    let a ++ ++ den Neighbors u; let b ++ ++ den Neighbors v
+    put s a or s.a bits v; put s b or s.b bits u
+    ret
+  fn roomSite i s:r den n size seed ::
+    let root get s ++ den 12
+    let style get s ++ den Pattern
+    let width ++ 277 and style 127
+    let height ++ 146 and >>> style 8 127
+    let slant -- and >>> style 16 127 64
+    let best root; let top neg 8000
+    for k 0 18 ::
+      let r hash n k seed
+      let u >> ** -- and r 511 256 width 8
+      let lift >> ** -- and >>> r 10 511 256 height 8
+      let v :4 clamp ++ lift >> ** u slant 8 neg 330 293
+      let pos offsetAt root u v
+      let score 200
+      for j 0 n ::
+        let gap -- distanceTo pos grottoPos s den j ++ size reach s den j
+        set score min score gap
+      set score ++ min score 62 and >>> r 20 31
+      if gt score top ::
+        set best pos; set top score
+    return best
+  fn attach v s:m g:m den n seed ::
+    let pos grottoPos s den n; let best 8192; let second 8192
+    let main 0; let side 0
+    for j 0 n ::
+      let d distanceTo pos grottoPos s den j
+      let score ++ -- d >>> reach s den j 1 and hash n j seed 31
+      otherwise lt score best ::
+        set second best; set side main; set main j; set best score
+      ::
+        if lt score second ::
+          set second score; set side j
+    let from grottoPos s den main
+    let bend between from pos ++ 3 and seed 3 10
+    set bend offsetAt bend -- and >>> seed 4 63 32 -- and >>> seed 10 63 32
+    if eq main 0 ::
+      let dx -- col pos col from; let dy -- row pos row from
+      let cross -- ** -- col from C dy ** -- row from C dx
+      let dir select lt cross 0 neg 1 1
+      set bend offsetAt from ** dir ++ s.den 13 -- and >>> seed 16 31 9
+    let edgeSlot -- n 1
+    put s ++ ++ den Branch edgeSlot main; put s ++ ++ den Elbows edgeSlot bend
+    joinRooms s den main n
+    bore g from bend ++ 5 and >>> seed 3 3 seed
+    bore g bend pos ++ 4 and >>> seed 19 3 mix seed
+    let quality and lt second 323 ne side 0
+    let link lt and >>> seed 21 7 and >>> get s ++ den Pattern 26 7
+    if and quality link ::
+      joinRooms s den side n
+      bore g pos grottoPos s den side ++ 4 and >>> seed 25 3 xor seed 537
+      put s Crossings ++ s.Crossings 1
+    ret
   fn wings v s:m g:m id ::
-    let root get s ++ id 12; let seed get s ++ id 8
-    for side 0 2 ::
-      let dir select eq side 0 neg 1 1; let last root
-      for j 0 4 ::
-        let n ++ << side 2 j; let r hash n id seed
-        let wing select eq j 0 197 select eq j 1 333 select eq j 2 287 148
-        let drop select eq j 0 neg 96 select eq j 1 neg 21 select eq j 2 114 172
-        let across ** dir ++ wing -- and r 63 32
-        let pos offsetAt root across ++ drop -- and >>> r 8 63 32
-        let width ++ 28 and >>> r 16 31
-        put s ++ ++ id Rooms n pos; put s ++ ++ id Spans n width
-        bore g last pos ++ 5 and >>> r 12 3 r; chamber g pos width r
-        set last pos
-      bore g last root 7 ++ seed side
+    let seed get s ++ id 8; let count ++ 8 and >>> seed 18 7
+    put s ++ id RoomCount count; put s ++ id Pattern mix xor seed 499
+    put s Burrows ++ s.Burrows ++ count 1
+    for j 0 count ::
+      let n ++ j 1; let r hash n id seed
+      let size ++ 22 rem and r 1023 44
+      let pos roomSite s id n size r
+      put s ++ ++ id Rooms j pos; put s ++ ++ id Spans j size
+      grotto g pos size r
+    for j 1 ++ count 1 ::
+      attach s g id j hash j 1467 seed
     ret
   fn causeway v g:m root size ::
     let height neg >>> size 2
@@ -158,7 +255,7 @@ decls :
     put s ++ id 3 a; put s ++ id 4 level; put s ++ id 5 home
     put s ++ id 8 seed; put s ++ id 12 root
     chamber g root size seed; causeway g root size
-    put s Burrows ++ s.Burrows 9; ret
+    ret
   fn bySize v s:m ::
     for i 0 Towns ::
       let id cavern i; let rank 0
@@ -181,7 +278,7 @@ decls :
       let floor :5 foothold g pos 0 42
       if ne floor 0 ::
         plantFeet s slot floor; put s ++ slot 1 bearing floor
-    put s ++ slot 9 and j 3; put s ++ slot 15 and j 4; ret
+    put s ++ slot 7 pos; put s ++ slot 9 ++ j 1; put s ++ slot 15 0; ret
   fn excavate v s:m g:m q:m ::
     for i 0 Towns ::
       hollow s g q i
@@ -189,7 +286,7 @@ decls :
       let den cavern i; shaft s g q den; wings s g den
       if gt get s ++ den 2 Sea ::
         let first ++ den Trail; let exitPos get s ++ first Passes
-        for j 0 8 ::
+        for j 0 get s ++ den RoomCount ::
           linkAir s get s ++ ++ den Rooms j first exitPos
     for i 0 Towns ::
       for j 0 8 ::
@@ -226,6 +323,50 @@ decls :
     if or eq spot 0 ne and Hot :2 bits material g spot 0 ::
       return -
     return walkTunnel s g id spot 3
+  fn chooseExit i mask last r ::
+    let open and mask inv :2 bits last
+    let links select eq open 0 mask open
+    for i 0 16 ::
+      let next and ++ r i 15
+      if ne and links :2 bits next 0 ::
+        return next
+    return last
+  fn itinerary v s:m den id pos ::
+    let hop ++ id 9; let prior ++ id 15; let goal ++ id 13
+    let from s.hop
+    if ge s.prior 96 ::
+      put s goal grottoPos s den from; put s prior -- s.prior 96
+      put s ++ id 7 pos; put s ++ id 8 0; ret
+    if ge s.prior 64 ::
+      put s hop -- s.prior 64; put s prior from; set from s.hop
+    otherwise ge s.prior 32 ::
+      put s goal grottoPos s den -- s.prior 32
+      put s prior ++ s.prior 32
+    ::
+      let exits get s ++ ++ den Neighbors from
+      let n chooseExit exits s.prior hash id s.Tick s.Seed
+      let turn routeCorner s den from n
+      otherwise eq turn 0 ::
+        put s prior ++ n 64; put s goal grottoPos s den n
+      ::
+        put s goal turn; put s prior ++ 32 n
+    put s ++ id 7 pos; put s ++ id 8 0; ret
+  fn caveFlight v s:m g:r den id pos ::
+    let goal ++ id 13; let start ++ id 7; let age ++ id 8
+    if eq pos s.goal ::
+      itinerary s den id pos
+    let distance max 1 distanceTo s.start s.goal
+    let next min distance ++ s.age select eq s.id Bat 3 2
+    let target between s.start s.goal next distance
+    otherwise walkTunnel s g id target 4 ::
+      put s age next
+    ::
+      put s goal s.start; put s start pos; put s age 0
+      let prev ++ id 15
+      let source grottoPos s den get s ++ id 9
+      let turn select ne s.goal source 96 0
+      put s prev ++ turn and s.prev 15
+    ret
   fn haunt v s:m g:r id j ::
     let k s.id
     if eq k 0 ::
@@ -234,7 +375,7 @@ decls :
     put s ++ id 14 pos
     if ne and Hot :2 bits material g pos 0 ::
       perish s id; ret
-    let goal ++ id 13; let hop ++ id 9
+    let goal ++ id 13
     otherwise ge k Wyrm ::
       if :6 footing s g id k bearing pos ::
         ret
@@ -243,13 +384,7 @@ decls :
       put s goal offsetAt room >> ** w wave 11 -- 3 >>> w 2
       let walked crawl s g id s.goal; ret
     ::
-      if le distanceTo pos s.goal 3 ::
-        put s hop rem ++ s.hop 1 5
-        let n ++ ++ den Rooms get s ++ id 15
-        put s goal select eq s.hop 4 get s ++ den 12 get s ++ n s.hop
-    let moved walkTunnel s g id s.goal select eq k Bat 3 select eq k Wisp 2 1
-    if inv moved ::
-      put s goal pos; put s hop rem ++ s.hop 3 5
+      caveFlight s g den id pos
     ret
   fn underground v s:m g:m q:m bank ::
     let j and s.Tick 7
