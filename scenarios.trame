@@ -2163,18 +2163,18 @@ decls :
         let full or eq j 648 ge j select eq k y 647 632
         write g visit select hole select full Water Air Rock
     write g cross Rock
-    if :5 equalize g q 0 left ::
+    if :6 equalize g q 0 left 0 ::
       return 858
     write g cross Water; write g sub left S Rock
-    if :5 equalize g q 0 left ::
+    if :6 equalize g q 0 left 0 ::
       return 859
     write g sub left S Air
-    if :5 equalize g q 0 sub left S ::
+    if :6 equalize g q 0 sub left S 0 ::
       return 860
     stampCell g q BankSize sub right S or Smoke 64
     if ne :5 vent g q BankSize left 0 ::
       return 878
-    if inv :5 equalize g q 0 left ::
+    if inv :6 equalize g q 0 left 0 ::
       return 861
     if or ne read g left or Smoke 64 ne material g sub right S Water ::
       return 862
@@ -2217,13 +2217,13 @@ decls :
       return 872
     write g add jet S Rock
     write g add jet 1 Rock
-    if inv :9 impact g q bank s jet read g jet 2 neg 1 s.Tick ::
+    if inv :10 impact g q bank s jet read g jet 2 neg 1 s.Tick :4 incoming q jet s.Tick ::
       return 873
     if or ne material g sub jet 1 Water ne material g jet Air ::
       return 874
     let p2 sub jet 1
     write g sub p2 1 Wood; write g jet Wood
-    if :9 impact g q bank s p2 read g p2 2 1 add s.Tick 1 ::
+    if :10 impact g q bank s p2 read g p2 2 1 add s.Tick 1 :4 incoming q p2 add s.Tick 1 ::
       return 875
     let edge index 2 620
     if :9 deflect g q 0 edge Water 4 3 100 ::
@@ -2231,7 +2231,7 @@ decls :
     let stop index C 800
     write g stop Water; write g add stop mul S 2 Rock
     rememberFlow q stop 6 2 4
-    rapid g q 0 stop Water add stop S 2 7
+    rapid g q 0 stop Water add stop S 2 7 :4 incoming q stop 7
     if or ne material g add stop S Water ne material g add stop mul S 2 Rock ::
       return 877
     return 0
@@ -2663,6 +2663,91 @@ decls :
     if or ne s.food add before 2 or ne material g tip Ash ne material g pit Air ::
       return 973
     return 0
+  fn pipe v g:m elbow width height ::
+    for i neg 1 add width 2 ::
+      let p add elbow i
+      write g add p S Rock
+      write g p select or lt i 0 gt i width Rock Water
+      write g sub p S Rock
+    for j 1 add height 3 ::
+      let l sub elbow mul j S; let r add l width
+      write g sub l 1 Rock; write g add l 1 Rock
+      write g sub r 1 Rock; write g add r 1 Rock
+      write g l select le j height Water Air
+      write g r select eq j 1 Water Air
+    ret
+  fn flowChecks i s:m g:m q:m ::
+    blank s g q 740
+    let elbow index sub C 300 1012; pipe g elbow 600 19
+    let high sub elbow mul 19 S; let low sub add elbow 600 mul 2 S
+    write g high or Water 112
+    write g low or Steam 80
+    if ne :5 vent g q 0 high low ::
+      return 979
+    if inv :6 equalize g q 0 high 6 ::
+      return 980
+    if or ne read g low or Water 112 ne read g high or Steam 80 ::
+      return 981
+    let flow :4 incoming q low 7
+    if or ne and flow 7 6 ne >>> flow 3 4 ::
+      return 982
+    let jet sub low mul S 4
+    if inv :8 fountain g q BankSize low read g low flow 7 ::
+      return 983
+    if or ne read g jet or Water 112 ne material g low Air ::
+      return 984
+    write g sub jet S Rock
+    if :8 fountain g q 0 jet read g jet :4 incoming q jet 8 8 ::
+      return 985
+    write g sub jet S Air
+    if inv :8 fountain g q 0 jet read g jet or 8 6 8 ::
+      return 986
+    if ne read g sub jet S or Water 112 ::
+      return 987
+    let sum 0
+    for j neg 21 2 ::
+      for i neg 1 602 ::
+        if eq material g add add elbow i mul j S Water ::
+          set sum add sum 1
+    if ne sum 621 ::
+      return 988
+    put q FirstIn 16377
+    let west index sub C 128 1612
+    for j 0 16 ::
+      let foot add west mul j 16; let src sub foot mul 12 S
+      pipe g foot 5 12
+      inlet q 0 src; inlet q 0 src
+    if ne q.Headers 16 ::
+      return 989
+    balance g q 0 10
+    if or ne q.Headers 4 ne q.FirstIn 5 ::
+      return 990
+    for j 0 16 ::
+      let foot add west mul j 16; let outlet sub add foot 5 mul S 2
+      if ne material g outlet select lt j 12 Water Air ::
+        return 991
+    balance g q 0 11
+    if or ne q.Headers 0 ne q.FirstIn 9 ::
+      return 992
+    for j 0 16 ::
+      let foot add west mul j 16; let src sub foot mul 12 S
+      if or ne material g src Air ne material g sub add foot 5 mul S 2 Water ::
+        return 993
+      let t :2 block src
+      if ne and get q add IntakeMask >>> t 5 << 1 and t 31 0 ::
+        return 994
+    let last index C 1422
+    inlet q 0 last; write g last Water; balance g q 0 12
+    if ne q.Headers 0 ::
+      return 995
+    put q Headers Reservoir
+    let full index C 2202
+    inlet q BankSize full
+    let t :2 block full
+    if or ne q.Headers Reservoir eq and get q add BankSize >>> t 5 << 1 and t 31 0 ::
+      return 996
+    put q Headers 0
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2760,7 +2845,10 @@ decls :
     set code ventChecks s g q
     if ne code 0 ::
       return code
-    return anchorTests s g q
+    set code anchorTests s g q
+    if ne code 0 ::
+      return code
+    return flowChecks s g q
 entry 'validate'
 name scenarios
 )

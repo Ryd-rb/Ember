@@ -42,7 +42,7 @@ notes :
   'The mean radius grew from 336 to 3360 cells. The old zoom stops remain. Whole-world views use a wider lens, with up to 16 screen pixels per cell at 1080p.'
   'planet.trame stores four cells per word in 8 by 8 tiles. Each cell has four material bits and four bits for temperature, lifetime or variety.'
   'matter.trame wakes neighboring tiles and marks moved cells. The budget of 8192 tiles per tick defers excess work. Sand sinks, water spreads downhill and hot material radiates heat.'
-  'Falling water accelerates across open cells and deflects on impact. hydraulics.trame equalizes pressure through connected water, searching 384 cells per inlet without crossing sealed corners.'
+  'Falling water accelerates across open cells and deflects on impact. hydraulics.trame equalizes pressure through connected water, searching 384 cells per inlet, or up to 1536 in narrow passages. Water can jet out of a pressurized opening. A queue gives waiting inlets a turn and closed corners stay sealed.'
   'rubble.trame checks nearby connected solids after a support is cut. Submerged ice and timber displace water as they rise. When the water drains, they fall again. Falling stone displaces water. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
   'crust.trame generates ridges, snowy peaks, caves, aquifers and faulted rock. Coal and iron favor shallower beds. Copper, gold and rare diamonds reach successively deeper layers.'
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust.'
@@ -100,8 +100,8 @@ entry main
 sources :26 main planet orbit crust atmosphere matter support rubble hydraulics weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1309846; :4 6221105 1 720 3107516; :4 6221105 2 720 213047
-  :4 20261222 0 720 1613898; :4 20261222 1 720 3178545; :4 20261222 2 720 333873
-  :4 neg 123456789 0 720 1525540; :4 neg 123456789 1 720 3191965; :4 neg 123456789 2 720 238914
-  :4 6221105 3 720 428682; :4 6221105 4 960 2047
+  :4 6221105 0 720 1307838; :4 6221105 1 720 3106995; :4 6221105 2 720 213142
+  :4 20261222 0 720 1635474; :4 20261222 1 720 3188902; :4 20261222 2 720 326883
+  :4 neg 123456789 0 720 1533919; :4 neg 123456789 1 720 3194530; :4 neg 123456789 2 720 240560
+  :4 6221105 3 720 428708; :4 6221105 4 960 2047
 )

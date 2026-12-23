@@ -3,6 +3,7 @@
 (
 const (
 Volume 384
+Conduit 1536
 )
 decls :
   fn potential i p ::
@@ -14,26 +15,29 @@ decls :
     let gravity max abs -- col p C abs -- row p C
     let low -- potential p gravity
     let outlet 0; let first 0; let count 1
+    let capacity Volume; let exposed 0
     channel q 0 p
     while lt first count ::
       let point get q ++ Stack first
       set first ++ first 1
+      if eq first 128 ::
+        set capacity select and le -- count first 7 le exposed 8 Conduit Volume
       for i 0 4 ::
         let dest neighbor point << i 1
         let k material g dest
         otherwise eq k Water ::
-          if and lt count Volume inv tagged q dest ::
+          if and lt count capacity inv tagged q dest ::
             channel q count dest; set count ++ count 1
         ::
           if ne and Free :2 bits k 0 ::
-            let energy potential dest
+            set exposed ++ exposed 1; let energy potential dest
             if and lt energy low inside col dest row dest ::
               if inv moved q bank dest ::
-                set low energy; set outlet dest
+                set low energy; set outlet dest; put q Outflow << i 1
     for i 0 count ::
       unset q Seen get q ++ Stack i
     return outlet
-  fn equalize b g:m q:m bank p ::
+  fn equalize b g:m q:m bank p tick ::
     if or ne material g p Water moved q bank p ::
       return -
     let up ++ nadir p 4
@@ -42,12 +46,23 @@ decls :
     let outlet vent g q bank p
     if eq outlet 0 ::
       return -
-    exchange g q bank p outlet; return +
-  fn balance v g:m q:m bank ::
-    for i 0 q.Headers ::
-      let p get q ++ Feeds i
-      let pressure equalize g q bank p
-    put q Headers 0; ret
+    let pressure -- potential p potential outlet
+    let radius max 1 max abs -- col outlet C abs -- row outlet C
+    exchange g q bank p outlet
+    if and eq q.Outflow and ++ nadir outlet 4 7 ge pressure ** radius 10 ::
+      let speed select ge pressure ** radius 32 4 select ge pressure ** radius 18 3 2
+      rememberFlow q outlet tick q.Outflow speed
+    return +
+  fn balance v g:m q:m bank tick ::
+    let count min Streams q.Headers
+    for i 0 count ::
+      let p get q ++ Feeds q.FirstIn
+      put q FirstIn and ++ q.FirstIn 1 16383
+      unset q IntakeMask :2 block p
+      let pressure equalize g q bank p tick
+      if ne material g p Water ::
+        schedule q bank :2 block p
+    put q Headers -- q.Headers count; ret
 entry 'balance'
 name hydraulics
 )

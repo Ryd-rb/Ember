@@ -335,7 +335,7 @@ decls :
       realms s g q current
     put s Active :7 advance s g q current tick s.Seed
     if ne q.Headers 0 ::
-      balance g q xor current BankSize
+      balance g q xor current BankSize tick
     if and yes s Fresh ne q.Loads 0 ::
       collapse g q xor current BankSize
     put s Tick nextTick tick

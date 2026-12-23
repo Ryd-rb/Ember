@@ -156,7 +156,7 @@ decls :
       put q j 0
     for i LoadMap Stack ::
       put q i 0
-    put q Headers 0
+    put q Headers 0; put q FirstIn 0
     for i Motion QueueSize ::
       put q i 0
     ret

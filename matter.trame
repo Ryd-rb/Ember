@@ -176,8 +176,35 @@ decls :
     let left material g neighbor p -- dir 1
     let right material g neighbor p ++ dir 1
     return or eq and Seal :2 bits left 0 eq and Seal :2 bits right 0
-  fn rapid v g:m q:m bank p v next dir tick ::
-    let state incoming q p tick
+  fn fountain b g:m q:m bank p v flow tick ::
+    if lt flow 8 ::
+      return -
+    let dir and flow 7
+    if ne dir and ++ :2 nadir p 4 7 ::
+      return -
+    let speed >>> flow 3; let top p; let distance 0
+    while lt distance speed ::
+      let dest neighbor top dir
+      otherwise and inside col dest row dest and eq read g dest Air corner g top dir ::
+        set distance ++ distance 1; set top dest
+      ::
+        set distance speed
+    if eq top p ::
+      return -
+    transfer g q bank p top v Air
+    if gt speed 1 ::
+      rememberFlow q top tick dir -- speed 1
+    return +
+  fn inlet v q:m bank p ::
+    let t block p; let word ++ IntakeMask >>> t 5; let bit << 1 and t 31
+    if ne and q.word bit 0 ::
+      ret
+    if ge q.Headers Reservoir ::
+      schedule q bank t; ret
+    let tail and ++ q.FirstIn q.Headers 16383
+    put q word or q.word bit; put q ++ Feeds tail p
+    put q Headers ++ q.Headers 1; ret
+  fn rapid v g:m q:m bank p v next dir tick state ::
     let speed min 4 ++ >>> state 3 1
     let distance 1
     let span max abs -- C col p abs -- C row p
@@ -197,8 +224,8 @@ decls :
       return -
     transfer g q bank p dest v Air
     rememberFlow q dest tick dir -- speed 1; return +
-  fn impact b g:m q:m bank p v down side tick ::
-    let state incoming q p tick; let speed >>> state 3
+  fn impact b g:m q:m bank p v down side tick state ::
+    let speed >>> state 3
     if lt speed 2 ::
       return -
     let previous and state 7
@@ -275,6 +302,7 @@ decls :
         set side select lt gust 0 neg 1 1
         if ne k Fire ::
           set down ++ down side
+    let flow 0
     if eq k Water ::
       let e and read g ++ p 1 14; let w and read g -- p 1 14
       let u and read g -- p S 14; let bottom and read g ++ p S 14
@@ -285,17 +313,20 @@ decls :
         schedule q bank block p
         if eq and r 127 0 ::
           set v -- v 16; write g p v
+      set flow incoming q p tick
+      if fountain g q bank p v flow tick ::
+        ret
     let slow and eq k Lava ne and >>> r 10 3 0
     if and inv gas gt max abs a abs b 1 ::
       let dest neighbor p down
       if and eq read g dest Air corner g p down ::
         if eq k Water ::
-          rapid g q bank p v dest down tick; ret
+          rapid g q bank p v dest down tick flow; ret
         if slow ::
           schedule q bank block p; ret
         transfer g q bank p dest v Air; ret
     if eq k Water ::
-      if impact g q bank p v down side tick ::
+      if impact g q bank p v down side tick flow ::
         ret
     let lead select and gas eq and >>> r 16 3 0 ++ down side down
     if slide g q bank p lead k gas slow ::
@@ -318,9 +349,9 @@ decls :
         ret
       if spill g q bank p normal -- normal d range ::
         ret
-      if and eq k Water lt q.Headers Streams ::
+      if eq k Water ::
         if and eq material g neighbor p normal Water ne and Breath :2 bits material g neighbor p ++ normal 4 0 ::
-          put q ++ Feeds q.Headers p; put q Headers ++ q.Headers 1
+          inlet q bank p
     ret
   fn advance i s:m g:m q:m bank tick seed ::
     let next xor bank BankSize; let flip and mix tick 32767; let mask and >>> mix tick 16 63
