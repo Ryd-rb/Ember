@@ -200,6 +200,23 @@ decls :
       put s Selected div t 80
       cast s g q :3 polar >>> arc 7 Sea
     ret
+  fn journal i s:m g:r channel ::
+    let air supportAudit s g
+    if lt channel 4 ::
+      return select eq channel 0 s.Tick select eq channel 1 s.Active select eq channel 2 s.Births s.Deaths
+    if eq channel 17 ::
+      return air
+    if lt channel 31 ::
+      return observatory s channel
+    if lt channel 42 ::
+      return get s ++ Departure -- channel 31
+    if lt channel 48 ::
+      let claims select eq channel 42 s.RaidCount select eq channel 43 s.Taken s.Delivered
+      let action select eq channel 45 s.Rescued select eq channel 46 s.GameKills s.Rejoined
+      return select lt channel 45 claims action
+    let d :2 storehouse :2 village -- channel 48
+    let progress get s ++ d Way
+    return select eq get s ++ d RecallTrip 0 progress neg progress
   fn workload i s:m v:m g:m q:m input:r ::
     let i input.14; let mode input.15
     if eq mode 0 ::
@@ -213,10 +230,12 @@ decls :
       flood s g q
     if eq mode 3 ::
       voyage s g q i
-    if and eq mode 30 eq i 0 ::
+    if and or eq mode 30 eq mode 31 eq i 0 ::
       for j 0 Sectors ::
         put s ++ WindOrigins j :3 centerOf s j
     step s g q; put v 2 s.Animate
+    if eq mode 31 ::
+      return journal s g and i 63
     if and ge mode 4 le mode 30 ::
       let level 0
       otherwise eq mode 17 ::
