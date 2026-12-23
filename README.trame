@@ -63,7 +63,7 @@ notes :
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
   'Life and settlements'
   'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Fish can return to water during a brief stranding. Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal.'
-  'Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner. Swimming, wading and falling use the same adjacent cell to test for support.'
+  'Villagers check that the hearth is clear before lighting it. Walkers avoid open flames and lava. Villagers can step around their hearth if there is safe footing beyond it. Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner. Swimming, wading and falling use the same adjacent cell to test for support.'
   'Kelp sprouts against the seabed. A detached frond follows strong currents, rises in calm water and drifts with waves until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
@@ -108,8 +108,8 @@ entry main
 sources :26 main planet orbit crust atmosphere matter support rubble hydraulics weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1355450; :4 6221105 1 720 3106006; :4 6221105 2 720 212841
-  :4 20261222 0 720 1669828; :4 20261222 1 720 3187757; :4 20261222 2 720 334681
-  :4 neg 123456789 0 720 1611768; :4 neg 123456789 1 720 3197932; :4 neg 123456789 2 720 240788
-  :4 6221105 3 720 428269; :4 6221105 4 960 2047
+  :4 6221105 0 720 1352241; :4 6221105 1 720 3101093; :4 6221105 2 720 211670
+  :4 20261222 0 720 1680451; :4 20261222 1 720 3187480; :4 20261222 2 720 334401
+  :4 neg 123456789 0 720 1615019; :4 neg 123456789 1 720 3198938; :4 neg 123456789 2 720 241979
+  :4 6221105 3 720 427095; :4 6221105 4 960 2047
 )

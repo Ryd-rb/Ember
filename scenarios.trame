@@ -602,8 +602,9 @@ decls :
     put s add friend 8 0; put s add friend 4 500; put s add friend 13 40
     behave s g q 0 friend 1
     let target polar 2 3352; write g target Fire
-    let deaths s.Deaths; migrate s g friend People 0 2 1
-    if ne s.Deaths add deaths 1 ::
+    let deaths s.Deaths; let unmoved get s add friend 12
+    migrate s g friend People 0 2 1
+    if or ne s.Deaths deaths ne get s add friend 12 unmoved ::
       return 387
     let births s.Flocks; spawn s deer Deer 70 3353 0 500 1; arrive s g deer
     breed s g deer 70 50
@@ -3105,6 +3106,49 @@ decls :
     if or ne s.captive 0 ne s.state 0 ::
       return 1067
     return 0
+  fn firesideSafety i s:m g:m q:m ::
+    blank s g q 401
+    let house village 0; let first animal 0; let path add first 12
+    put s house 32754; put s Heights 3350
+    let p polar 0 3350; let pit polar 0 3352
+    let here polar 32766 3352; let next polar 2 3352
+    for j 0 Roster ::
+      put s animal j 0
+    spawn s first People 0 3352 house 900 7
+    write g p Soil
+    if :7 hearth s g q 0 house 5 ::
+      return 1068
+    if ne material g pit Air ::
+      return 1069
+    spawn s first People 32766 3352 house 900 7
+    if inv :7 hearth s g q 0 house 5 ::
+      return 1070
+    write g add pit S Wood; write g add here S Rock
+    migrate s g first People 32766 8 0
+    if ne s.path here ::
+      return 1071
+    write g add next S Soil; write g next Lava
+    migrate s g first People 32766 8 0
+    if ne s.path here ::
+      return 1072
+    write g next Air; write g sub pit S Fire
+    migrate s g first People 32766 8 0
+    if ne s.path here ::
+      return 1073
+    write g sub pit S Air; migrate s g first People 32766 8 0
+    if or ne s.path next or ne s.first People :4 airborne s g first ::
+      return 1074
+    migrate s g first People 2 32766 0
+    if or ne s.path here ne material g pit Fire ::
+      return 1075
+    write g pit Lava; migrate s g first People 32766 8 0
+    if or ne s.path here ne get s add first 3 neg 1 ::
+      return 1076
+    write g here Fire
+    let hit :6 footing s g first People 32766
+    if or inv hit ne s.first 0 ::
+      return 1077
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3226,7 +3270,10 @@ decls :
     set code ruins s g q
     if ne code 0 ::
       return code
-    return rigging s g q
+    set code rigging s g q
+    if ne code 0 ::
+      return code
+    return firesideSafety s g q
 entry 'validate'
 name scenarios
 )

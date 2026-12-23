@@ -144,6 +144,10 @@ decls :
     if eq p 0 ::
       return -
     let pos polar a ++ radial p 2
+    for j 0 Roster ::
+      let id citizen house j
+      if and eq s.id People eq get s ++ id 12 pos ::
+        return -
     if eq material g pos Ash ::
       let bed polar ++ a 5 ++ radial p 2
       if eq material g bed Air ::
@@ -609,7 +613,18 @@ decls :
       set next radial pos
     let k2 material g pos
     if or eq k2 Lava eq k2 Fire ::
-      perish s id; ret
+      put s face neg direction
+      let town get s ++ id 6
+      if or ne k People or ne k2 Fire ne pos get s ++ town 14 ::
+        ret
+      let above material g neighbor pos ++ nadir pos 4
+      if or hard above ne and Hot :2 bits above 0 ::
+        ret
+      set b and ++ b << direction 1 32767
+      set pos foothold g polar b s.height 2 2
+      if or eq pos 0 or ne and Hot :2 bits material g pos 0 inv stands g pos nadir pos ::
+        ret
+      set next radial pos
     put s face direction; put s ++ id 1 b; put s height next; put s ++ id 12 pos
     let gait ++ id 11; put s gait and ++ s.gait 1 31; ret
   fn lifetime b s:m id a r ::
