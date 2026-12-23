@@ -11,9 +11,32 @@ decls :
     return ++ ** x x ** y y
   fn channel v q:m n p ::
     put q ++ Stack n p; raiseBit q Seen p; ret
+  fn rim i g:r q:r bank p down side limit ::
+    let up ++ down 4; let best 0
+    for j 0 160 ::
+      let across neighbor p side; let k material g across
+      if ne k Water ::
+        if eq and Free :2 bits k 0 ::
+          return best
+        if ne material g neighbor p down Water ::
+          return best
+        set across neighbor across down
+        if ne material g across Water ::
+          return best
+      let above neighbor across up
+      if eq material g above Water ::
+        set across above; set above neighbor across up
+      if eq and Free :2 bits material g above 0 ::
+        return best
+      let head potential above
+      if and lt head limit inside col above row above ::
+        if inv moved q bank above ::
+          set limit head; set best above
+      set p across
+    return best
   fn vent i g:r q:m bank p ::
     let gravity max abs -- col p C abs -- row p C
-    let low -- potential p gravity
+    let low -- potential p max 1 >>> gravity 2
     let outlet 0; let first 0; let count 1
     let capacity Volume; let exposed 0
     channel q 0 p
@@ -36,6 +59,15 @@ decls :
                 set low energy; set outlet dest; put q Outflow << i 1
     for i 0 count ::
       unset q Seen get q ++ Stack i
+    if and eq outlet 0 and ge count Volume ge exposed 12 ::
+      let down :4 direction -- C col p -- C row p -
+      let left rim g q bank p down ++ down 2 low
+      if ne left 0 ::
+        set low potential left; set outlet left
+      let right rim g q bank p down -- down 2 low
+      if ne right 0 ::
+        set outlet right
+      put q Outflow neg 1
     return outlet
   fn equalize b g:m q:m bank p tick ::
     if or ne material g p Water moved q bank p ::
@@ -53,13 +85,27 @@ decls :
       let speed select ge pressure ** radius 32 4 select ge pressure ** radius 18 3 2
       rememberFlow q outlet tick q.Outflow speed
     return +
+  fn crest i g:r q:r bank p ::
+    let head 0; let high p
+    let x and col p 8184; let y and row p 8184
+    for j max y 2 min ++ y 8 8190 ::
+      for i max x 2 min ++ x 8 8190 ::
+        let t :3 index i j
+        if eq material g t Water ::
+          let depth potential t
+          if gt depth head ::
+            let d nadir t
+            if ne and Free :2 bits material g neighbor t ++ d 4 0 ::
+              if and eq material g neighbor t d Water inv moved q bank t ::
+                set head depth; set high t
+    return high
   fn balance v g:m q:m bank tick ::
     let count min Streams q.Headers
     for i 0 count ::
       let p get q ++ Feeds q.FirstIn
       put q FirstIn and ++ q.FirstIn 1 16383
       unset q IntakeMask :2 block p
-      let pressure equalize g q bank p tick
+      let pressure equalize g q bank crest g q bank p tick
       if ne material g p Water ::
         schedule q bank :2 block p
     put q Headers -- q.Headers count; ret

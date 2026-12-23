@@ -2895,6 +2895,67 @@ decls :
     if eq get s add id 3 tip ::
       return 1028
     return 0
+  fn reservoir i s:m g:m q:m ::
+    blank s g q 911
+    let lip index C 604; let first add lip 1; let gap sub first S
+    write g lip Water; write g first Water; write g add first 1 Rock
+    stampCell g q 0 gap or Smoke 64
+    let far add first 2
+    write g far Water
+    let ceiling :2 potential sub gap S
+    if ne :8 rim g q 0 lip 2 0 ceiling 0 ::
+      return 1032
+    if ne :8 rim g q BankSize lip 2 0 ceiling gap ::
+      return 1033
+    write g first Rock
+    if ne :8 rim g q BankSize lip 2 0 ceiling 0 ::
+      return 1034
+    write g first Air; write g add first S Water
+    if ne :8 rim g q BankSize lip 2 0 ceiling 0 ::
+      return 1035
+    write g add lip S Water
+    if ne :8 rim g q BankSize lip 2 0 ceiling first ::
+      return 1036
+    let src index add C 2 633; let higher sub add src 1 S
+    write g src Water; write g add src S Water
+    write g higher Water; write g add higher S Water
+    if ne :5 crest g q BankSize src higher ::
+      return 1037
+    stampCell g q BankSize higher Water
+    if ne :5 crest g q BankSize src src ::
+      return 1038
+    blank s g q 911
+    let level 798; let start sub C 96; let stop add C 97
+    for a sub start 1 add stop 1 ::
+      write g index a level Rock
+    for y 738 level ::
+      write g index sub start 1 y Rock; write g index stop y Rock
+    let expected 0
+    for i neg 24 25 ::
+      for j 1 25 ::
+        let p index add C i sub level j
+        place g q 0 p Water
+        set expected add expected 1
+    for j 0 320 ::
+      step s g q
+    let drops 0; let high 0; let low 33554432
+    for x start stop ::
+      let top 0; let n 0
+      for j 1 61 ::
+        let p index x sub level j
+        if eq material g p Water ::
+          set top :2 potential p
+          set n add n 1
+          if ne n j ::
+            return 1029
+      if eq n 0 ::
+        return 1030
+      set high max high top; set low min low top; set drops add drops n
+    if ne drops expected ::
+      return 1031
+    if gt sub high low 8260 ::
+      return add 1100 sub high low
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3004,7 +3065,10 @@ decls :
     set code movingFloor s g q
     if ne code 0 ::
       return code
-    return brushGravity s g q
+    set code brushGravity s g q
+    if ne code 0 ::
+      return code
+    return reservoir s g q
 entry 'validate'
 name scenarios
 )
