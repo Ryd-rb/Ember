@@ -2426,6 +2426,45 @@ decls :
     if ne material g p Air ::
       return 922
     return 0
+  fn buoyancy i s:m g:m q:m ::
+    blank s g q 607
+    for i 0 8 ::
+      let a mul i 4096; let p polar a 3320; let d :2 nadir p
+      let foot :3 neighbor p d; let high :3 neighbor p add 4 d
+      let v select eq and i 1 0 or Wood 144 or Ice 32
+      write g p v; write g foot Water; write g high or Water 112
+      loosen q p; collapse g q 0
+      if or ne read g high v ne read g p or Water 112 ::
+        return 927
+      collapse g q BankSize
+      if or ne read g high v ne read g p or Water 112 ::
+        return 928
+      let pool :3 neighbor foot d
+      exchange g q 0 p pool
+      if eq q.Loads 0 ::
+        return 929
+      collapse g q BankSize
+      if or ne read g p v or ne material g high Air ne read g pool or Water 112 ::
+        return 930
+    let pos index C 1110; let sand add pos S
+    write g sand Ash; write g pos or Wood 64
+    place g q 0 sand Air; collapse g q BankSize
+    if or ne material g pos Air ne read g sand or Wood 64 ::
+      return 931
+    let log index C 1570; let mate add log 1
+    write g log Wood; stampCell g q 0 mate Wood
+    loosen q log; collapse g q 0
+    if or eq q.Loads 0 ne material g log Wood ::
+      return 932
+    collapse g q BankSize
+    if or ne material g add log S Wood ne material g add mate S Wood ::
+      return 933
+    let leaf index C 1280; let support add leaf S
+    write g leaf Grass; write g support Fire
+    place g q 0 support or Smoke 128; collapse g q BankSize
+    if or ne material g support Grass ne read g leaf or Smoke 128 ::
+      return 934
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2511,7 +2550,10 @@ decls :
     set code monsoon s g q
     if ne code 0 ::
       return code
-    return airChecks s g q
+    set code airChecks s g q
+    if ne code 0 ::
+      return code
+    return buoyancy s g q
 entry 'validate'
 name scenarios
 )

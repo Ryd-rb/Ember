@@ -34,6 +34,8 @@ Feeds 4303105
 Streams 12
 Seal bits Rock Soil Sand Ice Snow Wood Thatch
 Ground bits Rock Soil
+Buoyant bits Ice Wood Thatch Leaves Grass
+LooseBase bits Sand Snow Ash Water Lava Fire
 Bound bits Rock Soil Ice Wood Thatch Leaves Grass
 LoadMap 2162688
 LoadPages 2195456
@@ -41,6 +43,8 @@ LoadBooks 2196480
 Loads 2196512
 Survey 2196513
 Falling 2196514
+ShiftDirection 2196515
+Revisit 2196520
 Sampled 2196516
 Stack 2196528
 Values 2200624
@@ -137,10 +141,19 @@ decls :
       raiseBit q LoadBooks >>> t 10
       put q Loads or q.Loads << 1 >>> t 15
     ret
-  fn unseat v q:m p old k ::
-    let listed ne and Bound :2 bits old 0
-    if and listed ne old k ::
-      loosen q p
+  fn nadir i p ::
+    let x -- C col p; let y -- C row p
+    return direction x y gt ** 5 min abs x abs y ** 2 max abs x abs y
+  fn vacated v g:r q:m p old k ::
+    if eq old k ::
+      ret
+    if ne and Bound :2 bits old 0 ::
+      loosen q p; ret
+    if ne and LooseBase :2 bits old 0 ::
+      let top neighbor p ++ 4 nadir p
+      let support select eq old Water Buoyant Bound
+      if ne and support :2 bits kind read g top 0 ::
+        loosen q p
     ret
   fn deposit i v k r ::
     let old kind v
@@ -168,7 +181,7 @@ decls :
         if le ++ ** dx dx ** dy dy rr ::
           let p index i j; let r hash i j seed; let old read g p; let v deposit old k r
           if ne old v ::
-            unseat q p kind old kind v
+            vacated g q p kind old kind v
             write g p v; wake q bank i j
     ret
   fn disk v g:m q:m bank x y radius k seed ::

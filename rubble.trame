@@ -40,13 +40,18 @@ decls :
     return +
   fn cluster i g:r q:m bank seed start mask dir ::
     collect g q start seed
-    let end ++ start 1
+    let end ++ start 1; let floatable ne mask Ground
+    let wet -; let covered +; put q ShiftDirection dir
     for i start Limit ::
       if ge i end ::
+        if wet ::
+          if inv covered ::
+            return neg end
+          put q ShiftDirection ++ dir 4
         return end
       let p get q ++ Stack i
       if moved q bank p ::
-        return neg end
+        put q Revisit 1; return neg end
       if eq mask Ground ::
         if eq and -- i start 15 0 ::
           if substrate g p dir ::
@@ -64,10 +69,13 @@ decls :
         ::
           if and eq mask Fuel ne and Ground bit 0 ::
             return neg end
+          if and eq j and ++ dir 4 7 ne k Water ::
+            set covered -
           if eq j dir ::
-            let sink and eq k Water eq mask Ground
-            if and inv sink eq and Free bit 0 ::
+            if and ne k Water eq and Free bit 0 ::
               return neg end
+            if and floatable eq k Water ::
+              set wet +
     return neg end
   fn trailing i q:r p dir ::
     let prev neighbor p ++ dir 4
@@ -93,7 +101,7 @@ decls :
     let dir nadir p
     let n cluster g q bank p 0 mask dir
     if gt n 0 ::
-      tumble g q bank 0 n dir
+      tumble g q bank 0 n q.ShiftDirection
     for i 0 abs n ::
       let member get q ++ Stack i; unset q Seen member
       let a ++ -- col member left 1; let b ++ -- row member top 1
@@ -102,7 +110,7 @@ decls :
     return abs n
   fn checkTile i g:m q:m bank t ::
     let left << and t 1023 3; let top << >>> t 10 3
-    let cost 0
+    let cost 0; put q Revisit 0
     for j 0 4 ::
       put q ++ Sampled j 0
     for y max 2 -- top 1 min 8190 ++ top 9 ::
@@ -111,9 +119,13 @@ decls :
         if ne and Bound bit 0 ::
           let j ++ ++ -- x left 1 ** ++ -- y top 1 10
           let seen ne and get q ++ Sampled >>> j 5 << 1 and j 31 0
+          if moved q bank p ::
+            put q Revisit 1
           if inv or seen moved q bank p ::
             let mask select eq k Ice bit select ne and Fuel bit 0 Fuel Ground
             set cost ++ cost tileContact g q bank p mask left top
+    if ne q.Revisit 0 ::
+      put q ++ Shifting q.Falling index left top; put q Falling ++ q.Falling 1
     return cost
   fn collapse v g:m q:m bank ::
     let budget 8192; let checked 0; put q Falling 0

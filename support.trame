@@ -1,12 +1,9 @@
-!k2 uses material:2 col:1 row:1 direction:3 neighbor:2 radial:1
+!k2 uses material:2 nadir:1 neighbor:2 radial:1
 (
 const (
 Hardpan bits Rock Soil Sand Ice Snow
 )
 decls :
-  fn nadir i p ::
-    let x -- C col p; let y -- C row p
-    return direction x y gt ** 5 min abs x abs y ** 2 max abs x abs y
   fn hard b k ::
     return ne and Hardpan :2 bits k 0
   fn stands b g:r p dir ::

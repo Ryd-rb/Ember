@@ -19,7 +19,7 @@ decls :
     write g p v; wake q bank col p row p
     let a flagWord p; put q a or q.a flagBit p; ret
   fn place v g:m q:m bank p v ::
-    unseat q p kind read g p kind v
+    vacated g q p kind read g p kind v
     stampCell g q bank p v; ret
   fn material i g:r p ::
     return kind read g p
@@ -146,10 +146,7 @@ decls :
       return +
     return and ne k Fire eq and >>> r 5 3 0
   fn transfer v g:m q:m bank p dest v w ::
-    if or eq kind v Sand eq kind v Snow ::
-      let top neighbor p ++ 4 direction -- C col p -- C row p -
-      if ne and Bound :2 bits material g top 0 ::
-        loosen q p
+    vacated g q p kind v kind w
     let a :2 address p; let b :2 address dest
     let change xor v w
     put g a xor g.a << change :2 lane p; put g b xor g.b << change :2 lane dest
