@@ -796,6 +796,34 @@ decls :
               return 0
           return sign
     return direction
+  fn strideDepth i k young:b d ::
+    let full select eq k People 5 select or eq k Goblin eq k Deer 4 select eq k Fox 3 select eq k Hare 2 1
+    let reach select young max 1 -- full 2 full
+    return select eq and d 1 0 reach max 1 */ reach 724 1024
+  fn shallowBed i g:r p reach ::
+    let d nadir p; let foot p
+    for i 0 reach ::
+      if stands g foot d ::
+        let head p
+        for j i reach ::
+          let top neighbor head ++ d 4
+          if inv :4 openCorner g head top ::
+            return 0
+          let k material g top
+          if ne k Water ::
+            let free or ne and Breath :2 bits k 0 :2 permeable :3 read g top
+            return select free foot 0
+          set head top
+        return 0
+      let below neighbor foot d
+      if or ne material g below Water inv :4 openCorner g foot below ::
+        return 0
+      set foot below
+    return 0
+  fn swimStep v s:m id dest a high ::
+    let same eq dest polar a high
+    put s ++ id 12 dest; put s ++ id 2 select same high radial dest
+    put s ++ id 1 select same a :2 bearing dest; ret
   fn swim b s:m g:r id ::
     let bio dossier id; let lungs ++ bio 14; let fatigue ++ bio 15
     let a get s ++ id 1; let h get s ++ id 2; let pos get s ++ id 12
@@ -808,6 +836,14 @@ decls :
       if or ne here Air ne material g neighbor pos d Water ::
         dryFeet s id; return -
     let young lt get s ++ id 4 Adult
+    let reach strideDepth s.id young d; let below neighbor pos d
+    if and gt reach 1 or eq here Water :4 openCorner g pos below ::
+      let bed shallowBed g select eq here Water pos below reach
+      if ne bed 0 ::
+        dryFeet s id
+        if eq bed pos ::
+          return -
+        swimStep s id below a -- h 1; return +
     let head material g polar a ++ h select young 3 5
     let tired gt s.fatigue select young 380 720
     let up neighbor pos ++ d 4; let ceiling material g up
@@ -824,9 +860,9 @@ decls :
     put s ++ id 7 Swim; put s ++ id 8 0
     let gait ++ id 11; put s gait and ++ s.gait 1 31
     if and inv or tired sealed eq ceiling Water ::
-      let high ++ h 1; let same eq up polar a high
-      put s ++ id 12 up; put s ++ id 2 select same high radial up
-      put s ++ id 1 select same a :2 bearing up; return +
+      swimStep s id up a ++ h 1; return +
+    if and tired and eq material g below Water :4 openCorner g pos below ::
+      swimStep s id below a -- h 1; return +
     let town get s ++ id 6
     let refuge select eq s.id People s.town get s ++ town 1
     let direction select lt arc refuge a 0 neg 1 1

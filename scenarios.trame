@@ -1183,6 +1183,55 @@ decls :
     if or ne s.first 0 ne s.Elders add old 1 ::
       return 530
     put s Solar 0; return 0
+  fn shallowsAtDusk i s:m g:m q:m ::
+    blank s g q 7324
+    let h 3376; let foot polar 0 h; let floorCell add foot S
+    let adult animal 0; let child animal 1; let home village 0
+    write g floorCell Rock
+    for j 0 4 ::
+      write g polar 0 add h j Water
+    let edge polar 0 add h 3
+    if or ne :4 shallowBed g edge 5 foot ne :4 shallowBed g edge 3 0 ::
+      return 1981
+    spawn s adult People 0 add h 3 home 912 3
+    spawn s child People 0 h home 22 5
+    let bio :2 dossier adult; let lungs add bio 14; let fatigue add bio 15
+    put s lungs 95; put s fatigue 721; put s add adult 7 Swim
+    for j 0 3 ::
+      if inv :6 footing s g adult People 0 ::
+        return 1982
+      if or ne get s add adult 12 polar 0 sub add h 2 j ne or s.lungs s.fatigue 0 ::
+        return 1983
+    if or :6 footing s g adult People 0 ne get s add adult 7 Walk ::
+      return 1984
+    if inv :6 footing s g child People 0 ::
+      return 1985
+    if or ne get s add child 7 Swim ne get s add child 12 sub foot S ::
+      return 1986
+    let roof polar 0 add h 4; write g roof Ice
+    if ne :4 shallowBed g edge 5 0 ::
+      return 1987
+    write g roof Leaves
+    if ne :4 shallowBed g foot 5 foot ::
+      return 1988
+    write g roof Water; write g polar 0 add h 5 Water
+    walking s adult 0 edge Swim 1; put s fatigue 721
+    if inv :6 footing s g adult People 0 ::
+      return 1989
+    if or ne get s add adult 12 add edge S ne s.lungs 1 ::
+      return 1990
+    write g floorCell Air
+    if ne :4 shallowBed g foot 5 0 ::
+      return 1991
+    let sloping polar 4096 h; let d :2 nadir sloping; let down :3 neighbor sloping d
+    write g sloping Water; write g down Water; write g :3 neighbor down d Soil
+    let reach :4 strideDepth People - d
+    if or ne reach 3 ne :4 shallowBed g sloping reach down ::
+      return 1992
+    write g :3 neighbor sloping sub d 1 Rock; write g :3 neighbor sloping add d 1 Rock
+    if ne :4 shallowBed g sloping reach sloping ::
+      return 1993
+    return 0
   fn woodlandPour i s:m g:m q:m ::
     blank s g q 6221105
     let y 760; let h sub C y
@@ -1280,7 +1329,11 @@ decls :
         return 1956
       if or ne get s add bird 12 above ne get s add :2 dossier bird 14 0 ::
         return 1957
-      write g above Water; floatKelp s g q frond
+      let shaft above
+      for j 0 6 ::
+        write g shaft Water
+        set shaft :3 neighbor shaft up
+      floatKelp s g q frond
       if ne s.spot above ::
         return 1963
       if or inv :3 navigable g p inv :6 footing s g sailor People a ::
@@ -4709,6 +4762,9 @@ decls :
     if ne code 0 ::
       return code
     set code school s g q
+    if ne code 0 ::
+      return code
+    set code shallowsAtDusk s g q
     if ne code 0 ::
       return code
     set code woodlandPour s g q
