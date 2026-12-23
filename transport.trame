@@ -45,15 +45,19 @@ decls :
     return 0
   fn offerFlow v ::
     let i gid 0
+    if ge i << ctl.DCount 6 ::
+      ret
     if and ne ctl.DRound 0 eq plans.i 0 ::
       ret
     put plans i 0
-    let p origin work i; let k kind read cells p
+    let p origin work i; let value read cells p; let k kind value
     if or lt k Sand gt k Water ::
       ret
     let tick ctl.DStep; let previous stamps.p
     if eq previous ++ tick 1 ::
       ret
+    if damp value ::
+      moistureChanged queue p
     let flow 0
     if and eq k Water eq previous tick ::
       set flow momentum.p
@@ -66,7 +70,10 @@ decls :
     reservePath claims p plan priority p ctl.DSalt -
     ret
   fn resolveFlow v ::
-    let i gid 0; let plan plans.i
+    let i gid 0
+    if ge i << ctl.DCount 6 ::
+      ret
+    let plan plans.i
     if eq plan 0 ::
       ret
     let p origin work i; let d and plan PosMask; let shard and i 4095
@@ -79,6 +86,8 @@ decls :
       ret
     let v read cells p; let other read cells d
     removed cells queue p kind v
+    if damp v ::
+      moistureChanged queue d
     otherwise eq >>> plan 29 6 ::
       put payload i v; moistureChanged queue d
       atomAdd state Absorbed 1
@@ -89,7 +98,10 @@ decls :
     atomAdd counts ++ 8192 ++ shard << round 12 1
     ret
   fn commitFlow v ::
-    let i gid 0; let plan plans.i
+    let i gid 0
+    if ge i << ctl.DCount 6 ::
+      ret
+    let plan plans.i
     if eq plan 0 ::
       ret
     let p origin work i; let d and plan PosMask

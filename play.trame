@@ -37,7 +37,7 @@ labels ::
   Size24 '24' 27 bold; Size25 '25' 27 bold; Size26 '26' 27 bold; Size27 '27' 27 bold
   Size28 '28' 27 bold
   GuideRock 'Solid bedrock holds large underground blocks in place' 17 regular
-kernels :40 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers requestSeed hands interface checks sieve packets formation drift turns reactions transport pressure anchors observe wallChecks workloads
+kernels :41 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers requestSeed hands interface checks sieve packets formation drift turns reactions transport pressure anchors observe wallChecks workloads rootTrial
 memory ::
   events input; words state 524288; words touches 96; words cells 19988496; words queue 4926544
   words view 32; words shapes 16384; metrics type; words trial 6160; words ctl 128; words status 192
@@ -103,11 +103,11 @@ entries ::
   probePool 64 1 1 5637 16777216 :3 cells queue ctl :1 streams
   certifyPool 1 1 1 0 4194304 :3 cells ctl streams :2 queue status
   applyPools 1 1 1 0 4194304 :0 :6 streams cells queue ctl stamps momentum
-  loadInputs 1 1 1 0 1 :2 state queue :1 ctl
+  loadInputs 1 1 1 0 1 :1 state :2 ctl queue
   snapshotLoads 256 1 1 0 1 :1 queue :1 work
   previewLoads 1 1 1 0 4096 :0 :2 ctl work
   mapLoads 256 1 1 0 40 :3 ctl queue cells :1 work
-  proveRoots 64 1 1 4608 4194304 :1 cells :1 work
+  proveRoots 32 1 1 6704 4194304 :1 cells :1 work
   stepRock 1 1 1 0 16777216 :1 work :4 ctl cells queue status
   leaveStep 1 1 1 0 1 :1 queue :3 state ctl status
   followFrame 1 1 1 0 65536 :1 ctl :3 state view status
@@ -124,6 +124,9 @@ entries ::
   inventoryMotion 256 1 1 2 1 :2 stamps momentum :1 status
   storedWater 1 1 1 0 32768 :3 state queue cells :1 status
   layoutFrame 1 1 1 0 16777216 :3 touches view type :3 state shapes status
+  makeStructures 256 1 1 0 4 :1 ctl :1 cells
+  placeStructures 1 1 1 0 12 :1 ctl :2 queue cells
+  auditStructures 1 1 1 0 16777216 :3 ctl work cells :2 queue status
 indirect ::
   isolated 4096 1 1; wrapMotion 262144 1 1
   clearing 19213 1 1; reliefMap 128 1 1; initial 1 1 1; strataMap 16384 1 1; wildlife 8 1 1
@@ -133,9 +136,12 @@ indirect ::
   loadCopy 133 1 1; loadField 768 1 1; loadRoots 1200 1 1
   wetClear 512 1 1; wetLedger 4096 1 1
   inventory 65536 1 1; atmosphereCheck 1 1 1; books 19213 1 1; trajectories 262144 1 1
+  fixtureMap 192 1 1; rootAudit 1 1 1
 startup ::
   run newPlayer 1 1 1
   via isolatedLoad isolated
+  via makeStructures fixtureMap
+  run placeStructures 1 1 1
 frame ::
   run copyFrame 49 1 1
   run exercise 1 1 1
@@ -206,6 +212,7 @@ frame ::
     run previewLoads 1 1 1
     via mapLoads loadField
     via proveRoots loadRoots
+    via auditStructures rootAudit
     via stepRock freshTurn
     via settleWater freshTurn
     via leaveStep turn

@@ -265,8 +265,9 @@ goal or full-game frame pacing. The original reference remains available.
 
 ## Integrated development player
 
-The pinned compiler for this integration is Trame
-`50e18b7295a3254e43dc5b0258cde9cb6ca1f684`. Run the following in a parent
+The first integrated preview used Trame
+`50e18b7295a3254e43dc5b0258cde9cb6ca1f684`. The parallel support version uses
+`319b0ba7fde5676f0d16e9e2afdfbbe704d75ae4`. Run the following in a parent
 directory containing that checkout and Ember. Use fresh output filenames.
 
 ```powershell
@@ -307,7 +308,7 @@ A deterministic integer priority claims both endpoints and the intervening
 path. Atomic XOR composes disjoint byte updates to a common word. A
 particle marked as updated in this tick cannot win a second movement.
 A lost claim wakes the source for retry. A separate displacement counter
-records occupied exchanges. Heat, fire, phase changes, saturated sediment,
+records occupied exchanges. Heat, fire, phase changes,
 flooded vegetation and interactions with the wet store use the ordered
 rules. Proposal retries do not add to the tile count.
 
@@ -403,3 +404,84 @@ and all four backing counts were invariant. The device law executable
 reported the original 14 case counts, 8,182,819 cases in all, and a
 zero failure mask. The separate material validation suite passed.
 No production switch has been made.
+
+### Parallel support and saturated sediment
+
+The support solver uses the bounded workgroup loop in Trame
+`319b0ba7fde5676f0d16e9e2afdfbbe704d75ae4`. Each group of 32 lanes
+reads up to 32 consecutive members in the existing breadth-first order.
+For duplicate discoveries, the earliest member wins and its neighbors
+keep compass order. A hash collision triggers a search of earlier lanes.
+The earliest stopping member limits contributions. Prefix sums allocate
+new queue slots and a barrier separates this expansion from the next
+read. The queue holds at most 4,096 members. The seed neighborhood and
+the visited set of a successful proof can be checked independently.
+
+A movement invalidates pending proofs within the complete region that
+can be read. The 145-cell bound on each axis includes the 64-cell half
+patch, the 80-step substrate check and one movement step. Moved contacts
+request another inspection. A proof reaching the edge of its local graph
+defers to the ordered implementation. This preserves the original
+connectivity test, buoyancy and finite search limit.
+
+[Case 71](rootTrial.trame) checks all 100 seed positions for each of
+12 arrangements over 100 ticks. It compares with the original cluster
+function, including member counts, the local sample mask, capacity,
+direction boundaries and already moved contacts. At seed 6221105 the
+first run found 184 nonmembers or moved starts, 40 direction exceptions,
+30 patch exits, 290 movable results and 656 fixed results. The fixed
+results included 100 moved contacts and 256 searches at the limit.
+
+Plain wet sand now takes the same two proposal rounds as dry sand.
+The moisture bit travels with the grain. The origin and destination
+are scheduled for seepage. Thermal, vapor, fire and flooded plant
+interactions still use the ordered rules. Cases 83 and 84 use the
+isolated geometry of 33 and 34 and check material inventories on every
+step. At the same seed through 64 steps, both served 81,920 tiles per
+step. The 48-step sand run completed 30,715,730 transfers. The mixed
+run completed 30,196,036. It retained 393,216 grains and 393,216 water
+units, of which 13,688 were absorbed by step 64. The earlier mixed
+run reached only 13,780 serviced tiles on that step. This change alters
+the service schedule and subsequent trajectories.
+
+On the Radeon 890M, the 721-frame neutral development run at 1920×1080
+had GPU median, p95 and p99 times of 11.345, 16.237 and 21.509 ms.
+The first frame included 1,960.761 ms of setup. The 96-frame isolated
+mixed run measured 15.933, 18.393 and 32.700 ms. Its p95 costs included
+4.255 ms for commit, 3.030 ms for proposals and 1.719 ms for resolution.
+These are battery-powered diagnostics with `--kernel-totals`. The neutral
+run and earlier trace had different concurrent loads. These runs
+cannot establish sustained pacing or production readiness.
+
+Build different transport group sizes in fresh directories using the
+same pinned Trame checkout. Each compiler invocation needs its own
+serial use of the target directory.
+
+```powershell
+node Ember/bench/workgroup.mjs Shape128 128
+node Ember/bench/workgroup.mjs Shape256 256
+node Trame/tools/tramec-device.mjs Shape128 Group128.exe play
+node Trame/tools/tramec-device.mjs Shape256 Group256.exe play
+node Ember/bench/continuation.mjs ./Integrated.exe ./Group128.exe ./Group256.exe
+```
+
+The continuation check uses three seeds, full and partial groups,
+input and clock cases, the structural oracle, mixed and dry sediment
+and the 720-step conservation run. It compares all 192 diagnostic words
+on each step. Timing samples and drawing commands are excluded.
+
+The pinned integration built the reference and the 81-entry device
+graph from inventory
+`d821a030ce7b6d866c1590c7e6aba9ee176a2f2c0fc03d002e17190a4d8b02ff`.
+The device executable SHA-256 was
+`54bf903dabd165718383e3529f59f60c7733bdbe52e62ba09ad7c9b1ee9e92ea`.
+All 1,321 rendered records across the eleven continuation scenarios
+matched both compute-only variants at every word. The separate finite
+graph passed 8,182,819 cases and both the material and integrated
+device suites passed. The reference executable SHA-256 was
+`09eb9bd9044d23dedeba64785ddef2fd3a752e7d3a005e4dcc8963a2d358e465`.
+All 12 reference checks passed, including 8,160 steps across eleven
+project workloads and 134 gameplay checkpoints. The replay observed
+all 3,976 decision outcomes reachable through startup and frame
+functions. These reference results describe the original trajectories.
+The continuation comparison checks determinism within the new solver.

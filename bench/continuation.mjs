@@ -1,0 +1,25 @@
+// Compare simulation state and continuation across dispatch shapes.
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {run,compare} from './world.mjs'
+
+const paths=process.argv.slice(2)
+assert(paths.length>=2,'node bench/continuation.mjs BASE.exe VARIANT.exe ...')
+const digest=file=>createHash('sha256').update(readFileSync(file)).digest('hex')
+const initial=paths.map(digest)
+assert.equal(new Set(initial).size,initial.length)
+for(const [i,p] of paths.entries())console.log(p,initial[i])
+for(const [seed,mode,frames] of [
+  [6221105,65,112],[20261222,65,96],[-123456789,65,96],
+  [6221105,83,64],[6221105,84,64],[6221105,71,100],
+  [6221105,83008191,17],[6221105,84008191,17],
+  [6221105,32,721],[6221105,68,30],[6221105,67,4]
+]){
+  const reference=run(paths[0],frames,mode,['--frame-times'],seed)
+  for(const p of paths.slice(1)){
+    compare(reference,run(p,frames,mode,['--frame-times','--compute-only'],seed))
+  }
+}
+assert.deepEqual(paths.map(digest),initial)
+console.log('All retired records matched at each step')

@@ -29,8 +29,6 @@ decls :
     if ne k Water ::
       if ne k Sand ::
         return +
-      if ge v 128 ::
-        return +
     if eq k Water ::
       if or gt v 15 ne incoming q p tick 0 ::
         return +
@@ -84,7 +82,8 @@ decls :
       put ctl DTarget and ++ get work -- first 1 1 1048575
       put ctl DCount first
     launch requeue >>> ++ carry 255 8 1 1
-    launch jobs first 1 1
+    let lanes ctl.DLanes
+    launch jobs div ++ << first 6 -- lanes 1 lanes 1 1
     launch ordered min 1 events 1 1
     launch synchronize select ne events 0 8192 0 1 1
     ret

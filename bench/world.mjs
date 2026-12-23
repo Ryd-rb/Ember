@@ -34,6 +34,11 @@ export function parse(log,n){
 
 export function check(rows,mode,seed=6221105) {
   const end=rows.at(-1)
+  if(mode>=1_000_000){
+    const limit=mode%1_000_000
+    for(const r of rows)assert.equal(r[131],limit)
+    mode=Math.floor(mode/1_000_000)
+  }
   if([32,64,65].includes(mode)){
     const strata=rows[0].slice(181,187)
     assert.equal(strata.slice(2).reduce((a,b)=>a+b),1048576)
@@ -94,6 +99,33 @@ export function check(rows,mode,seed=6221105) {
     assert.equal(end[36],65536)
     assert.equal(end[42],0)
   }
+  if(mode===83||mode===84){
+    const sand=mode===83?786432:393216
+    for(const [i,r] of rows.entries()){
+      assert.equal(r[8],i+1)
+      if(i<48&&r[131]===81920){
+        assert.equal(r[43],81920)
+        assert(r[57]+r[58]>0)
+      }
+      assert.equal(r[101],sand)
+      assert.equal(r[103],9216)
+      assert.equal(r[10],786432-sand)
+      assert.equal(r.slice(11,18).reduce((a,b)=>a+b),r[10])
+      assert.equal(r[11],r[102])
+      assert.equal(r[15],r[18])
+      assert.equal(r[42],0)
+      assert.equal(r[163],r[122])
+      assert.equal(r[165]+r[167],0)
+    }
+  }
+  if(mode===71){
+    assert.equal(end[8],rows.length)
+    assert.equal(end[175]+end[176]+end[177]+end[178]+end[188],12*rows.length)
+    if(rows.length>=100){
+      for(const v of end.slice(175,181))assert(v>0)
+      assert(end[188]>=end[179]&&end[188]>=end[180])
+    }
+  }
   if(mode===70)assert.equal(end[187],1,'backing test did not run')
   if(mode===67){
     assert.deepEqual(rows.map(r=>r[8]),[0,2147450879,131070,131072])
@@ -140,7 +172,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     check(rows,Number(mode),seed===undefined?6221105:Number(seed))
     console.log('Verified',file,rows.length,'records')
   }else{
-    for(const [id,n] of [[66,30],[67,4],[68,30],[69,22],[70,1]])run(file,n,id,['--validation'])
+    for(const [id,n] of [[66,30],[67,4],[68,30],[69,22],[70,1],[71,100],[83,64],[84,64]])run(file,n,id,['--validation'])
     const validated=run(file,112,65,['--validation'])
     const repeated=run(file,112,65,['--compute-only','--frame-times'])
     compare(validated,repeated)

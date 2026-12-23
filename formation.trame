@@ -28,11 +28,14 @@ decls :
         put status 1 9; put status 150 budget; put status 151 Cap; put state Exit 1
       put ctl DBudget min Cap budget
       set mode div mode 1000000
+    if or eq mode 83 eq mode 84 ::
+      put ctl DCheck 1; set mode -- mode 50
     put ctl DDev mode
     let trialMode or and ge mode 33 le mode 36 eq mode 39
-    if or trialMode eq mode 70 ::
+    if or trialMode or eq mode 70 eq mode 71 ::
       put state Active 0; put ctl DSeed input.3
       home state
+    launch fixtureMap select eq mode 71 192 0 1 1
     launch isolated select trialMode select eq mode 39 4096 384 0 1 1
     put status 2 2; ret
   fn isolatedLoad v ::

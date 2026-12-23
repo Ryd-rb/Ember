@@ -12,15 +12,16 @@ RootMoved 1024
 RootEdge 2048
 RootDense 4096
 RootContact 8192
+RootRun 4608
+RootLast 4609
+RootSums 4610
+RootLengths 4611
+RootSteps 4624
+RootTickets 4656
 DLoads 41
 DShift 42
 )
 decls :
-  fn loadInputs v ::
-    let active and ne ctl.DRun 0 and ne state.Fresh 0 ne queue.Loads 0
-    put ctl DLoads select active 12 0; put ctl DShift 0
-    launch loadCopy select active 133 0 1 1
-    ret
   fn snapshotLoads v ::
     let i gid 0
     if le i -- Survey LoadMap ::
@@ -72,72 +73,145 @@ decls :
     put work ++ RootMap i bitsHere; ret
   fn taggedRoot b scratch:m d ::
     return ne and get scratch ++ Limit >>> d 5 << 1 and d 31 0
-  fn fixedRoot i g:r records:r scratch:m start seed base dir ::
-    put scratch 0 seed; raiseBit scratch Limit seed
-    let end 1
-    for i 0 Limit ::
-      if ge i end ::
-        return neg 1
-      let a scratch.i
-      let descriptor get records ++ start a
-      if eq descriptor 0 ::
-        return neg 2
-      if eq descriptor RootMoved ::
-        return or end RootContact
-      if or ne and descriptor RootEdge 0 and ne and descriptor RootDense 0 eq and i 15 0 ::
-        let worldCell ++ base or and a 127 << >>> a 7 13
-        if substrate g worldCell dir ::
-          return end
-      let children and descriptor 255
-      while ne children 0 ::
-        let j firstbit children
-        set children and children -- children 1
-        let delta >>> Compass << j 2
-        let d ++ -- a 129 or and delta 3 << and delta 12 5
-        let slot ++ Limit >>> d 5; let bit << 1 and d 31; let prior scratch.slot
-        if eq and prior bit 0 ::
-          if ge end Limit ::
-            return end
-          put scratch slot or prior bit; put scratch end d
-          set end ++ end 1
-      if ne and descriptor RootStop 0 ::
-        return end
-    return end
+  fn rootNeighbor i a j ::
+    let delta >>> Compass << j 2
+    return ++ -- a 129 or and delta 3 << and delta 12 5
+  fn ticketSlot i d ::
+    return ++ RootTickets and xor d >>> d 5 2047
+  fn earliest b scratch:m head rank d ::
+    let ticket get scratch ticketSlot d
+    if eq and ticket 16383 d ::
+      return eq and >>> ticket 14 31 -- 31 rank
+    for i 0 rank ::
+      let other get scratch ++ head i
+      let code ++ -- d other 129
+      if and le code 258 ge code 0 ::
+        let x and code 127
+        if lt x 3 ::
+          let steps get scratch ++ RootSteps i
+          while ne steps 0 ::
+            let j firstbit steps
+            if eq d rootNeighbor other j ::
+              return -
+            set steps and steps -- steps 1
+    return +
+  fn sumBytes i packed ::
+    let pair ++ and packed 16711935 and >>> packed 8 16711935
+    return ++ and pair 65535 >>> pair 16
+  fn sumNibbles i packed ::
+    return sumBytes ++ and packed 252645135 and >>> packed 4 252645135
   fn proveRoots v ::
-    if ne local 0 0 ::
-      ret
-    let id group 0; let ordinal div id 100; let t get work ++ RootList ordinal
+    let rank local 0; let id group 0; let ordinal div id 100; let t get work ++ RootList ordinal
     let slot ++ RootProof ** id 5
-    put work slot 0
     let x ++ 4 << and t 1023 3; let y ++ 4 << >>> t 10 3
     let a ++ 59 rem id 10; let b ++ 59 rem div id 10 10
     let base index -- x 64 -- y 64
     let p ++ base index a b
     let seed or << b 7 a; let start ++ RootMap << ordinal 14
-    let info get work ++ start seed
-    if or eq info 0 eq info RootMoved ::
-      ret
-    let dir nadir index x y
-    if ne dir nadir p ::
-      put work slot neg 3; ret
-    let n fixedRoot cells work shared start seed base dir
-    put work slot n
-    if le n 0 ::
-      ret
-    for i 1 5 ::
-      put work ++ slot i 0
-    let count and n 8191
-    otherwise lt count 100 ::
-      for i 0 count ::
-        let member shared.i; let u -- and member 127 59; let v -- >>> member 7 59
-        if and and ge u 0 lt u 10 and ge v 0 lt v 10 ::
-          raiseBit work ++ slot 1 ++ u ** v 10
-    ::
-      for i 0 100 ::
-        let u ++ 59 rem i 10; let v ++ 59 div i 10
-        if taggedRoot shared or u << v 7 ::
-          raiseBit work ++ slot 1 i
+    let info get work ++ start seed; let dir nadir index x y
+    let head 0; let tail 1; let result 0
+    if lt rank 4 ::
+      put work ++ ++ slot 1 rank 0
+    if eq rank 0 ::
+      if and ne info 0 ne info RootMoved ::
+        otherwise ne dir nadir p ::
+          set result neg 3
+        ::
+          put shared 0 seed; raiseBit shared Limit seed
+          put shared RootRun 1
+    syncFor round 4096 4608 ::
+      let batch min 32 -- tail head; let i ++ head rank
+      let member 0; let terminal 0; let links 0
+      if eq rank 0 ::
+        put shared RootSums 0
+      if lt rank 4 ::
+        put shared ++ RootLengths rank 0
+      if lt rank batch ::
+        set member shared.i
+        let descriptor get work ++ start member
+        set links and descriptor 255
+        if ne and descriptor RootStop 0 ::
+          set terminal 1
+        if eq descriptor RootMoved ::
+          set terminal 2
+        if eq descriptor 0 ::
+          set terminal 3
+        if or ne and descriptor RootEdge 0 and ne and descriptor RootDense 0 eq and i 15 0 ::
+          let worldCell ++ base or and member 127 << >>> member 7 13
+          if substrate cells worldCell dir ::
+            set terminal 1; set links 0
+        if ne terminal 0 ::
+          atomMax shared RootLast or << -- 32 rank 2 terminal
+      let pending 0
+      let tag or << round 19 << -- 31 rank 14
+      while ne links 0 ::
+        let j firstbit links
+        set links and links -- links 1
+        let d rootNeighbor member j
+        if inv taggedRoot shared d ::
+          set pending or pending << 1 j
+          atomMax shared ticketSlot d or tag d
+      put shared ++ RootSteps rank pending
+      barrier
+      let stop shared.RootLast; let last -- 32 >>> stop 2
+      let chosen 0
+      if le rank last ::
+        while ne pending 0 ::
+          let j firstbit pending
+          set pending and pending -- pending 1
+          if earliest shared head rank rootNeighbor member j ::
+            set chosen or chosen << 1 j
+      let bucket >>> rank 3; let groupShift << bucket 3; let part << and rank 7 2
+      let added popcount chosen
+      if ne added 0 ::
+        atomAdd shared RootSums << added groupShift
+        atomOr shared ++ RootLengths bucket << added part
+      barrier
+      let sums shared.RootSums
+      if ne chosen 0 ::
+        let before sumBytes and sums -- << 1 groupShift 1
+        let within sumNibbles and get shared ++ RootLengths bucket -- << 1 part 1
+        let pos ++ tail ++ before within
+        while and ne chosen 0 lt pos Limit ::
+          let j firstbit chosen
+          set chosen and chosen -- chosen 1
+          let d rootNeighbor member j
+          put shared pos d
+          atomOr shared ++ Limit >>> d 5 << 1 and d 31
+          set pos ++ pos 1
+      set tail ++ tail sumBytes sums; set head ++ head batch
+      if or ne stop 0 or gt tail Limit ge head tail ::
+        let why and stop 3
+        set result select eq why 2 or tail RootContact select eq why 3 neg 2 tail
+        if and eq stop 0 lt tail Limit ::
+          set result neg 1
+        if gt tail Limit ::
+          set result Limit
+        if eq rank 0 ::
+          put shared RootRun 0
+    if eq rank 0 ::
+      put work slot result
+    if gt result 0 ::
+      for j 0 4 ::
+        let i ++ << j 5 rank; let u ++ 59 rem i 10; let v ++ 59 div i 10
+        if and lt i 100 taggedRoot shared or u << v 7 ::
+          atomOr work ++ ++ slot 1 j << 1 rank
     ret
+  fn changedRoots v q:r records:r control:m count first ::
+    let x0 S; let x1 0; let y0 S; let y1 0
+    for i 0 count ::
+      let p get q ++ Stack i; let x col p; let y row p
+      set x0 min x0 x; set x1 max x1 x
+      set y0 min y0 y; set y1 max y1 y
+    let dirty control.DShift
+    for i first control.DLoads ::
+      let t get records ++ RootList i
+      let x ++ 4 << and t 1023 3; let y ++ 4 << >>> t 10 3
+      let nearX and ge x -- x0 145 le x ++ x1 145
+      let nearY and ge y -- y0 145 le y ++ y1 145
+      if and nearX nearY ::
+        set dirty or dirty << 1 i
+    put control DShift dirty; ret
   fn inspectLoads i g:m q:m records:r control:m report:m bank t ordinal ::
     let left << and t 1023 3; let top << >>> t 10 3
     let cost 0; put q Revisit 0
@@ -154,9 +228,10 @@ decls :
             put q Revisit 1
           if inv or seen moving ::
             let slot ++ RootProof ** ++ ** ordinal 100 j 5
-            let proof select eq control.DShift 0 records.slot 0
+            let stale ne and control.DShift << 1 ordinal 0
+            let proof select stale 0 records.slot
             let n and max 0 proof 8191
-            if ne control.DShift 0 ::
+            if stale ::
               put report 168 ++ report.168 1
             if lt proof 0 ::
               let reason -- 168 proof
@@ -185,7 +260,7 @@ decls :
               set n actual
               set cost ++ cost actual
               if ne before q.Falling ::
-                put control DShift 1
+                changedRoots q records control actual ordinal
             ::
               if contact ::
                 put q Revisit 1
@@ -206,7 +281,7 @@ decls :
     while and ne queue.Loads 0 and gt budget 0 lt checked 12 ::
       let t nextTile queue LoadMap LoadPages LoadBooks Loads Survey
       if or ge checked ctl.DLoads ne get work ++ RootList checked t ::
-        put ctl DShift 1
+        put ctl DShift or ctl.DShift << 1 checked
       set budget -- budget inspectLoads cells queue work ctl status bank t checked
       set checked ++ checked 1
     for i 0 queue.Falling ::

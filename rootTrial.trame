@@ -1,0 +1,121 @@
+!c2 uses index:2 col:1 row:1 block:1 address:1 hash:3 structure:2 nadir:1 cluster:6 moved:3 flagWord:1 flagBit:1
+(
+name rootTrial
+const ()
+decls :
+  fn fixtureStart i test ::
+    if eq test 9 ::
+      return index 2564 268
+    return index ++ 2804 ** test 224 260
+  fn loadInputs v ::
+    let trialRun and ne ctl.DRun 0 eq ctl.DDev 71
+    if trialRun ::
+      let p ++ fixtureStart 6 12
+      schedule queue xor ctl.DBank BankSize block p
+      put queue flagWord p flagBit p
+    let active and ne ctl.DRun 0 and or trialRun ne state.Fresh 0 ne queue.Loads 0
+    launch rootAudit select trialRun 1 0 1 1
+    put ctl DLoads select active 12 0; put ctl DShift 0
+    launch loadCopy select active 133 0 1 1
+    ret
+  fn fixtureValue i test dx dy seed ::
+    let width abs dx; let height abs dy; let extent max width height
+    if eq test 0 ::
+      return select lt extent 60 Wood Air
+    if eq test 1 ::
+      return select lt extent 10 Leaves Air
+    if eq test 2 ::
+      return select le width 1 Wood Air
+    if eq test 3 ::
+      return select le width 9 Rock Air
+    if eq test 4 ::
+      return select lt extent 9 Ice Water
+    if eq test 5 ::
+      return select lt extent 8 Thatch select eq dy 8 Sand Air
+    if eq test 6 ::
+      return select lt extent 15 Grass Air
+    if eq test 7 ::
+      if ge extent 57 ::
+        return Air
+      return select or eq and width 7 0 lt and height 15 4 Wood Air
+    if eq test 8 ::
+      if and eq and dx inv 3 0 eq and dy inv 3 0 ::
+        return select eq dx 2 Soil Rock
+      return select lt extent 8 Wood Air
+    if eq test 9 ::
+      return select lt extent 6 Wood Air
+    if eq test 10 ::
+      let choose and hash dx dy seed 31
+      if or gt extent 37 lt choose 5 ::
+        return Air
+      return select lt choose 10 Rock select lt choose 17 Soil select lt choose 24 Wood Leaves
+    if gt extent 52 ::
+      return Air
+    let edge select eq and dy 4 0 52 neg 52
+    return select or eq and dy 3 0 eq dx edge Wood Air
+  fn makeStructures v ::
+    let i gid 0; let test >>> i 12; let center fixtureStart test
+    let dx -- << and i 31 2 64
+    let dy -- and >>> i 5 127 select eq test 3 20 64
+    let p index ++ col center dx ++ row center dy; let word 0
+    for j 0 4 ::
+      let v fixtureValue test ++ dx j dy ctl.DSeed
+      set word or word << v << j 3
+    put cells address p word; ret
+  fn placeStructures v ::
+    if eq ctl.DDev 71 ::
+      for j 0 12 ::
+        loosen queue fixtureStart j
+      let t block fixtureStart 8
+      put cells WallReady 1; put cells ++ WallBase >>> t 4 << Granite << and t 15 1
+    ret
+  fn inspectStructure i g:r q:m records:r report:m bank ordinal seed ::
+    let t get records ++ RootList ordinal; let slot ++ RootProof ** ++ ** ordinal 100 seed 5
+    let x ++ 4 << and t 1023 3; let y ++ 4 << >>> t 10 3
+    let p index ++ -- x 5 rem seed 10 ++ -- y 5 div seed 10
+    let proof records.slot
+    if or eq and Bound :2 bits and structure g p 15 0 moved q bank p ::
+      put report 175 ++ report.175 1
+      return select eq proof 0 0 7611
+    if ne nadir index x y nadir p ::
+      put report 176 ++ report.176 1
+      return select eq proof neg 3 0 7612
+    put q Revisit 0
+    for j 0 4 ::
+      put q ++ Sampled j 0
+    let n cluster g q bank p 0 nadir p
+    for i 0 abs n ::
+      let d get q ++ Stack i
+      unset q Seen d
+      let a ++ -- col d x 5; let b ++ -- row d y 5
+      if and and ge a 0 lt a 10 and ge b 0 lt b 10 ::
+        raiseBit q Sampled ++ a ** b 10
+    if eq proof neg 2 ::
+      put report 177 ++ report.177 1
+      return 0
+    if gt n 0 ::
+      put report 178 ++ report.178 1
+      return select eq proof neg 1 0 7613
+    let result or abs n select ne q.Revisit 0 RootContact 0
+    if ne proof result ::
+      put report 189 proof; put report 190 result
+      return 7614
+    for j 0 4 ::
+      if ne get q ++ Sampled j get records ++ ++ slot 1 j ::
+        return 7615
+    if ne q.Revisit 0 ::
+      put report 179 ++ report.179 1
+    if eq n neg Limit ::
+      put report 180 ++ report.180 1
+    put report 188 ++ report.188 1
+    return 0
+  fn auditStructures v ::
+    if ne ctl.DLoads 12 ::
+      put status 1 7610; ret
+    let seed rem ++ ** ctl.DStep 37 55 100
+    for i 0 12 ::
+      let code inspectStructure cells queue work status xor ctl.DBank BankSize i seed
+      if ne code 0 ::
+        put status 1 code; put status 187 i; put status 191 seed; ret
+    ret
+)
