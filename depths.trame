@@ -208,8 +208,9 @@ decls :
       if ne k Air ::
         return -
     let x -- col dest col p; let y -- row dest row p
-    let face ++ id 3; let cross -- ** -- col p C y ** -- row p C x
-    put s face select lt cross 0 neg 1 1
+    let cross -- ** -- col p C y ** -- row p C x
+    if gt abs cross >>> radial p 1 ::
+      glance s id select lt cross 0 neg 1 1
     put s ++ id 12 dest; put s ++ id 1 bearing dest; put s ++ id 2 radial dest
     let gait ++ id 11; put s gait and ++ s.gait 1 31
     put s Roaming ++ s.Roaming 1; return +
@@ -217,6 +218,8 @@ decls :
     let p get s ++ id 12; let d :2 nadir p
     let x -- col goal col p; let y -- row goal row p
     let cross -- ** -- col p C y ** -- row p C x
+    if le abs cross ** radial p 2 ::
+      return +
     let dir select lt cross 0 2 neg 2
     let across :3 neighbor p ++ d dir
     let spot :5 foothold g across 2 2

@@ -27,7 +27,7 @@ build :
   'Use the compiler revision below for Trame source revision 2 headers !k2, !g2, !a2 and !b2.'
   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
-  'git -C Trame -c core.autocrlf=false checkout --detach dae6fea4d93045f8c4a21dc4c8bf0ef02e93b31c'
+  'git -C Trame -c core.autocrlf=false checkout --detach f667e30f6a813d06a274050b8f6e7fe753ebf4a0'
   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
   './Ember.exe --check | Out-String'
@@ -62,8 +62,9 @@ notes :
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
   'Life and settlements'
-  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Fish can return to water during a brief stranding. Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal.'
+  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Fish can return to water during a brief stranding. Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal. Rain passes through leaves and grass, drips around branches and stops at closed roofs.'
   'Villagers check that the hearth is clear before lighting it. Walkers avoid open flames and lava. Villagers can step around their hearth if there is safe footing beyond it. Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner. Swimming, wading and falling use the same adjacent cell to test for support.'
+  'Walkers and swimmers keep their heading through short terrain changes. Animals at a dead end pause before trying again. Crawling creatures settle near their goal. Villagers can take a shorter step on rough ground and react immediately to threats.'
   'Kelp sprouts against the seabed. A detached frond follows strong currents, rises in calm water and drifts with waves until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
@@ -108,8 +109,8 @@ entry main
 sources :26 main planet orbit crust atmosphere matter support rubble hydraulics weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1358375; :4 6221105 1 720 3098115; :4 6221105 2 720 207559
-  :4 20261222 0 720 1667768; :4 20261222 1 720 3180329; :4 20261222 2 720 330680
-  :4 neg 123456789 0 720 1607860; :4 neg 123456789 1 720 3195563; :4 neg 123456789 2 720 236379
-  :4 6221105 3 720 421182; :4 6221105 4 960 2047
+  :4 6221105 0 720 1355567; :4 6221105 1 720 3097411; :4 6221105 2 720 206642
+  :4 20261222 0 720 1665787; :4 20261222 1 720 3184420; :4 20261222 2 720 332644
+  :4 neg 123456789 0 720 1601786; :4 neg 123456789 1 720 3195565; :4 neg 123456789 2 720 236381
+  :4 6221105 3 720 420343; :4 6221105 4 960 2047
 )

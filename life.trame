@@ -4,9 +4,11 @@
 (
 const (
 LostAtSea 134
+Turned 128256
 )
 decls :
   fn spawn v s:m id species a h house age r ::
+    put s ++ Turned >>> -- id Fauna 4 0
     put s ++ Choke >>> -- id Fauna 4 0
     put s id species; put s ++ id 1 and a 32767; put s ++ id 2 h
     put s ++ id 3 select eq and r 1 0 1 neg 1
@@ -436,8 +438,16 @@ decls :
     if ge s.strain 96 ::
       put s Suffocated ++ s.Suffocated 1; perish s id; return +
     return -
+  fn turnReady b s:r id ::
+    let last get s ++ Turned >>> -- id Fauna 4
+    return or le last 0 or lt ++ s.Tick 1 last gt -- ++ s.Tick 1 last 32
+  fn glance v s:m id facing ::
+    let face ++ id 3
+    if and ne s.face facing turnReady s id ::
+      put s face facing; put s ++ Turned >>> -- id Fauna 4 ++ s.Tick 1
+    ret
   fn paddle b s:m g:r id b h ::
-    let here get s ++ id 1; let face ++ id 3
+    let here get s ++ id 1
     for rise 0 4 ::
       let top ++ h rise; let pos polar b top; let k material g pos
       if or eq k Water eq k Air ::
@@ -445,7 +455,7 @@ decls :
         let valid or eq material g neighbor pos d Water stands g pos d
         if or eq k Water valid ::
           put s ++ id 1 b; put s ++ id 2 top; put s ++ id 12 pos
-          put s face select lt arc b here 0 neg 1 1
+          glance s id select lt arc b here 0 neg 1 1
           return +
       if or eq k Ice ne and Hot :2 bits k 0 ::
         return -
@@ -591,7 +601,7 @@ decls :
     let face ++ id 3; let height ++ id 2; let bird and ge k Gull le k Heron
     let marine ge k Minnow; let speed select bird 4 select eq k Crab 1 2
     let direction select lt arc goal a 0 neg 1 1
-    if and ne k People eq and r 63 0 ::
+    if and ne k People eq and r 255 0 ::
       set direction neg direction
     let b and ++ a ** direction speed 32767; let h elevation s b
     let next ++ h 2
@@ -613,6 +623,11 @@ decls :
           put s face neg direction; ret
     if and inv marine inv bird ::
       set pos foothold g polar b s.height 5 6
+      if eq pos 0 ::
+        let step and ++ a direction 32767
+        let toe foothold g polar step s.height 4 4
+        if and ne toe 0 ne toe get s ++ id 12 ::
+          set pos toe; set b step; set h elevation s b
       if eq pos 0 ::
         put s face neg direction; ret
       if and eq material g pos Water lt h -- Sea 10 ::
@@ -704,6 +719,25 @@ decls :
         if ne and :2 bits material g end :4 bits Soil Rock Wood 0 ::
           return laySpan s g q bank id town start end
     return -
+  fn stroll v s:m g:r id k a goal r urgent:b ::
+    let face ++ id 3; let was s.face; let delta arc goal a
+    if inv urgent ::
+      if le abs delta select eq k People 1 0 ::
+        occupy s id Rest ++ 4 and r 7; ret
+      if and ne was select lt delta 0 neg 1 1 inv turnReady s id ::
+        ret
+    let choice select turnReady s id r or r 1
+    migrate s g id k a goal choice
+    let blocked eq get s ++ id 1 a
+    if and blocked inv urgent ::
+      if ne k People ::
+        occupy s id Rest ++ 5 and >>> r 6 7
+    if ne s.face was ::
+      otherwise or urgent turnReady s id ::
+        put s ++ Turned >>> -- id Fauna 4 ++ s.Tick 1
+      ::
+        put s face was
+    ret
   fn behave v s:m g:m q:m bank id r ::
     let k s.id
     if eq k 0 ::
@@ -744,7 +778,7 @@ decls :
       if and eq k People and inv danger ge s.age Adult ::
         if footbridge s g q bank id s.goal ::
           ret
-      migrate s g id k a s.goal r
+      stroll s g id k a s.goal r danger
     ret
   fn watchSites v s:m g:m q:m bank town ::
     tendPit s g q bank town; foundry s g town

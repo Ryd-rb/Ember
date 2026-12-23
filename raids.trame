@@ -63,7 +63,7 @@ decls :
     let pass or eq k Water or eq k Air ne and :2 bits k :7 bits Smoke Ash Steam Grass Wood Leaves 0
     if inv pass ::
       return -
-    put s ++ id 3 select lt delta 0 neg 1 1
+    glance s id select lt delta 0 neg 1 1
     put s ++ id 12 p; put s ++ id 1 b; put s ++ id 2 radial p
     let gait ++ id 11; put s gait and ++ s.gait 1 31
     return +

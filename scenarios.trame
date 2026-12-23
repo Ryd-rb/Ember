@@ -3437,6 +3437,51 @@ decls :
     if or ne material g add base 1 Air ne material g tip Leaves ::
       return 1141
     return 0
+  fn measuredSteps i s:m g:m q:m ::
+    blank s g q 145
+    let id animal Land; let p polar 0 3370; let h 3370
+    write g add p S Soil
+    spawn s id Hare 0 h 0 371 4
+    let face add id 3; let pos add id 12; let wait add id 8
+    for j 0 5 ::
+      put s Tick mul j 8
+      let dest mul s.face 30
+      stroll s g id Hare 0 dest 3 -
+      if or ne s.pos p ne s.face neg 1 ::
+        return 1142
+      if lt s.wait 5 ::
+        return 1143
+    put s Tick 40; stroll s g id Hare 0 32738 3 -
+    if ne s.face 1 ::
+      return 1144
+    write g sub add p S 1 Rock
+    put s wait 0
+    stroll s g id Hare 0 32738 3 -
+    if or ne s.pos p ne s.face 1 ::
+      return 1145
+    stroll s g id Hare 0 32738 3 +
+    if or ne s.pos sub p 1 ne s.face neg 1 ::
+      return 1146
+    spawn s id Wyrm 0 h Deep 500 11
+    if inv :5 crawl s g id add p 1 ::
+      return 1147
+    if ne s.pos p ::
+      return 1148
+    glance s id 1; glance s id neg 1
+    if ne s.face 1 ::
+      return 1149
+    put s Tick 88; glance s id neg 1
+    if ne s.face neg 1 ::
+      return 1150
+    let person animal 0; spawn s person People 0 h Villages 500 1
+    stroll s g person People 0 32767 1 -
+    if or ne get s add person 12 p ne get s add person 7 Rest ::
+      return 1151
+    if inv :6 walkTunnel s g id p 1 ::
+      return 1152
+    if ne s.face neg 1 ::
+      return 1153
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3576,7 +3621,10 @@ decls :
     set code crossing s g q
     if ne code 0 ::
       return code
-    return canopyRain s g q
+    set code canopyRain s g q
+    if ne code 0 ::
+      return code
+    return measuredSteps s g q
 entry 'validate'
 name scenarios
 )
