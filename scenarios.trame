@@ -1040,6 +1040,39 @@ decls :
     if ne get s add id 12 polar 12 3359 ::
       return 654
     return 0
+  fn blockedReturn i s:m g:m den id victim exit ::
+    let phase add id 15; let captive add den Hostage
+    let step polar 4 3359
+    for i 1 4 ::
+      write g add exit i Water; write g sub add exit i S Water
+    put s phase Prowling; put s add den SearchTime 40; travel s g den id
+    if ne s.phase Returning ::
+      return 635
+    for i 1 4 ::
+      write g add exit i Air; write g sub add exit i S Air
+    write g step Thatch
+    if :6 road s g den id 10 ::
+      return 636
+    write g step Air; tether s den id victim
+    put s add den Chase 58; write g exit Rock
+    turnBack s g den id
+    if ne s.captive victim ::
+      return 650
+    turnBack s g den id
+    if ne s.captive 0 ::
+      return 637
+    turnBack s g den id
+    write g exit Air
+    put s add id 1 12; put s add id 12 polar 12 3359
+    let obstruction polar 8 3359
+    write g obstruction Water; write g sub obstruction S Water
+    turnBack s g den id; write g obstruction Air; write g sub obstruction S Air
+    if ne get s add id 12 polar 12 3359 ::
+      return 824
+    tether s den id victim; abandon s den id
+    if ne s.captive 0 ::
+      return 638
+    return 0
   fn expedition i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let den s.Order; let home village 0
     for i 0 16 ::
@@ -1185,32 +1218,9 @@ decls :
     if ne onFoot 0 ::
       return onFoot
     put s add id 1 0; put s add id 12 exit
-    let step polar 4 3359; write g step Water; write g sub step S Water
-    put s phase Prowling; put s add den SearchTime 40; travel s g den id
-    if ne s.phase Returning ::
-      return 635
-    write g sub step S Air; write g step Thatch
-    if :6 road s g den id 10 ::
-      return 636
-    write g step Air; tether s den id victim
-    put s add den Chase 58; write g exit Rock
-    turnBack s g den id
-    if ne s.captive victim ::
-      return 650
-    turnBack s g den id
-    if ne s.captive 0 ::
-      return 637
-    turnBack s g den id
-    write g exit Air
-    put s add id 1 12; put s add id 12 polar 12 3359
-    let obstruction polar 8 3359
-    write g obstruction Water; write g sub obstruction S Water
-    turnBack s g den id; write g obstruction Air; write g sub obstruction S Air
-    if ne get s add id 12 polar 12 3359 ::
-      return 824
-    tether s den id victim; abandon s den id
-    if ne s.captive 0 ::
-      return 638
+    let barrier blockedReturn s g den id victim exit
+    if ne barrier 0 ::
+      return barrier
     put s leader id; tether s den id victim; put s phase Descending
     enterPass s den id -
     abandon s den id
@@ -2080,6 +2090,66 @@ decls :
     if ne :3 pendingBit 1 1 0 ::
       return 840
     return 0
+  fn backtrack i s:m g:m q:m ::
+    let den s.Order; let hero :3 goblin den 3
+    let n add den StepsOut; let a 0; let h 3410; let p polar a h
+    paint g q 0 :2 col p :2 row p 30 Air 0
+    stroke g q 0 sub C 15 687 add C 15 687 0 Rock 0
+    put s add den 1 a; put s add add den Trail Passes p
+    spawn s hero Goblin a h den 470 2; put s n 0
+    if :5 retrace s g den hero ::
+      return 844
+    let gap polar 4 sub h 1; write g gap Air
+    if inv :6 outwalk s g den hero 50 ::
+      return 845
+    if or ne s.n 1 ge get s add hero 1 4 ::
+      return 846
+    let record get s add hero 12
+    write g add p S Air
+    if :5 retrace s g den hero ::
+      return 847
+    write g add p S Rock
+    write g p Fire
+    if :5 retrace s g den hero ::
+      return 848
+    write g p Air; write g sub record 1 Rock
+    if inv :5 retrace s g den hero ::
+      return 849
+    write g sub record 1 Air
+    if or ne s.n 0 ne get s add hero 12 p ::
+      return 850
+    put s add hero 12 add p 14; rememberStep s den p
+    if :5 retrace s g den hero ::
+      return 851
+    put s n 256; rememberStep s den p
+    if ne s.n 256 ::
+      return 852
+    put s n 0; put s add hero 12 p
+    for j 1 8 ::
+      write g add add p S j Air
+    if :6 outwalk s g den hero 2 ::
+      return 855
+    if :6 outwalk s g den hero 61 ::
+      return 853
+    write g add add p S 7 Rock; put s add hero 12 add p 7
+    write g add add p S 5 Rock; rememberStep s den add p 5
+    turnBack s g den hero
+    if ne get s add hero 12 add p 5 ::
+      return 854
+    put s add hero 1 11; put s add hero 2 3410; put s add hero 12 add p 7
+    turnBack s g den hero
+    if ne get s add hero 12 add p 5 ::
+      return 856
+    for i Land Birds ::
+      put s animal i 0
+    put s add den Party Hare; put s add den Mark animal Land
+    put s add add den Trail 11 add p 1
+    put s add hero 12 add p 1; put s add hero 15 Climbing
+    put s add hero 9 11; put s add hero 13 0
+    travel s g den hero
+    if ne get s add hero 15 Returning ::
+      return 857
+    put s hero 0; return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2145,6 +2215,9 @@ decls :
     if ne code 0 ::
       return code
     set code flotsam s g q
+    if ne code 0 ::
+      return code
+    set code backtrack s g q
     if ne code 0 ::
       return code
     set code cycleTests s g q

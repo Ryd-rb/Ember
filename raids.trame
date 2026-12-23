@@ -11,6 +11,8 @@ Sent 148
 Evacuation 149
 Chase 150
 Siege 156
+StepsOut 157
+Tracks 12288
 Mustering 1
 Climbing 2
 Prowling 3
@@ -62,6 +64,38 @@ decls :
     put s ++ id 12 p; put s ++ id 1 b; put s ++ id 2 radial p
     let gait ++ id 11; put s gait and ++ s.gait 1 31
     return +
+  fn trailhead i s:r den ::
+    return ++ Tracks << get s ++ den 6 8
+  fn rememberStep v s:m den p ::
+    let n ++ den StepsOut
+    if lt s.n 256 ::
+      put s ++ trailhead s den s.n p; put s n ++ s.n 1
+    ret
+  fn retrace b s:m g:r den id ::
+    let n ++ den StepsOut
+    if le s.n 0 ::
+      return -
+    let aim get s -- ++ trailhead s den s.n 1; let here get s ++ id 12
+    if gt distanceTo aim here 7 ::
+      return -
+    if inv :4 stands g aim :2 nadir aim ::
+      return -
+    if inv walkTunnel s g id aim 7 ::
+      if inv :5 clamber s g id aim ::
+        return -
+    put s n -- s.n 1; return +
+  fn outwalk b s:m g:r den id to ::
+    let start get s ++ id 12; let a get s ++ id 1
+    let dist arc to a
+    if road s g den id to ::
+      rememberStep s den start; return +
+    if gt abs dist 4 ::
+      for j 1 4 ::
+        let step -- 4 j
+        let b and ++ a select lt dist 0 neg step step 32767
+        if road s g den id b ::
+          rememberStep s den start; return +
+    return -
   fn raidTarget i s:r den a kidnap:b ::
     let town get s ++ den 5
     if and kidnap gt get s ++ town 9 3 ::
@@ -92,7 +126,7 @@ decls :
       return -
     put s ++ den Captain hero; put s ++ den Mark target
     put s ++ den Party s.target; put s ++ den SearchTime 216
-    put s ++ den Spoils 0; put s ++ den Evacuation 0; put s ++ den Chase 0; put s ++ den Siege 0
+    put s ++ den Spoils 0; put s ++ den Evacuation 0; put s ++ den Chase 0; put s ++ den Siege 0; put s ++ den StepsOut 0
     put s ++ hero 7 Walk; put s ++ hero 8 0; put s ++ hero 15 Mustering
     put s raids ++ s.raids 1; put s RaidCount ++ s.RaidCount 1; return +
   fn campaign v s:m den ::
@@ -164,7 +198,7 @@ decls :
     let b get s ++ target 1
     if le distanceTo get s ++ id 12 get s ++ target 12 9 ::
       take s den id target; ret
-    if inv road s g den id b ::
+    if inv outwalk s g den id b ::
       put s ++ id 15 Returning
     ret
   fn turnBack v s:m g:r den id ::
@@ -174,6 +208,8 @@ decls :
       if walkTunnel s g id top 5 ::
         enterPass s den id -; put s ++ id 15 Descending; put s wait 0; ret
     ::
+      if retrace s g den id ::
+        put s wait 0; ret
       if road s g den id mouth ::
         put s wait 0; ret
     put s wait min 60 ++ s.wait 1
@@ -225,6 +261,11 @@ decls :
         put s phase Descending; put s Lost ++ s.Lost 1
       if gt status 0 ::
         put s ++ id 1 get s ++ den 1; put s phase Prowling
+        let target raidTarget s den get s ++ den 1 eq get s ++ den Party People
+        otherwise ne target 0 ::
+          put s ++ den Mark target; put s ++ den Party s.target
+        ::
+          put s phase Returning
       ret
     if eq s.phase Prowling ::
       stalk s g den id; ret
