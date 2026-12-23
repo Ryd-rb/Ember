@@ -3,6 +3,7 @@
 (
 const (
 QuarterArc 8192
+StaticCharge 11520
 Charge 1200
 Cost 600
 )
@@ -71,14 +72,54 @@ decls :
     for i 0 8 ::
       radiate g q bank p i 1210 0
     ret
+  fn rainfallRate i moisture dust storm ::
+    if le moisture 0 ::
+      return 0
+    if gt storm 0 ::
+      return select gt moisture 36 3 select gt moisture 12 2 1
+    let dew ++ moisture min 9 dust
+    return select ge dew 33 2 select ge dew 23 1 0
+  fn cadence i grade phase ::
+    if eq grade 3 ::
+      return 2
+    if eq grade 2 ::
+      return select eq and phase 1 0 1 0
+    return select and eq grade 1 eq and phase 7 0 1 0
+  fn fallHeight i s:r a k r ::
+    if eq k Ash ::
+      return ++ max Sea elevation s a ++ 118 and r 63
+    let center ++ and a 32512 128
+    let cloud ++ max Sea elevation s center 136
+    return ++ max cloud ++ elevation s a 18 and r 15
   fn weatherDrop b s:m g:m q:m bank a k r ::
-    let h ++ max Sea elevation s a ++ 118 and r 63; let p polar a h
-    if ne material g p Air ::
+    let h fallHeight s a k r; let p polar a h
+    let slot ++ zone a select eq k Ash 1 0
+    let cost select eq k Ash 32 1
+    if or lt s.slot cost ne material g p Air ::
       return -
     place g q bank p cell k r
-    let slot ++ zone a select eq k Ash 1 0
-    put s slot -- s.slot select eq k Ash 32 1
+    put s slot -- s.slot cost
     let counter select eq k Ash Ashfall Rainfall; put s counter ++ s.counter 1; return +
+  fn shower v s:m g:m q:m bank region tick amount ::
+    let center ++ << region 8 128; let z zone center
+    let frost gt get s ++ z 5 0
+    for i 0 min amount s.z ::
+      let b hash ++ center i tick s.Seed
+      let x -- ++ and b 127 and >>> b 7 63 95
+      let angle ++ center x
+      let cold or frost le temperature s angle max Sea elevation s angle 0
+      let made weatherDrop s g q bank angle select cold Snow Water >>> b 14
+    if eq s.z 0 ::
+      put s ++ z 7 0
+    ret
+  fn rainbands v s:m g:m q:m bank tick ::
+    for i 0 32 ::
+      let region ++ << i 2 and tick 3
+      let z zone << region 8
+      let drops cadence get s ++ z 7 ++ region >>> tick 2
+      if gt drops 0 ::
+        shower s g q bank region tick drops
+    ret
   fn coast v s:m g:m q:m bank a r ::
     let z zone a; let level max Sea elevation s a
     let t temperature s a level; let freeze gt get s ++ z 5 0
@@ -94,24 +135,34 @@ decls :
         if eq material g p Ice ::
           place g q bank p Water; ret
     ret
+  fn convection i moisture temp up:b charge ::
+    let warm and up and ge moisture 13 gt temp 15
+    let rise ++ 1 >>> max 0 -- temp 15 3
+    return :4 clamp select warm ++ charge rise -- charge 1 0 32
   fn front v s:m g:m q:m bank region tick ::
     let r hash region tick s.Seed; let a ++ << region 8 and r 255
     let z zone a; let dust ++ z 1; let storm ++ z 2; let frost ++ z 5
     coast s g q bank a >>> r 8
     let burden ++ s.z min 18 s.dust
-    if and ge burden 48 eq s.storm 0 ::
+    let charge ++ StaticCharge region
+    let rising eq and hash region >>> s.Calendar 12 s.Seed 7 0
+    let temp temperature s a max Sea elevation s a
+    put s charge convection s.z temp rising s.charge
+    let onset and ge s.z 20 and ge ++ burden s.charge 48 eq s.storm 0
+    if onset ::
       put s storm ++ 14 and >>> r 9 15
+      put s charge 0
     if gt s.storm 0 ::
       put s storm -- s.storm 1
-      if and ge burden 36 eq and >>> r 15 15 0 ::
+      if or onset and ge burden 36 eq and >>> r 15 15 0 ::
         let p polar a ++ 2 max Sea elevation s a
         strike s g q bank a p r
-    if or gt s.storm 0 and gt burden 29 eq and r 7 0 ::
-      let drops select gt s.storm 0 5 1
-      for i 0 min drops s.z ::
-        let b hash a i r; let angle ++ << region 8 and b 255
-        let cold or gt s.frost 0 le temperature s angle max Sea elevation s angle 0
-        let made weatherDrop s g q bank angle select cold Snow Water >>> b 8
+    if lt s.storm 0 ::
+      put s storm ++ s.storm 1
+    let rate rainfallRate s.z s.dust s.storm
+    put s ++ z 7 rate
+    if gt rate 0 ::
+      shower s g q bank region ++ tick 739 1
     if and ge s.dust 32 or gt s.storm 0 eq and r 3 0 ::
       let ash weatherDrop s g q bank a Ash r
     if and gt s.dust 0 or gt s.storm 0 eq and r 15 0 ::
@@ -133,6 +184,7 @@ decls :
       let flash ++ zone << i 8 3; put s flash max 0 -- s.flash 1
     for i 0 2 ::
       front s g q bank and ++ << time 1 i 127 s.Tick
+    rainbands s g q bank s.Tick
     for i 0 8 ::
       let a and ++ ** 293 time ** i 4096 32767
       if lt elevation s a Sea ::

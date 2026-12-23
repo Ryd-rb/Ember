@@ -48,6 +48,8 @@ notes :
   'The solid iron-nickel center and molten alloy shell use nominal radii of 644 and 1835 cells. Ringwoodite and bridgmanite bands sit under an exaggerated playable crust.'
   'The radial proportions follow https://pubs.usgs.gov/gip/dynamic/inside.html. Material transitions are stylized for the simulation.'
   'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and soot washed into the soil feeds plants. Tides move water between connected coasts.'
+  'Drizzle, steady rain and downpours spend stored moisture on individual water cells. Cold drops form snow. The rain power stays calm and the storm power brings lightning.'
+  'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
   'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Fish can return to water during a brief stranding.'
   'Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner.'
@@ -90,8 +92,8 @@ entry main
 sources :25 main planet orbit crust matter support rubble hydraulics weather flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1199540; :4 6221105 1 720 2992815; :4 6221105 2 720 100346
-  :4 20261222 0 720 1504085; :4 20261222 1 720 3049560; :4 20261222 2 720 197370
-  :4 neg 123456789 0 720 1368236; :4 neg 123456789 1 720 3057557; :4 neg 123456789 2 720 89514
-  :4 6221105 3 720 247586; :4 6221105 4 960 2047
+  :4 6221105 0 720 1330894; :4 6221105 1 720 3103475; :4 6221105 2 720 210376
+  :4 20261222 0 720 1659126; :4 20261222 1 720 3190502; :4 20261222 2 720 340950
+  :4 neg 123456789 0 720 1535390; :4 neg 123456789 1 720 3190581; :4 neg 123456789 2 720 236153
+  :4 6221105 3 720 424296; :4 6221105 4 960 2047
 )

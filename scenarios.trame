@@ -103,14 +103,14 @@ decls :
         return 322
     if ne s.Calendar 0 ::
       return 323
-    let count s.Rainfall; let ash s.Ashfall
+    let count s.Rainfall; let ash s.Ashfall; let hits s.Lightning
     put s z 52; put s add z 1 45; put s add z 2 0
     front s g q bank s 0 0
     if or le s.Rainfall count le s.Ashfall ash ::
       return 324
-    if eq get s add z 2 0 ::
+    if or eq get s add z 2 0 ne s.Lightning add hits 1 ::
       return 325
-    let aim polar 0 add max Sea elevation s 0 118
+    let aim polar 0 :5 fallHeight s 0 Water 0
     write g aim Rock
     if :8 weatherDrop s g q bank s 0 Water 0 ::
       return 326
@@ -2234,6 +2234,77 @@ decls :
     if or ne material g add stop S Water ne material g add stop mul S 2 Rock ::
       return 877
     return 0
+  fn monsoon i s:m g:m q:m ::
+    blank s g q 478
+    for i 0 256 ::
+      put s add Heights i sub Sea 7
+    let z zone 0
+    for i 0 8 ::
+      put s add z i 0
+    put s Solar 0; put s Calendar 0; put s Season 0
+    if or ne :4 rainfallRate 0 260 30 0 ne :4 rainfallRate 2 0 0 0 ::
+      return 879
+    let count s.Rainfall
+    for i 1 4 ::
+      let budget select eq i 1 26 select eq i 2 40 56
+      let level :4 rainfallRate budget 0 select eq i 3 2 0
+      if ne level i ::
+        return 880
+      let sum 0
+      for phase 0 8 ::
+        set sum add sum :3 cadence level phase
+      if ne sum select eq i 1 1 select eq i 2 4 16 ::
+        return 881
+    let center 128; let pos polar center :5 fallHeight s center Water 0
+    if :8 weatherDrop s g q 0 center Water 0 ::
+      return 882
+    put s z 4
+    if inv :8 weatherDrop s g q 0 center Water 0 ::
+      return 883
+    if or ne s.z 3 ne material g pos Water ::
+      return 884
+    step s g q
+    if ne material g pos Air ::
+      return 885
+    let wet 0
+    for j 0 8 ::
+      let drop :3 neighbor pos j
+      if eq material g drop Water ::
+        set wet add wet 1
+        if ge :2 radial drop :2 radial pos ::
+          return 890
+    if ne wet 1 ::
+      return 886
+    put s add z 5 10; put s add z 7 3
+    shower s g q 0 0 25 7
+    if or ne s.z 0 ne get s add z 7 0 ::
+      return 887
+    let frozen 0
+    for x C add C 190 ::
+      for y 626 678 ::
+        if eq material g index x y Snow ::
+          set frozen add frozen 1
+    if or ne frozen 3 ne s.Rainfall add count 4 ::
+      return 888
+    if :8 weatherDrop s g q 0 center Ash 1 ::
+      return 889
+    let energy 0
+    for i 0 18 ::
+      set energy :5 convection 22 24 + energy
+    if or ne energy 32 ne :5 convection 22 24 - energy 31 ::
+      return 923
+    if or ne :5 convection 10 24 + 3 2 ne :5 convection 26 3 + 0 0 ::
+      return 924
+    let hits s.Lightning; put s z 22; put s add z 1 0; put s add z 2 0
+    put s StaticCharge energy
+    front s g q 0 0 158
+    if or ne s.Lightning add hits 1 ne s.StaticCharge 0 ::
+      return 925
+    put s z 55; put s add z 2 neg 14
+    front s g q 0 0 159
+    if or ne s.Lightning add hits 1 ne get s add z 7 2 ::
+      return 926
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2313,7 +2384,10 @@ decls :
     set code detach s g q
     if ne code 0 ::
       return code
-    return plumbing s g q
+    set code plumbing s g q
+    if ne code 0 ::
+      return code
+    return monsoon s g q
 entry 'validate'
 name scenarios
 )

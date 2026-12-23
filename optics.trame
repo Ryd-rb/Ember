@@ -1070,9 +1070,8 @@ decls :
     let z ++ 256 << item 3; let time div val 2 f120
     let pos weatherPos item; let p relative sv pos; let n div pos max length pos one
     let amount float get state z; let ash float get state ++ z 1
-    let wet sat div add amount ash f42; let charged gt get state ++ z 2 0
+    let wet sat div add amount mul ash .44 f42; let charged gt get state ++ z 2 0
     let night smooth -.27 .53 dot n solar
-    let cold or eq get state 36 3 gt get state ++ z 5 0
     let flash sat div float get state ++ z 3 f22
     if gt flash zero ::
       let strike unpack get state ++ z 4
@@ -1094,16 +1093,9 @@ decls :
       let grey mix v3 .177 .231 .378 v3 .796 .874 .939 night
       let soot sat div ash max one add amount ash
       let shadow add .55 mul .41 smooth -.93 .64 add uv.y billow
-      let cloudCol mul grey mul shadow select charged .66 sub one mul .4 soot
+      let rain mul .065 float get state ++ z 7
+      let cloudCol mul grey mul shadow select charged .66 sub sub one rain mul .4 soot
       return vec4 add cloudCol mul flash .67 mul cover mul wet .91
-    if and charged and lt abs d.x f74 and lt d.y f-22 gt d.y f-169 ::
-      let rate select cold f38 f114
-      let fall add d v2 mul .19 d.y mul time rate
-      let streak div fall select cold v2 f9 f13 v2 f7 f24
-      let dust hash add floor streak float item
-      let spot abs sub fract streak .5
-      if and gt dust .69 and lt spot.x .092 lt spot.y select cold .067 .23 ::
-        return v4 .726 .878 one .67
     return vec4 zero
   fn shape i base slot ::
     return get shapes ++ base slot
