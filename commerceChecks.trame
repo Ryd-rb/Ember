@@ -769,8 +769,81 @@ decls :
     if or ne s.table 38 ne s.bag 9 ::
       return 1673
     return 0
+  fn floodRescue i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town
+    if inv depart s g town d ::
+      return 1830
+    let head add d Guide; let tail add d Porter
+    let cap s.head; let other s.tail; let pos add cap 12
+    put s add d Raft 2; put s add d Footprint polar 0 3341
+    let water polar 0 3342; let deck polar 0 3352
+    walking s cap 0 water Boatman 1
+    walking s other 0 water Boatman 1
+    for j 3341 3353 ::
+      write g polar 0 j Water
+    let cargo get s add d Cargo
+    for i 0 4 ::
+      let before s.pos
+      journey s g q 0 town d
+      if or ne get s add cap 14 before ne get s add other 12 s.pos ::
+        return 1831
+      if or ne s.pos polar 0 min 3352 add 3345 mul i 3 ne get s add d Footprint 0 ::
+        return 1832
+    if or ne s.pos deck or ne get s add d Cargo cargo ne get s add d Way 0 ::
+      return 1833
+    if inv :6 traveler s g town d head ::
+      return 1834
+    let lid sub deck S
+    write g lid Ice
+    let lungs add :2 dossier cap 14
+    if :6 traveler s g town d head ::
+      return 1835
+    if or ne s.lungs 1 ne s.pos deck ::
+      return 1836
+    write g lid Air
+    if inv :6 traveler s g town d head ::
+      return 1837
+    if or ne s.lungs 0 ne get s add cap 7 Boatman ::
+      return 1838
+    write g lid Ice; put s lungs 95
+    if :6 traveler s g town d head ::
+      return 1839
+    if or ne s.head 0 ne s.cap 0 ::
+      return 1840
+    write g lid Air
+    let bird animal Birds; spawn s bird Heron 0 3348 0 460 114
+    let at add bird 12
+    for i 0 5 ::
+      if inv :6 footing s g bird Heron 0 ::
+        return 1841
+      if ne s.at polar 0 add 3349 i ::
+        return 1842
+    if or ne s.at lid ne get s add :2 dossier bird 15 0 ::
+      return 1843
+    for a 1 7 ::
+      for j 3350 3359 ::
+        write g polar a j Water
+    migrate s g bird Heron 0 40 127
+    if eq material g s.at Water ::
+      return 1844
+    let start s.at
+    for a 1 14 ::
+      for j 3350 3372 ::
+        write g polar a j Water
+    let b get s add bird 1
+    migrate s g bird Heron b 40 19
+    if ne s.at start ::
+      return 1845
+    walking s bird 0 deck Walk 1; write g lid Lava
+    if inv :6 footing s g bird Heron 0 ::
+      return 1846
+    return 0
   fn caravanSuite i s:m g:m q:m ::
-    let code winterMeals s g q
+    let code floodRescue s g q
+    if ne code 0 ::
+      return code
+    set code winterMeals s g q
     if ne code 0 ::
       return code
     set code tradingDay s g q

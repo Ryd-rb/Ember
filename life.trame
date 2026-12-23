@@ -727,7 +727,7 @@ decls :
     let trapped or tired or eq head Water or eq head Ice or eq ceiling Ice :2 soil ceiling
     put s lungs select trapped ++ s.lungs 1 max 0 -- s.lungs 4
     if ge s.lungs select young 64 96 ::
-      let lost ++ LostAtSea select eq s.id People 0 select eq s.id Goblin 1 select lt s.id Gull 2 3
+      let lost ++ LostAtSea select eq s.id People 0 select eq s.id Goblin 1 select lt s.id Minnow 2 3
       put s lost ++ s.lost 1
       put s Drowned ++ s.Drowned 1; perish s id; return +
     if eq s.fatigue 0 ::
@@ -835,6 +835,13 @@ decls :
     if or le s.high 4 or eq here Fire eq here Lava ::
       perish s id; return +
     if and ge k Gull le k Heron ::
+      if eq here Water ::
+        let tip neighbor s.pos ++ nadir s.pos 4
+        let up material g tip
+        if or eq up Water or hard up ne and Hot :2 bits up 0 ::
+          return swim s g id
+        put s pos tip; put s high radial tip; put s ++ id 1 :2 bearing tip
+        dryFeet s id; put s ++ id 8 0; return +
       return -
     if and ge k Minnow le k Crab ::
       return stranded s g id eq here Water
@@ -858,7 +865,10 @@ decls :
       let level select eq ecotype Alpine 73 select eq ecotype Marsh 15 38
       let base ++ max Sea h ++ level and >>> get s ++ id 10 5 31
       set next ++ s.height clamp -- base s.height neg 2 4
-      set next max next ++ max h Sea 3
+      set next min 4091 max next ++ max h Sea 3
+      for i 0 6 ::
+        if eq material g polar b next Water ::
+          set next min 4091 ++ next 1
     let pos polar b next
     if marine ::
       otherwise eq k Crab ::
@@ -889,6 +899,8 @@ decls :
         put s face neg direction; ret
       set next radial pos
     let k2 material g pos
+    if and bird or eq k2 Water hard k2 ::
+      put s face neg direction; ret
     if or eq k2 Lava eq k2 Fire ::
       put s face neg direction
       let town get s ++ id 6

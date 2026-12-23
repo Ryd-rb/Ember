@@ -150,6 +150,13 @@ decls :
     let d nadir p
     let deep or eq material g neighbor p d Water eq material g neighbor p ++ d 4 Water
     return and eq material g p Water deep
+  fn waterRise i g:r p steps ::
+    for i 0 steps ::
+      let next neighbor p ++ nadir p 4
+      if or ne material g next Water inv :4 openCorner g p next ::
+        return p
+      set p next
+    return p
   fn landingSite i g:r a h ::
     let origin polar a h
     let p foothold g origin 7 8
@@ -164,11 +171,8 @@ decls :
     if eq p 0 ::
       return 0
     if eq material g p Water ::
-      let up ++ nadir p 4
-      for i 0 7 ::
-        if eq material g neighbor p up Water ::
-          set p neighbor p up
-      let sky material g neighbor p up
+      set p waterRise g p 7
+      let sky material g neighbor p ++ nadir p 4
       if or hard sky or eq sky Water ne and :2 bits sky Hot 0 ::
         return 0
     let bad or hard material g p ne and :2 bits material g p Hot 0
@@ -346,7 +350,18 @@ decls :
     let aboard and eq get s ++ d Raft 2 waterborne s g id
     if aboard ::
       let bio dossier id; put s ++ bio 11 0
-      put s ++ id 7 Boatman; return +
+      let here get s ++ id 12; let lift waterRise g here 3
+      if ne lift here ::
+        walking s id bearing lift lift Boatman get s ++ id 3
+        put s ++ id 8 0; put s ++ d Footprint 0
+        put s ++ d Cache lift; return -
+      let sky material g neighbor here ++ nadir here 4
+      if or hard sky eq sky Water ::
+        let stroke :4 swim s g id
+        if eq s.id 0 ::
+          put s slot 0
+        return -
+      dryFeet s id; put s ++ id 7 Boatman; return +
     let p get s ++ id 12
     if :4 liveGrip s g id ::
       return +
