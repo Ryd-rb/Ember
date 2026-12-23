@@ -118,11 +118,72 @@ export function check(rows,mode,seed=6221105) {
       assert.equal(r[165]+r[167],0)
     }
   }
-  if(mode===71){
+  const clocked=[202,272,273].includes(mode)
+  if(clocked){
+    for(const [i,r] of rows.entries()){
+      assert.equal(r[150],mode)
+      assert.equal(r[8],(i?rows[i-1][8]:0)+r[53])
+    }
+    mode-=200
+  }
+  if(mode>=72&&mode<=77){
+    const mixed=Boolean(mode&1), audit=mode===74||mode===75
+    for(const [i,r] of rows.entries()){
+      const [inSand,inWater,outSand,outWater,rock,error,startSand,startWater,
+        sand,water,rocks,ports,washed,placed,active,checked,age]=r.slice(133,150)
+      assert.equal(r[4],seed)
+      if(!clocked){
+        assert.equal(r[8],i+1)
+        assert.equal(r[42],0)
+        assert.equal(r[158],0)
+      }
+      assert.equal(active,1)
+      assert.equal(checked,Number(audit))
+      assert.equal(error,0)
+      assert.equal(rock,1792)
+      assert.equal(startSand,mixed?263056:526224)
+      assert.equal(startWater,mixed?263168:0)
+      const ticks=mode>=76?Math.min(r[8],300):r[8]
+      assert.equal(ports,2044*(Math.ceil(ticks/4)*(mixed?1:2)+(mixed?ticks:0)))
+      assert.equal(placed,inSand+inWater)
+      assert(placed<=ports&&washed<=outSand+outWater)
+      assert(startSand+inSand>=outSand&&startWater+inWater>=outWater)
+      assert(age>=0&&age<=Math.max(0,r[8]-1))
+      assert(r[189]<=r[43]*64)
+      assert(r[190]+r[191]<=r[57]+r[58])
+      if(!mixed)assert.equal(inWater+outWater+r[191],0)
+      if(i){
+        for(const j of [133,134,135,136,144,145,146])assert(r[j]>=rows[i-1][j])
+      }
+      if(audit){
+        assert.equal(rocks,rock)
+        assert.equal(sand,startSand+inSand-outSand)
+        assert.equal(water,startWater+inWater-outWater)
+        assert.equal(r[10],rows[0][10]-rows[0][142]+water)
+        if(seed===6221105)assert.equal(r[10],624028+water)
+        assert.equal(r.slice(11,18).reduce((a,b)=>a+b),r[10])
+        assert.equal(r[11],r[102])
+        assert.equal(r[15],r[18])
+        assert.equal(r[163],r[122])
+        assert.equal(r[165]+r[167],0)
+        assert.deepEqual(r.slice(181,187),rows[0].slice(181,187))
+      }
+    }
+  }
+  if(mode===71||mode===78||mode===79){
+    if(mode===78||mode===79){
+      let counts=[0,0]
+      for(const [i,r] of rows.entries()){
+        counts[(i+Math.floor(i/100))&1]++
+        assert.deepEqual(r.slice(150,152),counts)
+      }
+    }
     assert.equal(end[8],rows.length)
     assert.equal(end[175]+end[176]+end[177]+end[178]+end[188],12*rows.length)
     if(rows.length>=100){
-      for(const v of end.slice(175,181))assert(v>0)
+      for(const j of [175,176,178,179,180])assert(end[j]>0)
+      if(mode===79)assert.equal(end[177],0)
+      else assert(end[177]>0)
       assert(end[188]>=end[179]&&end[188]>=end[180])
     }
   }
@@ -172,7 +233,11 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     check(rows,Number(mode),seed===undefined?6221105:Number(seed))
     console.log('Verified',file,rows.length,'records')
   }else{
-    for(const [id,n] of [[66,30],[67,4],[68,30],[69,22],[70,1],[71,100],[83,64],[84,64]])run(file,n,id,['--validation'])
+    for(const [id,n] of [[66,30],[67,4],[68,30],[69,22],[70,1],[71,100],[78,200],[79,200],[83,64],[84,64]]){
+      // reserveStart can run 88 times per frame. Use whole-frame timings
+      // for long checks to keep every requested sample within capacity.
+      run(file,n,id,n*88>16384?['--validation','--frame-times']:['--validation'])
+    }
     const validated=run(file,112,65,['--validation'])
     const repeated=run(file,112,65,['--compute-only','--frame-times'])
     compare(validated,repeated)

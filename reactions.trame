@@ -5,6 +5,10 @@ name reactions
 const (
 OrderBudget 1024
 OrderBase 8192
+FlowMask 81920
+FlowRank 245760
+FlowPage 327680
+DLive 62
 )
 decls :
   fn planWork v ::
@@ -46,44 +50,93 @@ decls :
         if ne understory g dest 0 ::
           return +
     return -
+  fn reactionFace i g:r p v ::
+    let k kind v
+    if or eq k Smoke or eq k Steam eq k Fire ::
+      return 3
+    if or eq k Lava permeable v ::
+      return 2
+    if and eq k Water ne g.WetLive 0 ::
+      if ne understory g p 0 ::
+        return 1
+    return 0
+  fn linkedReaction b scratch:m q:r p v tick at ::
+    let k kind v
+    if ne k Water ::
+      if ne k Sand ::
+        return +
+    if eq k Water ::
+      if or gt v 15 or ne scratch.at 0 ne incoming q p tick 0 ::
+        return +
+    let above or get scratch -- at 10 or get scratch -- at 11 get scratch -- at 9
+    let across or get scratch -- at 1 get scratch ++ at 1
+    let below or get scratch ++ at 10 or get scratch ++ at 9 get scratch ++ at 11
+    return ne and k or above or across below 0
   fn identify v ::
     let rank group 0; let laneID local 0; let p origin work gid 0
-    let v read cells p
+    let v read cells p; let x and laneID 7; let y >>> laneID 3
+    let center ++ 15 ++ x ** y 10
+    put shared center reactionFace cells p v
+    if lt laneID 36 ::
+      let side ge laneID 20
+      let u select side ** 9 and laneID 1 rem laneID 10
+      let w select side -- >>> laneID 1 9 select lt laneID 10 0 9
+      let dx -- u ++ x 1; let dy -- w ++ y 1
+      let near ++ p ++ dx << dy 13
+      let face 3
+      let hx ++ and p 8191 dx; let hy ++ >>> p 13 dy
+      if and ge min hx hy 0 lt max hx hy 8192 ::
+        set face reactionFace cells near read cells near
+      put shared ++ 4 ++ u ** w 10 face
+    barrier
     if ne and Moves :2 bits kind v 0 ::
-      if complexCell cells queue p v ctl.DStep ::
+      atomOr shared ++ 2 >>> laneID 5 << 1 and laneID 31
+      let ordered linkedReaction shared queue p v ctl.DStep center
+      if or eq ctl.DDev 65 ne ctl.DCheck 0 ::
+        if ne select ordered 1 0 select complexCell cells queue p v ctl.DStep 1 0 ::
+          atomOr status 1 16384
+      if ordered ::
         atomOr shared >>> laneID 5 << 1 and laneID 31
     barrier
     if eq laneID 0 ::
+      let maskAt ++ FlowMask << rank 1
+      put work maskAt shared.2; put work ++ maskAt 1 shared.3
+      put occupants rank ++ popcount shared.2 popcount shared.3
       let at << rank 2; let heat heatAt state work.rank
       put requests at shared.0; put requests ++ at 1 shared.1
       put requests ++ at 2 heat; put requests ++ at 3 0
       if ne or heat or shared.0 shared.1 0 ::
         atomOr streams >>> rank 5 << 1 and rank 31
+        atomOr streams ++ 2560 >>> rank 10 << 1 and >>> rank 5 31
     ret
   fn orderWork v ::
-    let first ctl.DCount; let events 0; let cost 0; let word 0
-    let bound >>> ++ first 31 5
-    while lt word bound ::
-      let pending streams.word
-      while ne pending 0 ::
-        let bit firstbit pending; let rank ++ << word 5 bit
-        let at << rank 2
-        let weight ++ ++ popcount requests.at popcount get requests ++ at 1 min 1 get requests ++ at 2
-        set cost ++ cost weight
-        otherwise gt cost OrderBudget ::
-          set first rank; set pending 0; set word bound
-        ::
-          put streams ++ OrderBase events rank; set events ++ events 1
-          set pending and pending -- pending 1
-      set word ++ word 1
+    let first ctl.DCount; let events 0; let cost 0; let page 0
+    let bound >>> ++ first 1023 10
+    while lt page bound ::
+      let wordsHere get streams ++ 2560 page
+      while ne wordsHere 0 ::
+        let word ++ << page 5 firstbit wordsHere
+        let pending streams.word
+        while ne pending 0 ::
+          let bit firstbit pending; let rank ++ << word 5 bit
+          let at << rank 2
+          let weight ++ ++ popcount requests.at popcount get requests ++ at 1 min 1 get requests ++ at 2
+          set cost ++ cost weight
+          otherwise gt cost OrderBudget ::
+            set first rank; set pending 0; set wordsHere 0; set page bound
+          ::
+            put streams ++ OrderBase events rank; set events ++ events 1
+            set pending and pending -- pending 1
+        set wordsHere and wordsHere -- wordsHere 1
+      set page ++ page 1
     let carry -- ctl.DCount first
     put ctl DBacklog carry; put ctl DOrder events; put ctl DPosition 0
     if ne carry 0 ::
       put ctl DTarget and ++ get work -- first 1 1 1048575
       put ctl DCount first
+    launch serviceAudit select ne ctl.FeedActive 0 >>> ++ first 255 8 0 1 1
     launch requeue >>> ++ carry 255 8 1 1
-    let lanes ctl.DLanes
-    launch jobs div ++ << first 6 -- lanes 1 lanes 1 1
+    launch batchPages >>> ++ first 255 8 1 1
     launch ordered min 1 events 1 1
     launch synchronize select ne events 0 8192 0 1 1
     ret

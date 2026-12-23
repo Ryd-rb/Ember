@@ -15,6 +15,7 @@ DFirst 25
 DTime 26
 DDev 27
 DCheck 28
+DWall 60
 )
 decls :
   fn newPlayer v ::
@@ -28,8 +29,15 @@ decls :
         put status 1 9; put status 150 budget; put status 151 Cap; put state Exit 1
       put ctl DBudget min Cap budget
       set mode div mode 1000000
+    if or eq mode 202 or eq mode 272 eq mode 273 ::
+      put ctl DWall mode; put status 150 mode
+      set mode -- mode 200
     if or eq mode 83 eq mode 84 ::
       put ctl DCheck 1; set mode -- mode 50
+    if or eq mode 74 eq mode 75 ::
+      put ctl DCheck 1
+    if or eq mode 78 eq mode 79 ::
+      put ctl DRoll -- mode 77; set mode 71
     put ctl DDev mode
     let trialMode or and ge mode 33 le mode 36 eq mode 39
     if or trialMode or eq mode 70 eq mode 71 ::
@@ -83,10 +91,12 @@ decls :
     let reset and lt state.Active 0 eq state.Exit 0
     if reset ::
       put ctl DGeneration ++ ctl.DGeneration 1; put ctl DCursor 0
+      put ctl DPending 0
       put ctl DInitial 0; put ctl 39 0; put ctl 40 0
       put ctl DForest 0; put ctl DDepth 0; put ctl DCarve 0; put ctl DPockets 0
       put ctl DSeed state.Seed; put ctl DStep 0
       put state Tick 0; put state Animate 0
+    launch feedMap select and reset and ge ctl.DDev 72 le ctl.DDev 77 1024 0 1 1
     launch clearing select reset 19213 0 1 1
     launch reliefMap select reset 128 0 1 1
     launch initial select reset 1 0 1 1

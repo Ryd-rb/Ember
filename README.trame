@@ -37,7 +37,7 @@ build :
   'The trial runs a test load. See GPU-VERIFICATION.md for scope, measurement and reference checks.'
   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
-  'git -C Trame -c core.autocrlf=false checkout --detach 319b0ba7fde5676f0d16e9e2afdfbbe704d75ae4'
+  'git -C Trame -c core.autocrlf=false checkout --detach 1c4ffdc426a6f8fdc6911ed03f7aa8ed7339a4fb'
   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
   './Ember.exe --check | Out-String'

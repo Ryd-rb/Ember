@@ -266,8 +266,8 @@ goal or full-game frame pacing. The original reference remains available.
 ## Integrated development player
 
 The first integrated preview used Trame
-`50e18b7295a3254e43dc5b0258cde9cb6ca1f684`. The parallel support version uses
-`319b0ba7fde5676f0d16e9e2afdfbbe704d75ae4`. Run the following in a parent
+`50e18b7295a3254e43dc5b0258cde9cb6ca1f684`. The current development build uses
+`1c4ffdc426a6f8fdc6911ed03f7aa8ed7339a4fb`. Run the following in a parent
 directory containing that checkout and Ember. Use fresh output filenames.
 
 ```powershell
@@ -320,7 +320,7 @@ changed its region or wet storage is nearly full. The validation mode
 also compares candidate results with the connected-flow solver.
 
 [Support](anchors.trame) snapshots the pending queue, predicts the next
-twelve tiles and prepares a local 128×128 contact graph for each. The
+twelve tiles and prepares a local 256×256 contact graph for each. The
 10×10 seed region includes the one-cell halo. Only a fixed result can
 skip the ordered search. Movement, a patch boundary, a direction mismatch
 or stale evidence sends work to [the ordered solver](rubble.trame).
@@ -418,7 +418,7 @@ read. The queue holds at most 4,096 members. The seed neighborhood and
 the visited set of a successful proof can be checked independently.
 
 A movement invalidates pending proofs within the complete region that
-can be read. The 145-cell bound on each axis includes the 64-cell half
+can be read. The original 145-cell bound on each axis included the 64-cell half
 patch, the 80-step substrate check and one movement step. Moved contacts
 request another inspection. A proof reaching the edge of its local graph
 defers to the ordered implementation. This preserves the original
@@ -485,3 +485,68 @@ project workloads and 134 gameplay checkpoints. The replay observed
 all 3,976 decision outcomes reachable through startup and frame
 functions. These reference results describe the original trajectories.
 The continuation comparison checks determinism within the new solver.
+
+### Sustained mixed load and wide support searches
+
+Cases 72 and 73 add dry or mixed flow to a populated planet. Four
+triangular chutes outside the planet contain 1,792 stationary baffles.
+There are 2,044 inlet positions per row. The grain supply runs every
+fourth step and the mixed case adds water each step. The ledger counts
+what actually enters and leaves. Cases 74 and 75 also audit inventories
+each step. Cases 76 and 77 stop feeding at step 300. The ordinary player
+has no external supply.
+
+A tile must have heat or a movable occupant to enter the sweep. The
+instrumented runs verify ascending rank from the rotating cursor, service
+eligibility and the oldest wait. Each group shares a 10×10 neighborhood
+and compacts actual candidates before movement. Validation compares
+the ordered reaction classification with direct reads. Movement wakes
+accumulate in bit masks before publishing active pages. Independent
+inlet searches still commit in order. The service allowance grows
+above 524 queued requests, up to 512 per step. Affected searches repeat
+against the state left by earlier discharges.
+
+The local contact graph now spans 256×256 cells. It stores exact
+contact and substrate information and records how far each proof
+read. A cached result requires the matching tile and matching data
+through that extent. A movement invalidates nearby candidates out to
+209 cells per axis including the 80-step substrate search. A single
+fixed search can cover subsequent starts in its component. Cases 71
+and 78 keep the smaller test boundary. Case 79 forces cache collisions
+and checks a distant contact that alternates between present and
+absent across 200 steps. All three compare against the ordered solver.
+
+The sky pass reuses its target while the seed and viewport stay the
+same. Trame refreshes it after target creation or invalidation. The
+renderer samples the resident simulation buffers throughout.
+
+```powershell
+./Integrated.exe --probe 5200 --case 273 --seed 6221105 --frame-times --samples *> mixed.log
+node Ember/bench/pace.mjs mixed.log 273 6221105 --gate
+```
+
+Cases 202, 272 and 273 use measured elapsed time for neutral, sand
+and mixed runs. Omit `--workload` for these. The timing check discards
+at least ten seconds after initialization and evaluates the following
+minute. It reports device and host rates, graphics, submission,
+presentation, service and dropped time separately.
+
+A development run on the Radeon 890M at 1920×1080 with seed 6221105
+completed 3,601 steps in 60.010 s after 10.014 s of warmup. Every tick
+serviced 81,920 distinct eligible tiles. This gives 314.607 million
+positions/s, 50.0% of the original 120 Hz objective. The 3,717 frames
+included 3,292,713,190 accepted transactions, with no clamping or lost
+time. GPU median, p95, p99 and maximum were 14.985, 21.411, 27.232 and
+36.068 ms. Both pacing limits failed. Across a separate 4,800-step
+scripted run, maximum service wait was one tick, peak inlet depth 968,
+oldest inlet 26 ticks and pressure discharges 239,266. The mixed audit
+passed 721 consecutive inventory checks. This is development evidence.
+Production still requires the complete repeated workload set.
+
+The checked development revision used source inventory
+`23e6fcce53f177b1f90a4a2d690c0a76d4a05433719e54fd401d5f42a302a2b2`.
+The 98-entry player, material and finite suites passed. Across 13
+scenarios, all 1,721 rendered records matched both compute-only variants
+at all 192 words. The portable reference passed 12 tests including all
+134 gameplay checkpoints over 8,160 steps. Its independent replay
+observed all 3,976 startup and frame decision outcomes.

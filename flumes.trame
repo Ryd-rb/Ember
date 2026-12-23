@@ -1,0 +1,258 @@
+!c2 uses index:2 block:1 awakeWord:2 heatAt:2 read:2 kind:1 damp:1 activate:3 disturb:3
+(
+name flumes
+const (
+FeedBase 43
+FeedGrains 43
+FeedDrops 44
+DrainGrains 45
+DrainDrops 46
+FeedRocks 47
+FeedFault 48
+FeedGrainStart 49
+FeedDropStart 50
+FeedGrainLive 51
+FeedDropLive 52
+FeedRockLive 53
+FeedPorts 54
+FeedWash 55
+FeedPlaced 56
+FeedActive 57
+FeedAudit 58
+FeedShift 59
+FeedForeign 61
+RimTiles 17152
+)
+decls :
+  fn fedMode b id ::
+    return and ge id 72 le id 77
+  fn chuteCell i side x y ::
+    let a select ne and side 1 0 -- 8191 x x
+    let b select ne and side 2 0 -- 8191 y y
+    return index a b
+  fn fixtureTile i j ::
+    let x ++ 32 << and j 255 3
+    let y ++ 32 << and >>> j 8 255 3
+    return block chuteCell >>> j 16 x y
+  fn grains b mixed:b laneID ::
+    return or inv mixed lt laneID 4
+  fn layoutFlumes v ::
+    let id gid 0
+    let side >>> id 16; let colID and id 255; let rowID and >>> id 8 255
+    if ge ++ colID rowID 256 ::
+      ret
+    let x ++ 32 << colID 3; let y ++ 32 << rowID 3
+    let t block chuteCell side x y
+    let mixed ne and ctl.DDev 1 0
+    let baffle and eq and colID 31 16 eq and rowID 31 16
+    if ne get cells ++ Words t 0 ::
+      atomOr ctl FeedFault 1
+    for j 0 16 ::
+      if ne get cells ++ << t 4 j 0 ::
+        atomOr ctl FeedFault 1
+    let sandCount 0; let wetCount 0
+    if baffle ::
+      atomOr cells ++ WallBase >>> t 4 << Basalt << and t 15 1
+      atomAdd ctl FeedRocks 16
+      for j 0 16 ::
+        let p chuteCell side ++ x and j 3 ++ y >>> j 2
+        rawWrite cells p or Rock << Basalt 4
+    for j 0 4 ::
+      let u or << and j 1 2 >>> j 1
+      let v << >>> j 1 2
+      let p chuteCell side ++ x u ++ y v
+      if eq read cells p Air ::
+        otherwise grains mixed u ::
+          rawWrite cells p Sand; set sandCount ++ sandCount 1
+        ::
+          rawWrite cells p Water; set wetCount ++ wetCount 1
+    atomAdd ctl FeedGrainStart sandCount
+    if ne wetCount 0 ::
+      atomAdd ctl FeedDropStart wetCount
+    activate queue 0 t; ret
+  fn feedFrame v ::
+    let trial fedMode ctl.DDev
+    let audit and trial or eq ctl.DDev 74 eq ctl.DDev 75
+    put ctl FeedActive select trial 1 0; put ctl FeedAudit select audit 1 0
+    put ctl FeedGrainLive 0; put ctl FeedDropLive 0; put ctl FeedRockLive 0
+    if trial ::
+      if and eq ctl.DWall 0 ne ctl.DTimeCount 1 ::
+        atomOr ctl FeedFault 2048
+      put status 189 0; put status 190 0; put status 191 0
+      put ctl FeedShift 0
+    launch stocktake select audit 1024 0 1 1
+    ret
+  fn feedRows v ::
+    let id gid 0
+    let side >>> id 9; let vertical ne and id 256 0
+    if and vertical eq and id 255 0 ::
+      ret
+    let x ++ 32 << and id 255 3
+    let mixed ne and ctl.DDev 1 0; let tick state.Tick
+    let bank << and tick 1 15
+    let choices and >>> tick 2 3
+    for j 0 2 ::
+      let u ++ << j 2 choices
+      let sand grains mixed u
+      if or inv sand eq and tick 3 0 ::
+        let p chuteCell side select vertical 32 ++ x u select vertical ++ x u 32
+        atomAdd ctl FeedPorts 1
+        if eq read cells p Air ::
+          rawWrite cells p select sand Sand Water
+          atomAdd ctl FeedPlaced 1
+          put stamps p 0; put momentum p 0
+          atomAdd ctl select sand FeedGrains FeedDrops 1
+          activate queue bank block p
+    ret
+  fn rimTile i j ::
+    let side div j 4288; let slot rem j 4288
+    if lt slot 2176 ::
+      let x rem slot 272; let y -- ++ 264 div slot 272 x
+      if lt y 0 ::
+        return neg 1
+      return block chuteCell side << x 3 << y 3
+    let at -- slot 2176
+    let vertical lt at 1056
+    let x select vertical and at 3 rem at 264
+    let y select vertical >>> at 2 div -- at 1056 264
+    if or ge ++ x y 264 and inv vertical lt x 4 ::
+      return neg 1
+    return block chuteCell side << x 3 << y 3
+  fn drainFlumes v ::
+    let id gid 0
+    if ge id RimTiles ::
+      ret
+    let t rimTile id
+    if lt t 0 ::
+      ret
+    let base index << and t 1023 3 << >>> t 10 3
+    let sands 0; let waters 0
+    if ne get cells ++ Words t 0 ::
+      atomOr ctl FeedFault 4
+    for j 0 16 ::
+      let slot ++ << t 4 j
+      let packed cells.slot
+      if ne packed 0 ::
+        let start ++ base or << and j 1 2 << >>> j 1 13
+        let keep 0
+        for laneID 0 4 ::
+          let p ++ start laneID
+          let v and packed 255; set packed >>> packed 8
+          let k kind v
+          if ne k Air ::
+            otherwise or eq k Water eq k Sand ::
+              set sands ++ sands select eq k Sand 1 0
+              set waters ++ waters select or eq k Water damp v 1 0
+              put stamps p 0; put momentum p 0
+              otherwise :3 inside and p 8191 >>> p 13 ::
+                disturb queue xor ctl.DBank BankSize p
+              ::
+                atomOr ctl FeedFault 8
+            ::
+              set keep or keep << v << laneID 3
+              atomMax ctl FeedForeign or << k 26 p
+              atomOr ctl FeedFault 2
+        put cells slot keep
+        atomAdd ctl FeedWash 1
+    if ne sands 0 ::
+      atomAdd ctl DrainGrains sands
+    if ne waters 0 ::
+      atomAdd ctl DrainDrops waters
+    ret
+  fn measureFlumes v ::
+    let id gid 0
+    if lt ++ and id 255 and >>> id 8 255 256 ::
+      let t fixtureTile id
+      if ne get cells ++ Words t 0 ::
+        atomOr ctl FeedFault 16
+      let sands 0; let waters 0; let rocks 0
+      for j 0 16 ::
+        let packed get cells ++ << t 4 j
+        if ne packed 0 ::
+          for laneID 0 4 ::
+            let v and packed 255; set packed >>> packed 8
+            let k kind v
+            if ne k Air ::
+              if and ne k Sand and ne k Water ne k Rock ::
+                let base index << and t 1023 3 << >>> t 10 3
+                let p ++ ++ base or << and j 1 2 << >>> j 1 13 laneID
+                atomMax ctl FeedForeign or << k 26 p
+                atomOr ctl FeedFault 32
+              set sands ++ sands select eq k Sand 1 0
+              set waters ++ waters select or eq k Water damp v 1 0
+              set rocks ++ rocks select eq k Rock 1 0
+      atomAdd shared 0 sands
+      atomAdd shared 1 waters
+      atomAdd shared 2 rocks
+    barrier
+    if eq local 0 0 ::
+      atomAdd ctl FeedGrainLive shared.0
+      atomAdd ctl FeedDropLive shared.1
+      atomAdd ctl FeedRockLive shared.2
+    ret
+  fn needsWork b g:r s:r t ::
+    if ne heatAt s t 0 ::
+      return +
+    for j 0 16 ::
+      let packed get g ++ << t 4 j
+      if ne packed 0 ::
+        if ne and Moves or :2 bits and packed 15 :2 bits and >>> packed 8 15 0 ::
+          return +
+        if ne and Moves or :2 bits and >>> packed 16 15 :2 bits and >>> packed 24 15 0 ::
+          return +
+    return -
+  fn siftDemand v ::
+    let id gid 0; let wordAt ++ ctl.DBank >>> id 5
+    let half >>> local 0 5
+    let mask awakeWord queue wordAt; let bit << 1 and local 0 31
+    if ne and mask bit 0 ::
+      otherwise needsWork cells state id ::
+        atomOr shared half bit
+        if ne ctl.FeedActive 0 ::
+          if eq waitSince.id 0 ::
+            put waitSince id ++ ctl.DStep 1
+      ::
+        if ne ctl.FeedActive 0 ::
+          put waitSince id 0
+    barrier
+    if and eq and local 0 31 0 ne mask shared.half ::
+      put queue wordAt shared.half
+    ret
+  fn countServed v ::
+    let rank gid 0
+    if lt rank ctl.DCount ::
+      let id work.rank
+      if gt rank 0 ::
+        let prev get work -- rank 1
+        let a and -- prev ctl.DCursor 1048575
+        let b and -- id ctl.DCursor 1048575
+        if ge a b ::
+          atomOr ctl FeedFault 512
+      let since waitSince.id; let n occupants.rank
+      if or eq since 0 and eq n 0 eq heatAt state id 0 ::
+        atomOr ctl FeedFault 1024
+      put waitSince id 0
+      atomMax shared 1 -- ++ ctl.DStep 1 since
+      atomAdd shared 0 n
+    barrier
+    if eq local 0 0 ::
+      atomAdd status 189 shared.0
+      atomMax ctl FeedShift shared.1
+    ret
+  fn feedTotals v ::
+    if ne ctl.FeedActive 0 ::
+      if ne ctl.FeedAudit 0 ::
+        if ne ++ ctl.FeedGrainStart ctl.FeedGrains ++ ctl.FeedGrainLive ctl.DrainGrains ::
+          atomOr ctl FeedFault 64
+        if ne ++ ctl.FeedDropStart ctl.FeedDrops ++ ctl.FeedDropLive ctl.DrainDrops ::
+          atomOr ctl FeedFault 128
+        if ne ctl.FeedRocks ctl.FeedRockLive ::
+          atomOr ctl FeedFault 256
+      for j 0 17 ::
+        put status ++ 133 j get ctl ++ FeedBase j
+      if eq status.151 0 ::
+        put status 151 ctl.FeedForeign
+      if ne ctl.FeedFault 0 ::
+        put status 1 7621; put status 0 7621
+    ret
+)

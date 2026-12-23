@@ -5,6 +5,8 @@ const ()
 decls :
   fn inspection v ::
     let deep eq ctl.DDev 65
+    if deep ::
+      put status 150 0; put status 151 0
     put status 128 ctl.DInitial; put status 129 ctl.DSearched; put status 130 ctl.DReplayed
     put status 131 ctl.DBudget; put status 132 ctl.DGeneration
     let test or ne ctl.DCheck 0 or or eq ctl.DDev 32 eq ctl.DDev 64 deep
@@ -87,9 +89,13 @@ decls :
   fn inventoryMotion v ::
     let i gid 0
     recordTag shared 0 i xor stamps.i ** momentum.i 879
+    recordTag shared 2 i momentum.i
+    if ne claims.i 0 ::
+      atomOr status 1 32768
     barrier
     if eq local 0 0 ::
       atomXor status 120 shared.0; atomAdd status 121 shared.1
+      atomXor status 150 shared.2; atomAdd status 151 shared.3
     ret
   fn clearWetAudit v ::
     put work gid 0 0; ret
@@ -179,6 +185,9 @@ decls :
       compose state touches view shapes type
       if ne state.Paused 0 ::
         label state shapes type GuideRock >>> state.ViewW 1 ++ >>> state.ViewH 1 287 Accent 255
+    let resized or ne view.12 view.0 ne view.13 view.1
+    put view 10 select or resized ne view.11 view.8 1 0
+    put view 11 view.8; put view 12 view.0; put view 13 view.1
     put status 0 or state.Exit status.1; put status 8 state.Tick; put status 9 state.Drawn
     put status 21 view.0; put status 22 view.1; put status 23 state.Active
     put status 24 state.Regions; put status 25 state.FocusHeight

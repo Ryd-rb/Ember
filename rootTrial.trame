@@ -1,4 +1,4 @@
-!c2 uses index:2 col:1 row:1 block:1 address:1 hash:3 structure:2 nadir:1 cluster:6 moved:3 flagWord:1 flagBit:1
+!c2 uses index:2 col:1 row:1 block:1 address:1 hash:3 structure:2 nadir:1 cluster:6 moved:3 flagWord:1 flagBit:1 rawWrite:3
 (
 name rootTrial
 const ()
@@ -10,6 +10,11 @@ decls :
   fn loadInputs v ::
     let trialRun and ne ctl.DRun 0 eq ctl.DDev 71
     if trialRun ::
+      if ne ctl.DRoll 0 ::
+        let center fixtureStart 3; let gap and ++ ctl.DStep div ctl.DStep 100 1
+        let first -- ++ center << 74 13 9
+        for j 0 19 ::
+          rawWrite cells ++ first j select ne gap 0 Air Rock
       let p ++ fixtureStart 6 12
       schedule queue xor ctl.DBank BankSize block p
       put queue flagWord p flagBit p
@@ -60,6 +65,8 @@ decls :
     let p index ++ col center dx ++ row center dy; let word 0
     for j 0 4 ::
       let v fixtureValue test ++ dx j dy ctl.DSeed
+      if and ne ctl.DRoll 0 and eq test 3 lt dy neg 5 ::
+        set v Air
       set word or word << v << j 3
     put cells address p word; ret
   fn placeStructures v ::
@@ -70,7 +77,7 @@ decls :
       put cells WallReady 1; put cells ++ WallBase >>> t 4 << Granite << and t 15 1
     ret
   fn inspectStructure i g:r q:m records:r report:m bank ordinal seed ::
-    let t get records ++ RootList ordinal; let slot ++ RootProof ** ++ ** ordinal 100 seed 5
+    let t get records ++ RootList ordinal; let slot :4 proofSlot records ordinal seed
     let x ++ 4 << and t 1023 3; let y ++ 4 << >>> t 10 3
     let p index ++ -- x 5 rem seed 10 ++ -- y 5 div seed 10
     let proof records.slot
@@ -115,6 +122,13 @@ decls :
     let seed rem ++ ** ctl.DStep 37 55 100
     for i 0 12 ::
       let code inspectStructure cells queue work status xor ctl.DBank BankSize i seed
+      if and ne ctl.DRoll 0 eq i 3 ::
+        let p :4 proofSlot work i seed
+        let gap and ++ ctl.DStep div ctl.DStep 100 1
+        let expected select eq ctl.DRoll 1 neg 2 neg 1
+        if ne work.p select ne gap 0 expected 1 ::
+          put status 1 7616; put status 187 work.p; put status 191 seed; ret
+        let h ++ 150 gap; put status h ++ status.h 1
       if ne code 0 ::
         put status 1 code; put status 187 i; put status 191 seed; ret
     ret

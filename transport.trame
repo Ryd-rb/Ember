@@ -1,5 +1,5 @@
 !c2 uses origin:2 read:2 kind:1 movement:7 priority:2 reservePath:5 owns:4
-  applyByte:3 activate:3 block:1 disturb:3 flagWord:1 flagBit:1
+  applyByte:3 activate:3 block:1 tile:2 flagWord:1 flagBit:1
   neighbor:2 nadir:1 damp:1 understory:2 outletRoom:2 uptake:1 corner:3 hash:3
 (
 name transport
@@ -41,16 +41,16 @@ decls :
       return or below or << down 26 << 6 29
     if and eq k Water outletRoom g neighbor p ++ down 4 ::
       atomMax records ++ << rank 2 3 p
-      markBit tasks 4096 rank
+      markBit tasks 4096 rank; markBit tasks 6656 >>> rank 5
     return 0
   fn offerFlow v ::
     let i gid 0
-    if ge i << ctl.DCount 6 ::
+    if ge i ctl.DLive ::
       ret
     if and ne ctl.DRound 0 eq plans.i 0 ::
       ret
     put plans i 0
-    let p origin work i; let value read cells p; let k kind value
+    let p origin work >>> payload.i 8; let value read cells p; let k kind value
     if or lt k Sand gt k Water ::
       ret
     let tick ctl.DStep; let previous stamps.p
@@ -63,7 +63,7 @@ decls :
       set flow momentum.p
     let plan movement cells stamps p k tick ctl.DSeed flow
     if and eq plan 0 eq k Water ::
-      set plan poolOffer cells stamps queue requests streams >>> i 6 xor ctl.DBank BankSize tick ctl.DSeed p
+      set plan poolOffer cells stamps queue requests streams >>> payload.i 14 xor ctl.DBank BankSize tick ctl.DSeed p
     if eq plan 0 ::
       ret
     put plans i plan
@@ -71,16 +71,16 @@ decls :
     ret
   fn resolveFlow v ::
     let i gid 0
-    if ge i << ctl.DCount 6 ::
+    if ge i ctl.DLive ::
       ret
     let plan plans.i
     if eq plan 0 ::
       ret
-    let p origin work i; let d and plan PosMask; let shard and i 4095
+    let p origin work >>> payload.i 8; let d and plan PosMask; let shard and i 4095
     let round ctl.DRound
     atomAdd counts ++ shard << round 12 1
     if inv owns claims p plan priority p ctl.DSalt ::
-      put payload i 0
+      put payload i and payload.i inv 255
       if ne round 0 ::
         activate queue xor ctl.DBank BankSize block p
       ret
@@ -89,24 +89,55 @@ decls :
     if damp v ::
       moistureChanged queue d
     otherwise eq >>> plan 29 6 ::
-      put payload i v; moistureChanged queue d
+      put payload i or payload.i v; moistureChanged queue d
       atomAdd state Absorbed 1
     ::
-      put payload i xor v other
+      put payload i or payload.i xor v other
       if ne other Air ::
         atomAdd counts ++ 16384 shard 1
+    if ne ctl.FeedActive 0 ::
+      let x and p 8191; let y >>> p 13
+      if lt ++ min x -- 8191 x min y -- 8191 y 2112 ::
+        atomAdd counts ++ shard select eq kind v Sand 20480 24576 1
     atomAdd counts ++ 8192 ++ shard << round 12 1
+    ret
+  fn pulseRect v q:m bank a b ::
+    let first ++ bank >>> a 5; let last ++ bank >>> b 5
+    let lo << 1 and a 31; let hi << 1 and b 31
+    if eq first last ::
+      atomOr q first or lo hi; ret
+    atomOr q first lo; atomOr q last hi
+    if gt -- b a 1024 ::
+      markBit q bank ++ a 1
+      markBit q bank -- b 1
+    ret
+  fn pulseEnds v q:m bank p d ::
+    let x and p 8191; let y >>> p 13
+    let a tile -- x 1 -- y 1; let b tile ++ x 1 ++ y 1
+    let u and d 8191; let v >>> d 13
+    let c tile -- u 1 -- v 1; let e tile ++ u 1 ++ v 1
+    pulseRect q bank a b
+    if or ne a c ne b e ::
+      pulseRect q bank c e
+    ret
+  fn publishWakes v ::
+    let page gid 0; let bank xor ctl.DBank BankSize
+    let base ++ bank << page 5; let any 0
+    for j 0 32 ::
+      set any or any get queue ++ base j
+    if ne any 0 ::
+      put queue ++ Awake >>> base 5 1
     ret
   fn commitFlow v ::
     let i gid 0
-    if ge i << ctl.DCount 6 ::
+    if ge i ctl.DLive ::
       ret
     let plan plans.i
     if eq plan 0 ::
       ret
-    let p origin work i; let d and plan PosMask
+    let p origin work >>> payload.i 8; let d and plan PosMask
     reservePath claims p plan 0 +
-    let delta payload.i
+    let delta and payload.i 255
     if eq delta 0 ::
       ret
     let speed >>> plan 29
@@ -117,25 +148,28 @@ decls :
     atomOr queue flagWord d flagBit d
     if or eq speed 6 eq and delta 15 xor Sand Water ::
       atomOr queue flagWord p flagBit p
-    disturb queue bank p; disturb queue bank d
+    pulseEnds queue bank p d
     put plans i 0; ret
   fn repeatFlow v ::
     put ctl DRound 1; ret
   fn capturePool v ::
     let bank xor ctl.DBank BankSize
-    let word 0; let bound >>> ++ ctl.DCount 31 5
+    let bound >>> ++ ctl.DCount 1023 10
     let busy 0
-    while lt word bound ::
-      let pending get streams ++ 4096 word
-      while ne pending 0 ::
-        let rank ++ << word 5 firstbit pending
-        let p get requests ++ << rank 2 3
-        if eq kind read cells p Water ::
-          if ge queue.Headers Reservoir ::
-            set busy ++ busy 1
-          inlet queue bank p
-        set pending and pending -- pending 1
-      set word ++ word 1
+    for page 0 bound ::
+      let wordsHere get streams ++ 6656 page
+      while ne wordsHere 0 ::
+        let word ++ << page 5 firstbit wordsHere
+        let pending get streams ++ 4096 word
+        while ne pending 0 ::
+          let rank ++ << word 5 firstbit pending
+          let p get requests ++ << rank 2 3
+          if eq kind read cells p Water ::
+            if ge queue.Headers Reservoir ::
+              set busy ++ busy 1
+            inlet queue bank p
+          set pending and pending -- pending 1
+        set wordsHere and wordsHere -- wordsHere 1
     if ne ctl.DPosition ctl.DOrder ::
       put status 1 6
     put status 54 ++ status.54 busy; ret
@@ -146,6 +180,6 @@ decls :
       let at ++ start << a 8
       set sum ++ sum counts.at; put counts at 0
     if ne sum 0 ::
-      atomAdd status ++ 55 f sum
+      atomAdd status ++ select lt f 5 55 185 f sum
     ret
 )

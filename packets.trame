@@ -9,6 +9,8 @@ decls :
       put trial i input.i
     ret
   fn exercise v ::
+    if ne ctl.DWall 0 ::
+      ret
     let mode ctl.DDev; let i trial.14
     if eq mode 67 ::
       if eq i 1 ::
