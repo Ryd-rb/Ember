@@ -705,6 +705,20 @@ decls :
     return 0
   fn floodBeds i s:m g:m q:m ::
     blank s g q 4421
+    let foot index C 620; let joint add foot S; let soil add joint S
+    write g foot Soil; write g joint or LivingWood 48; write g soil Soil
+    root g q 0 C 620 0 neg 1024 3 0 42
+    root g q 0 C 620 0 neg 1024 3 0 74
+    if or ne read g joint or LivingWood 48 inv :3 waterGap g joint ::
+      return 1940
+    if or :3 waterGap g foot or ne material g soil Wood :3 waterGap g soil ::
+      return 1941
+    write g joint Water
+    if or ne :3 understory g joint or LivingWood 48 ne read g joint Water ::
+      return 1942
+    write g joint Air
+    if or ne read g joint or LivingWood 48 ne g.WetLive 0 ::
+      return 1943
     let x C; let y 712; let base index x y
     let page add Words :2 block base
     for j 0 64 ::

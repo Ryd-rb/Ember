@@ -295,7 +295,8 @@ decls :
           ret
       if damp read g p ::
         ret
-      write g p cell select eq k Air LivingWood Wood hash tx ty seed; wake q bank tx ty
+      if ne k Wood ::
+        write g p cell select eq k Air LivingWood Wood hash tx ty seed; wake q bank tx ty
     ret
   fn crown v g:m q:m bank x y size seed ::
     let rr max 2 >>> ** size 3 2; disk g q bank x y rr Leaves seed

@@ -27,7 +27,7 @@ build :
   'Use the compiler revision below for Trame source revision 2 headers !k2, !g2, !a2 and !b2.'
   'The following commands use an unused Trame folder and an unused Ember.exe output path.'
   'git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame'
-  'git -C Trame -c core.autocrlf=false checkout --detach 4114981d1074ed8fd88bf8b0592ac56b7955544f'
+  'git -C Trame -c core.autocrlf=false checkout --detach 45f93d298d19da2d791d1561b368db4a3932c423'
   'cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked'
   'node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable'
   './Ember.exe --check | Out-String'
