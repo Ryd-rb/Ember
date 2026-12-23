@@ -34,7 +34,7 @@ decls :
     let root get s ++ tree 3
     return and eq material g root Wood inv reserved s town get s ++ tree 1 radial root
   fn markTree i s:r g:r town plan last urgent:b ::
-    let choice 0; let gap 261
+    let choice 0; let gap select urgent 521 261
     for j 0 select urgent 72 8 ::
       let wild herb rem ++ << plan 6 j Woodlot
       let tree select lt j 8 sapling town and ++ plan j 7 wild
@@ -58,6 +58,8 @@ decls :
       let a and ++ s.town ** side ++ 68 and >>> r 8 63 32767
       if and urgent inv :4 freePlot s town a ::
         set a and ++ s.town ** side ++ 136 and >>> r 14 127 32767
+        if inv :4 freePlot s town a ::
+          set a and ++ s.town ** side ++ 264 and >>> r 6 255 32767
       if :4 freePlot s town a ::
         let planted :9 sprout s g q bank slot Sapling a r
     let remaining ++ d ClaimTime

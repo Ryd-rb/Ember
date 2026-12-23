@@ -47,6 +47,8 @@ ClayStock 99
 StoneWalls 1
 SandWalls 2
 Adobe 3
+Woven 4
+BundleCost 16
 Walk 0
 Talk 1
 Build 2
@@ -223,7 +225,7 @@ decls :
       return -
     for i 0 Towns ::
       let town village i
-      if and ne town house and gt get s ++ town 4 0 lt abs arc a s.town 460 ::
+      if and ne town house and gt get s ++ town 4 0 lt abs arc a s.town 672 ::
         if inv clearRow s town a ::
           return -
     return +
@@ -246,10 +248,11 @@ decls :
     if inv hasBeam g a b + ::
       return -
     let dist max abs -- col a col b abs -- row a row b
+    let beam select or eq material g a Thatch eq material g b Thatch Thatch Wood
     for j 1 dist ::
       let p beamPos a b j dist
       if eq material g p Air ::
-        place g q bank p :3 cell Wood ++ seed j
+        place g q bank p :3 cell beam ++ seed j
     return +
   fn joinRow v s:m g:m q:m bank house l ::
     let a get s ++ l 1; let h get s ++ l 6
@@ -297,53 +300,86 @@ decls :
             salvage s town :3 read g p; place g q bank p Air
         put s height h
     ret
+  fn canFrame b s:r house ::
+    let desperate ge get s ++ house 10 24
+    return or ge get s ++ house 3 3 and desperate ge get s ++ storehouse house Sticks BundleCost
+  fn frameSpace b g:r p ::
+    let v :3 read g p; let k and v 15
+    return or ne and :2 bits k :5 bits Air Grass Leaves Thatch 0 and eq k Wood inv :2 permeable v
+  fn strut v g:m q:m bank a b k thick seed ::
+    woodLine g q bank k col a row a col b row b 1 thick seed
+    let dist max 1 max abs -- col a col b abs -- row a row b
+    for j 0 ++ dist 1 ::
+      let p beamPos a b j dist
+      let v material g p
+      if and ne v k frameSpace g p ::
+        place g q bank p :3 cell k ++ seed j
+    ret
+  fn raiseFrame v s:m g:m q:m bank l k seed ::
+    let a get s ++ l 1; let h get s ++ l 6; let w get s ++ l 3
+    for j 0 2 ::
+      let b ++ a select eq j 0 neg w w
+      let u polar b min elevation s b h; let v polar b ++ h 10
+      strut g q bank u v k 0 seed
+      put s ++ ++ l 10 j v
+    let left get s ++ l 10; let right get s ++ l 11
+    strut g q bank left right k 1 seed
+    let p s.l
+    disk g q bank col p row p 1 k seed
+    place g q bank p :3 cell k seed; ret
   fn cottage b s:m g:m q:m bank house r ::
     let l vacancy s house
-    if eq l 0 ::
+    if or eq l 0 inv canFrame s house ::
       return -
     let ordinal >>> -- l lodge house 0 4; let slot ++ l 8
-    let i rem ++ ordinal s.slot 20; let side select eq and i 1 0 neg 1 1
+    let sites select ge get s ++ house 10 24 32 20
+    let i rem ++ ordinal s.slot sites; let side select eq and i 1 0 neg 1 1
     let distance ++ select lt side 0 32 54 ** 38 >>> i 1
     let a and ++ s.house ** side distance 32767
-    put s slot rem ++ s.slot 1 20
+    put s slot rem ++ s.slot 1 sites
     if inv freePlot s house a ::
       return -
     let base surface s g a
-    if eq base 0 ::
+    if or eq base 0 eq material g base Ice ::
       return -
     let h radial base
     if lt h Sea ::
       return -
     let seed hash house ordinal s.Seed; let width ++ 7 and >>> seed 4 3
     let p polar a ++ h 10
-    let k material g p
-    if and ne k Air and ne k Wood ne k Leaves ::
+    if inv frameSpace g p ::
       return -
     for j 0 2 ::
       let b ++ a select eq j 0 neg width width
       let level elevation s b
       if or lt level Sea gt abs -- h level 9 ::
         return -
+      let footing surface s g b
+      if or eq footing 0 or eq material g footing Ice gt abs -- h radial footing 9 ::
+        return -
+      if inv frameSpace g polar b ++ h 10 ::
+        return -
+    for j neg width ++ width 1 ::
+      let k material g polar ++ a j ++ h 1
+      if ne and :2 bits k :5 bits Water Ice Lava Fire 0 ::
+        return -
     grade s g q bank house a h width
-    for j 0 2 ::
-      let b ++ a select eq j 0 neg width width
-      let u polar b min elevation s b h; let v polar b ++ h 10
-      limb g q bank col u row u col v row v 1 0 r
-      put s ++ ++ l 10 j v
-    let left get s ++ l 10; let right get s ++ l 11
-    limb g q bank col left row left col right row right 1 1 r
-    disk g q bank col p row p 1 Wood r
     put s l p; put s ++ l 1 a; put s ++ l 2 seed; put s ++ l 3 width
     put s ++ l 6 h; put s ++ l 7 s.Tick; put s slot 0
+    let woven lt get s ++ house 3 3
+    raiseFrame s g q bank l select woven Thatch Wood r
     let crown polar a ++ h 12
     for j neg width ++ width 1 ::
       let tile polar ++ a j ++ h 12
       if eq material g tile Air ::
         place g q bank tile or Thatch << and r 15 4
-    put s ++ l 12 0; put s ++ l 13 0; put s ++ l 14 0; put s ++ l 15 crown
+    put s ++ l 12 0; put s ++ l 13 select woven Woven 0
+    put s ++ l 14 0; put s ++ l 15 crown
     joinRow s g q bank house l
     let count ++ house 4; put s count ++ s.count 1
-    let timber ++ house 3; put s timber -- s.timber 3; put s Huts ++ s.Huts 1; return +
+    let stock select woven ++ storehouse house Sticks ++ house 3
+    put s stock -- s.stock select woven BundleCost 3
+    put s Huts ++ s.Huts 1; return +
   fn clearable b k ::
     return ne and :2 bits k :5 bits Air Ash Smoke Steam 0
   fn mend v s:m g:m q:m bank p value ::
@@ -365,15 +401,16 @@ decls :
         if ne s.porch 0 ::
           if inv hasBeam g right s.porch - ::
             put s porch 0
-        let posts or eq material g left Wood eq material g right Wood
+        let frame get s ++ l 13
+        let woven eq frame Woven; let k select woven Thatch Wood
+        let posts or eq material g left k eq material g right k
         let cinder select eq material g p Fire p select eq material g crown Fire crown select eq material g left Fire left select eq material g right Fire right 0
         let damage ++ l 12; put s ++ l 14 cinder
         if ne cinder 0 ::
           put s alarm cinder
           put s damage ++ s.damage 1
-        let broken or inv posts ne material g p Wood
-        let frame get s ++ l 13
-        let limit select eq frame Adobe 31 select eq frame SandWalls 37 select eq frame StoneWalls 42 17
+        let broken or inv posts ne material g p k
+        let limit select woven 12 select eq frame Adobe 31 select eq frame SandWalls 37 select eq frame StoneWalls 42 17
         let gone or ge s.damage limit and broken and eq cinder 0 eq s.damage 0
         if gone ::
           put s l 0; put s porch 0; put s count -- s.count 1; put s Huts -- s.Huts 1
@@ -383,13 +420,13 @@ decls :
               put s end 0
           put s Ruins ++ s.Ruins 1; put s ++ d Trash p
         if and inv gone and gt s.damage 0 eq cinder 0 ::
-          let stock ++ house 3
-          otherwise gt s.stock 0 ::
-            let log :3 cell Wood house
+          let stock select woven ++ d Sticks ++ house 3; let cost select woven 4 1
+          otherwise ge s.stock cost ::
+            let log :3 cell k house
             mend s g q bank p log; mend s g q bank left log; mend s g q bank right log
             mend s g q bank crown Thatch
-            if eq material g p Wood ::
-              put s stock -- s.stock 1; put s damage 0; put s Saved ++ s.Saved 1
+            if and eq material g p k or eq material g left k eq material g right k ::
+              put s stock -- s.stock cost; put s damage 0; put s Saved ++ s.Saved 1
           ::
             put s damage ++ s.damage 1
     ret

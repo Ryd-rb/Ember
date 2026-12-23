@@ -1119,7 +1119,8 @@ decls :
         return v4 f-2 f-2 zero one
     if lt and item 15 12 ::
       let k kind at add pos f4096
-      if and ne k 6 ne k 5 ::
+      let woven and eq k 15 eq get state ++ 94221 << item 4 4
+      if and inv woven and ne k 6 ne k 5 ::
         return v4 f-2 f-2 zero one
     return quad index pos f24
   fn dyed f3 n ::
@@ -1260,9 +1261,14 @@ decls :
       set cap sub f5 mul f7 mul fraction fraction
     if eq style 3 ::
       set cap min f4 sub f10 mul f12 fraction
+    if eq stone 4 ::
+      set pitch add f3 float and >>> seed 13 3
+      set base f-4
+      let curve mix fraction mul fraction fraction add .58 mul .33 ochre
+      set cap sub pitch mul add pitch f4 curve
     let top round cap; let streak fract mul add x mul y .31 .327
     let grain add .892 mul .13 streak; let edge max zero sub u sub width f2
-    let crown select eq style 1 add pitch f2 select eq style 2 f5 select eq style 3 f4 pitch
+    let crown select eq stone 4 pitch select eq style 1 add pitch f2 select eq style 2 f5 select eq style 3 f4 pitch
     if and ge y sub crown one le y add crown f4 ::
       if eq u abs sub sub y crown one ::
         return vec4 mul timber shade one
@@ -1276,6 +1282,15 @@ decls :
       let strawEdge mul straw mul grain sub one mul edge .11
       if and eq get state 36 3 ge y sub top one ::
         return vec4 mul v3 .847 .923 .968 shade one
+      if eq stone 4 ::
+        let hoop sub y round mul .41 sub top f4
+        if eq hoop zero ::
+          return vec4 mul dye shade one
+        let tie fract mul add x mul y .5 .25
+        if and eq y base lt tie .26 ::
+          return vec4 mul timber shade one
+        let fibre mix strawEdge bone mul .43 fract mul add mul x .651 y .57
+        return vec4 mul fibre shade one
       if eq y base ::
         let trim select eq stone 0 timber select eq stone 3 v3 .97 .78 .547 v3 .908 .547 .223
         return vec4 mul trim shade one
@@ -1299,6 +1314,16 @@ decls :
         let band select eq y f-9 dye select gt u brim timber v3 .865 .489 .211
         return vec4 mul band shade one
     let wall sub width f2
+    if and eq stone 4 and le u add wall one and ge y f-10 lt y base ::
+      let seam abs sub x select eq and seed 8 0 zero one
+      if and le seam f2 lt y sub f-4 mul seam .84 ::
+        return vec4 mix v3 .183 .095 .118 ember mul .43 sub one lit one
+      if or ge u wall eq y f-10 ::
+        return vec4 mul timber shade one
+      if and eq y f-7 gt seam f2 ::
+        return vec4 mul select eq fract mul x .5 zero bone dye shade one
+      let mat fract mul add x mul y f2 .25
+      return vec4 mul mix timber straw add .38 mul .55 mat shade one
     if and ne stone 0 and le u add wall one and ge y f-10 lt y base ::
       if and gt u f2 or le y f-8 ge u sub wall one ::
         return vec4 mul facingStone p stone seed shade one

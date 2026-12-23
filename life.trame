@@ -524,12 +524,12 @@ decls :
         return a
     let build or eq role Builders or ge help 22 and eq role Keepers ge help 5
     if and build lt distance 19 ::
-      if and lt get s ++ house 4 Lots ge get s ++ house 3 3 ::
+      if and lt get s ++ house 4 Lots :3 canFrame s house ::
         if :7 cottage s g q bank house r ::
           occupy s id Build -- 32 >>> get s ++ bio 1 2; return a
     if and ge help 5 and ge s.stores 5 or build eq role Woodcutters ::
       let timber get s ++ house 3
-      if and ge timber 3 ge distance 19 ::
+      if and :3 canFrame s house ge distance 19 ::
         return home
       if and lt timber 3 ne get s ++ d TreeTarget 0 ::
         return :8 logging s g q bank house id a

@@ -154,6 +154,13 @@ decls :
       return -
     for j 0 Lots ::
       let l lodge house j; let level ++ l 13
+      if and ne s.l 0 eq s.level Woven ::
+        let posts and eq material g get s ++ l 10 Thatch eq material g get s ++ l 11 Thatch
+        let safe and eq material g s.l Thatch eq get s ++ l 12 0
+        if and posts and safe and ge s.wood 6 eq get s ++ house 10 0 ::
+          raiseFrame s g q bank l Wood get s ++ l 2
+          put s wood -- s.wood 3; put s level 0
+          put s Improved ++ s.Improved 1; return +
       if and ne s.l 0 eq s.level 0 ::
         let a get s ++ l 1; let h get s ++ l 6; let w get s ++ l 3
         let masonry localStone s d a
@@ -203,7 +210,8 @@ decls :
     let d storehouse house; let wood get s ++ house 3; let role get s dossier id
     let distance abs arc a s.house
     let onDuty or eq role Builders or eq role Keepers eq role Woodcutters
-    if or inv onDuty or lt wood 2 lt get s ++ house 4 1 ::
+    let need select gt get s ++ house 10 0 5 2
+    if or inv onDuty or lt wood need lt get s ++ house 4 1 ::
       return neg 1
     let rock get s ++ d Stonework; let iron get s ++ d MetalOre
     let bars get s ++ d Ingots; let active get s ++ d Digger
