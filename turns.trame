@@ -36,6 +36,7 @@ decls :
     put status 157 trial.2
     put status 158 ++ status.158 select ok max 0 -- trial.2 50000 0
     put ctl DRemaining count; put ctl DTimeCount count
+    put ctl DRetried 0; put ctl DWaiting 0; put ctl DOffered 0
     put status 41 count; put status 42 ctl.DDropped
     put status 43 0; put status 44 0; put status 45 0
     put status 46 0; put status 47 0; put status 48 0
@@ -43,6 +44,34 @@ decls :
     put status 52 0; put status 53 0
     for i 54 60 ::
       put status i 0
+    ret
+  fn pourRain b c:r s:r ::
+    return and eq c.DDev 1 lt rem s.Tick 480 240
+  fn rainRows v ::
+    let j group 0; let source div j 57; let laneID local 0
+    let x -- laneID 28; let y -- rem j 57 28
+    if le ++ ** x x ** y y 784 ::
+      let point :2 stormCenter source
+      let p ++ point ++ x ** S y
+      let old :3 read cells p; let k :2 stormMaterial source
+      if ne :4 deposit old k 0 old ::
+        atomOr shared >>> laneID 5 << 1 and laneID 31
+    barrier
+    if lt laneID 2 ::
+      put streams ++ << j 1 laneID shared.laneID
+    ret
+  fn releaseRain v s:m g:m q:m rows:r bank ::
+    for i 0 10 ::
+      let point :2 stormCenter i; let k :2 stormMaterial i
+      let cx and point 8191; let cy >>> point 13
+      let base ** i 114; let seed hash cx cy xor s.Seed s.Tick
+      for j 0 114 ::
+        let pending get rows ++ base j
+        while ne pending 0 ::
+          let x ++ -- cx 28 ++ << and j 1 5 firstbit pending
+          let y ++ -- cy 28 >>> j 1
+          brushCell s g q bank x y k seed -
+          set pending and pending -- pending 1
     ret
   fn enterStep v ::
     let run gt ctl.DRemaining 0
@@ -55,6 +84,7 @@ decls :
       put ctl DRound 0; put ctl DChief 0
     launch wrapMotion select and run eq state.Tick 2147450879 262144 0 1 1
     launch turn jobs 1 1
+    launch rainMap select and run pourRain ctl state 570 0 1 1
     launch freshTurn select and run ne state.Fresh 0 1 0 1 1
     let trial and run ne ctl.FeedActive 0
     let open and trial or lt ctl.DDev 76 lt state.Tick 300
@@ -65,6 +95,20 @@ decls :
     launch clearMoves ** jobs 8192 1 1
     ret
   fn paintStep v ::
+    let mode ctl.DDev; let tick state.Tick
+    if :2 basinCase mode ::
+      openBasin cells queue mode tick select eq ctl.DWall 0 16 660
+    if pourRain ctl state ::
+      releaseRain state cells queue streams ctl.DBank
+    if and eq mode 36 eq and tick 7 0 ::
+      for j 0 8 ::
+        let noise hash j tick state.Seed
+        let x ++ ++ 64 << j 10 and noise 895
+        let y ++ 64 and >>> noise 10 8063
+        let p :3 index x y
+        if eq :3 read cells p Air ::
+          write cells p Sand; wake queue ctl.DBank x y
+          put state Sample ++ state.Sample 1
     for j 0 Touches ::
       let a ** j Stride
       if yes touches a ::
@@ -72,10 +116,12 @@ decls :
     ret
   fn stepWeather v ::
     clockwork state cells queue ctl.DBank; ret
-  fn waterVector i q:r marks:r velocity:r p tick ::
-    if eq marks.p tick ::
-      if ne velocity.p 0 ::
-        return velocity.p
+  fn waterVector i q:r marks:r p tick ::
+    let value get marks :2 motionSlot p
+    if eq and value inv 63 :2 motionKey tick ::
+      let velocity and value 63
+      if ne velocity 0 ::
+        return velocity
     return incoming q p tick
   fn stepPlants v ::
     let tick state.Tick
@@ -83,7 +129,7 @@ decls :
       let id herb and ++ << tick 6 j 2047
       if eq state.id Algae ::
         let p get state ++ id 3
-        floatWith state cells id waterVector queue stamps momentum p tick
+        floatWith state cells id waterVector queue stamps p tick
     for j 0 8 ::
       let i and ++ << tick 3 j 2047
       tend state cells queue ctl.DBank herb i hash i tick state.Seed
@@ -130,7 +176,7 @@ decls :
       resettle state cells id
       if ne state.id 0 ::
         let p get state ++ id 12
-        rideWith state cells id waterVector queue stamps momentum p ++ state.Tick 1
+        rideWith state cells id waterVector queue stamps p ++ state.Tick 1
     ret
   fn stepDrain v ::
     let bank xor ctl.DBank BankSize

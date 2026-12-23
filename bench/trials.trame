@@ -1,0 +1,345 @@
+!c2 (
+name trials
+const ()
+decls :
+  fn prepareTrial v ::
+    put ctl DCheck 5
+    if eq ctl.DDev 328 ::
+      ret
+    if or eq ctl.DDev 321 eq ctl.DDev 322 ::
+      put ctl DDev select eq ctl.DDev 322 1 2
+      ret
+    put state Active 0; home state; ret
+  fn powerInputs v ::
+    if ne ctl.DDev 328 ::
+      ret
+    let frame trial.14
+    if eq frame 1 ::
+      single trial 5 71 0 0
+    if and ge frame 2 lt frame 74 ::
+      let i -- frame 2; let phase and i 7
+      if eq phase 0 ::
+        single trial 5 ++ 49 >>> i 3 0 0
+      if or eq phase 1 eq phase 6 ::
+        single trial 1 Mouse 940 390
+      if or eq phase 2 eq phase 7 ::
+        single trial 3 Mouse 940 390
+      if or eq phase 3 eq phase 4 ::
+        put trial 10 200
+    ret
+  fn startTrial v ::
+    let id ctl.DDev; let frame input.14
+    if eq id 328 ::
+      put status 150 id; ret
+    if or eq input.15 321 eq input.15 322 ::
+      if and eq input.15 321 lt rem state.Tick 480 240 ::
+        flood state cells queue
+      ret
+    if eq frame 0 ::
+      put queue ActionCount 1
+      put status 150 id; put status 151 0
+    if and eq id 302 eq frame 3 ::
+      releaseGrain state cells queue
+    ret
+  fn setupSettle v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      if eq id 301 ::
+        radialRing state cells queue
+      if eq id 302 ::
+        sleepingGrain state cells queue
+    ret
+  fn setupExchange v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      if eq id 303 ::
+        exchangePair state cells queue
+    ret
+  fn setupTrees v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      let code 0
+      if eq id 304 ::
+        set code :4 matureTrees state cells queue
+      if eq id 305 ::
+        set code :4 buriedTree state cells queue
+      if ne code 0 ::
+        put status 151 code
+    ret
+  fn setupEdge v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      let code 0
+      if eq id 306 ::
+        set code :4 edgePlanting state cells queue
+      if ne code 0 ::
+        put status 151 code
+    ret
+  fn setupHeating v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      if eq id 307 ::
+        edgeFire state cells queue
+    ret
+  fn setupFire v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      let code 0
+      if eq id 308 ::
+        set code :4 alloyReaction state cells queue
+      if eq id 309 ::
+        hotWood state cells queue
+      if ne code 0 ::
+        put status 151 code
+    ret
+  fn setupSpread v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      let code 0
+      if eq id 310 ::
+        wetFire state cells queue
+      if eq id 311 ::
+        edgeScatter state cells queue
+      if or eq id 312 eq id 313 ::
+        cornerPair state cells queue -- id 312
+      if eq id 314 ::
+        set code :4 saturatedFloor state cells queue
+        put status 153 state.Absorbed
+      if eq id 315 ::
+        set code :4 riverGrove state cells queue
+        if eq code 0 ::
+          put status 153 :3 floodGrove cells queue
+      if eq id 316 ::
+        set code :4 coastalRain state cells queue
+      if eq id 317 ::
+        put status 153 :4 filledLake state cells queue
+      if eq id 318 ::
+        canopyShaft state cells queue
+      if ne code 0 ::
+        put status 151 code
+    ret
+  fn setupPier v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      let code 0
+      if eq id 319 ::
+        set code :4 tidalPier state cells queue
+      if eq id 320 ::
+        blank state cells queue 1337
+        set code :3 cameraChecks state view
+      if ne code 0 ::
+        put status 151 code
+    ret
+  fn setupFloor v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      let code 0
+      if eq id 323 ::
+        put ctl DBudget 8192; floorPool state cells queue
+      if eq id 324 ::
+        set code :4 schedulePages state cells queue; put state Tick 99
+      if ne code 0 ::
+        put status 151 code
+    ret
+  fn setupForest v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      let code 0
+      if eq id 325 ::
+        set code :4 floodTimber state cells queue
+        put status 153 :3 understory cells :3 index C 760
+      if ne code 0 ::
+        put status 151 code
+    ret
+  fn setupPipe v ::
+    if eq input.14 0 ::
+      let id ctl.DDev
+      let code 0
+      if eq id 326 ::
+        set code :4 fillPipe state cells queue
+      if eq id 327 ::
+        set code :4 rainStart state cells queue
+        if eq code 0 ::
+          put status 153 state.Rainfall
+          let pos :4 rainSample state cells queue
+          put status 155 pos
+          if lt pos S ::
+            set code pos
+      if ne code 0 ::
+        put status 151 code
+    ret
+  fn shaftTip i axis ::
+    let v select eq and axis 1 0 319 -- S 319
+    return select lt axis 2 :3 index C v :3 index v C
+  fn shaftStride i axis ::
+    let unit select lt axis 2 S 1
+    return select eq and axis 1 0 unit neg unit
+  fn setupShafts v ::
+    if and eq ctl.DDev 329 eq input.14 0 ::
+      blank state cells queue 1337
+      for axis 0 4 ::
+        let front shaftTip axis; let step shaftStride axis
+        let wall select lt axis 2 1 S
+        let k select lt axis 2 Sand Water
+        for n neg 3 7 ::
+          let p -- front ** step n
+          write cells -- p wall Rock; write cells ++ p wall Rock
+          if ge n 0 ::
+            write cells p select eq n 6 Rock k
+            schedule queue 0 :2 block p
+    ret
+  fn judgeShaft v ::
+    if ne ctl.DDev 329 ::
+      ret
+    let gap -- ctl.DRound 1
+    for axis 0 4 ::
+      let front shaftTip axis; let step shaftStride axis
+      let k select lt axis 2 Sand Water
+      for n neg 3 7 ::
+        let actual :3 read cells -- front ** step n
+        let expected select eq n 6 Rock select or lt n neg 1 eq n gap Air k
+        if ne actual expected ::
+          put status 151 ++ 7710 ++ ** axis 10 ++ n 3
+    put status 155 or status.155 << 1 gap; ret
+  fn setupMelt v ::
+    if ne ctl.DDev 330 ::
+      ret
+    otherwise eq input.14 0 ::
+      blank state cells queue 1337
+      for dy 0 7 ::
+        for dx 0 7 ::
+          let edge or eq min dx dy 0 eq max dx dy 6
+          write cells :3 index ++ C dx ++ 320 dy select edge Rock or Lava 240
+    ::
+      write cells :3 index ++ C 3 323 Water
+    schedule queue << and state.Tick 1 15 :2 block :3 index C 320
+    ret
+  fn meltMask v ::
+    if and eq ctl.DDev 330 eq ctl.DStep 0 ::
+      put status 155 ++ popcount requests.0 popcount requests.1
+      if or ne ctl.DCount 1 ne occupants.0 25 ::
+        put status 151 7751
+    ret
+  fn readyTrial v ::
+    let id ctl.DDev; let frame input.14
+    if eq frame 0 ::
+      put ctl DSeed state.Seed
+      if or ne queue.ActionError 0 ne queue.ActionCount 0 ::
+        put status 1 7700
+    if eq id 308 ::
+      hotPair state cells queue >>> frame 2 ++ Lava and >>> frame 1 1 and frame 1
+    ret
+  fn queuedWork v ::
+    let id ctl.DDev
+    if or eq id 324 and eq id 323 eq ctl.DStep 290 ::
+      put status 153 ctl.DDemand; put status 155 ctl.DCount
+    ret
+  fn checkEdges v ::
+    if ne ctl.DDev 311 ::
+      ret
+    let i gid 0
+    if lt i 16384 ::
+      let p ++ << and i 1 13 >>> i 1
+      if or ne :3 read cells p Air ne :3 read cells -- -- N 1 p Air ::
+        atomOr status 100 1
+      let q ++ << >>> i 1 13 and i 1
+      if or ne :3 read cells q Air ne :3 read cells -- -- N 1 q Air ::
+        atomOr status 100 1
+    ret
+  fn judgeTrial v ::
+    let id ctl.DDev; let frame input.14; let count ++ frame 1
+    let code 0
+    if eq id 301 ::
+      set code :3 checkRing cells count
+      if ne status.101 9 ::
+        set code 111
+    if eq id 302 ::
+      if eq count 3 ::
+        set code :3 checkSleeping state cells
+      if eq count 4 ::
+        set code :2 checkRelease cells
+    if eq id 303 ::
+      set code :2 checkExchange cells
+    if and eq id 307 eq count 12 ::
+      set code :2 checkEdgeFire cells
+    if eq id 308 ::
+      set code :4 checkHotPair cells ++ Lava and >>> frame 1 1 and frame 1
+    if eq id 309 ::
+      set code :4 checkHeating state cells queue
+    if eq id 310 ::
+      if eq count 1 ::
+        set code :2 checkSmoke cells
+      if eq count 17 ::
+        set code :2 checkPlume cells
+      if eq count 277 ::
+        set code :2 checkAerosol state
+        if ne status.108 0 ::
+          set code 126
+    if eq id 311 ::
+      if ne status.100 0 ::
+        set code 171
+      if or ne status.101 512 ne ++ status.102 status.12 512 ::
+        set code 173
+      for kindID Rock 16 ::
+        if ne get status ++ 100 kindID 0 ::
+          set code 172
+    if or eq id 312 eq id 313 ::
+      otherwise eq count 1 ::
+        set code :4 checkCornerStep state cells -- id 312
+      ::
+        set code :4 checkCornerFlag state cells queue
+    if and eq id 314 eq count 180 ::
+      set code :4 checkSaturation state cells status.153
+    if and eq id 315 eq count 220 ::
+      set code :4 checkGrove state cells status.153
+    if and eq id 316 eq count 256 ::
+      set code :4 checkCoast state cells queue
+    if and eq id 317 eq count 320 ::
+      set code :3 checkLake cells status.153
+    if and eq id 318 eq count 28 ::
+      set code :4 checkCanopy state cells queue
+    if and eq id 319 eq count 16 ::
+      set code :4 checkPier state cells queue
+    if and eq status.151 0 ne code 0 ::
+      put status 151 code; put status 152 count
+    put status 154 count; ret
+  fn judgeWater v ::
+    let id ctl.DDev; let frame input.14; let count ++ frame 1
+    let code 0
+    if eq id 323 ::
+      if eq count 110 ::
+        set code :2 checkFloor cells
+        put status 153 :6 diagonalWater state cells queue 0 0
+      if eq count 290 ::
+        set code :6 diagonalWater state cells queue 1 status.153
+        if eq code 0 ::
+          set code :4 hotPool state cells queue
+      if and eq count 291 ne status.155 8192 ::
+        set code 312
+    if eq id 324 ::
+      if eq count 1 ::
+        set code :3 checkPages queue status.155
+      if and eq count 2 ne status.155 2 ::
+        set code 1853
+      if and eq count 3 ne status.155 0 ::
+        set code 1854
+    if eq id 325 ::
+      if eq count 144 ::
+        set code :4 drainTimber state cells queue
+      if eq count 384 ::
+        set code :3 checkTimber cells status.153
+    if eq id 326 ::
+      if eq count 42 ::
+        set code :4 checkPipe state cells queue
+      if eq count 46 ::
+        let jet ++ :3 index C 520 ** S 10
+        set code :5 checkJet state cells queue :5 waterVector queue stamps jet state.Tick
+    if and eq id 327 eq status.151 0 ::
+      set code :6 rainEnd state cells queue status.155 status.153
+    if eq id 329 ::
+      if or ne ctl.DOffered 24 or ne ctl.DWaiting 48 ne ctl.DRetried 48 ::
+        set code 7750
+    if and eq status.151 0 ne code 0 ::
+      put status 151 code; put status 152 count
+    ret
+)

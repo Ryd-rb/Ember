@@ -9,6 +9,9 @@ FlowMask 81920
 FlowRank 245760
 FlowPage 327680
 DLive 62
+DRetried 65
+DWaiting 66
+DOffered 67
 )
 decls :
   fn planWork v ::
@@ -24,12 +27,21 @@ decls :
     ret
   fn clearFlags v ::
     let i gid 0
+    if lt i 2048 ::
+      let p or << and ctl.DStep 32767 11 i; let value get stamps :2 motionSlot p
+      if and ne value 0 ne and value inv 63 :2 motionKey ctl.DStep ::
+        put stamps :2 motionSlot p 0
     put queue ++ 65536 i 0
     if lt i OrderBase ::
       put streams i 0
     ret
   fn complexCell b g:r q:r p v tick ::
     let k kind v
+    if eq k Lava ::
+      for d 0 8 ::
+        if ne kind read g neighbor p d Lava ::
+          return +
+      return -
     if ne k Water ::
       if ne k Sand ::
         return +
@@ -54,7 +66,9 @@ decls :
     let k kind v
     if or eq k Smoke or eq k Steam eq k Fire ::
       return 3
-    if or eq k Lava permeable v ::
+    if eq k Lava ::
+      return 6
+    if permeable v ::
       return 2
     if and eq k Water ne g.WetLive 0 ::
       if ne understory g p 0 ::
@@ -62,6 +76,11 @@ decls :
     return 0
   fn linkedReaction b scratch:m q:r p v tick at ::
     let k kind v
+    if eq k Lava ::
+      let top and get scratch -- at 10 and get scratch -- at 11 get scratch -- at 9
+      let sides and get scratch -- at 1 get scratch ++ at 1
+      let bottom and get scratch ++ at 10 and get scratch ++ at 9 get scratch ++ at 11
+      return eq and 4 and top and sides bottom 0
     if ne k Water ::
       if ne k Sand ::
         return +
@@ -134,7 +153,7 @@ decls :
     if ne carry 0 ::
       put ctl DTarget and ++ get work -- first 1 1 1048575
       put ctl DCount first
-    launch serviceAudit select ne ctl.FeedActive 0 >>> ++ first 255 8 0 1 1
+    launch serviceAudit select ne ctl.MeasureService 0 >>> ++ first 255 8 0 1 1
     launch requeue >>> ++ carry 255 8 1 1
     launch batchPages >>> ++ first 255 8 1 1
     launch ordered min 1 events 1 1
@@ -162,12 +181,13 @@ decls :
           let p origin work i; let value read cells p
           if ne and Moves :2 bits kind value 0 ::
             if inv moved queue bank p ::
-              if and eq kind value Water eq stamps.p tick ::
-                let flow momentum.p
+              if and eq kind value Water eq and get stamps :2 motionSlot p inv 63 :2 motionKey tick ::
+                let flow and get stamps :2 motionSlot p 63
                 if ne flow 0 ::
                   rememberFlow queue p -- tick 1 and flow 7 >>> flow 3
               update state cells queue bank p value tick state.Seed
-              put stamps p ++ tick 1; put momentum p 0
+              if ne read cells p Air ::
+                put stamps :2 motionSlot p :2 motionKey ++ tick 1
           set pending and pending -- pending 1; set used ++ used 1
       set indexID ++ indexID 1
     put ctl DPosition indexID; ret
@@ -175,11 +195,8 @@ decls :
     let i gid 0; let pending get queue ++ 65536 i
     if eq pending 0 ::
       ret
-    let t >>> i 1
-    let base or or << and t 1023 3 << >>> t 10 16 << and i 1 15
     while ne pending 0 ::
-      let laneID firstbit pending; let p or base or and laneID 7 << and laneID 24 10
-      put stamps p ++ ctl.DStep 1; put momentum p 0
+      put stamps or << i 5 firstbit pending :2 motionKey ++ ctl.DStep 1
       set pending and pending -- pending 1
     ret
 )

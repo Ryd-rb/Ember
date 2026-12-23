@@ -11,12 +11,15 @@ WaterLog 152576
 decls :
   fn pourAt v s:m g:m q:m x y r k ::
     stroke s g q bank s x y x y r k xor s.Seed s.Tick; ret
+  fn stormCenter i i ::
+    let a */ i Full 10
+    return index add C times :2 sine a 3900 sub C times :2 sine add Quarter a 3900
+  fn stormMaterial i i ::
+    return select :3 flag 580 :2 bits i Lava select :3 flag 146 :2 bits i Sand Water
   fn flood v s:m g:m q:m ::
     for i 0 10 ::
-      let a */ i Full 10; let x add C times :2 sine a 3900
-      let y sub C times :2 sine add Quarter a 3900
-      let k select :3 flag 580 :2 bits i Lava select :3 flag 146 :2 bits i Sand Water
-      pourAt s g q x y 28 k
+      let point stormCenter i
+      pourAt s g q :2 col point :2 row point 28 stormMaterial i
     ret
   fn onCable b s:r g:r id ::
     let d :2 storehouse get s ++ id 6
@@ -292,22 +295,111 @@ decls :
     return kind read g index x y
   fn blank v s:m g:m q:m seed ::
     put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
-    for i Climate ++ Tickets Actors ::
-      put s i 0
-    for i HeatMap Records ::
-      put s i 0
+    resetCheck s g q
     fillAir s; put s Fresh 0; put s FocusAngle 0; put s FocusHeight 0
-    clearWet g
-    for i 0 Words ::
-      put g i 0
-    for j 0 65536 ::
-      put q j 0
-    for i LoadMap Stack ::
-      put q i 0
-    put q Headers 0; put q FirstIn 0
-    for i Motion QueueSize ::
-      put q i 0
     ret
+  fn faultCenter i iCase ::
+    return index ++ 3268 ** iCase 160 260
+  fn faultLayout v g:m ::
+    put g WallReady 1
+    for j 0 12 ::
+      let center faultCenter j
+      for dy neg 16 16 ::
+        for dx neg 16 16 ::
+          write g ++ ++ center dx << dy 13 Rock
+      for dy 56 64 ::
+        for dx neg 64 64 ::
+          write g ++ ++ center dx << dy 13 Rock
+      let t :2 block ++ center << 56 13
+      let a ++ WallBase >>> t 4
+      put g a or g.a << Granite << and t 15 1
+    ret
+  fn faultRelease v q:m ::
+    for j 0 12 ::
+      loosen q faultCenter j
+    ret
+  fn arrived i g:r ::
+    let total 0
+    for j 0 12 ::
+      let center faultCenter j
+      let low ++ center << 55 13
+      if eq kind read g low Rock ::
+        set total ++ total 1
+    return total
+  fn basinCase b mode ::
+    return and ge mode 85 le mode 89
+  fn basinSite i x y ::
+    return index ++ 4000 x ++ 640 y
+  fn basinMaterial i mode x y ::
+    if or eq min x y 0 or eq x 191 eq y 127 ::
+      return Rock
+    if eq mode 89 ::
+      if eq y 64 ::
+        return Rock
+      if lt y 64 ::
+        if or lt x 64 gt x 127 ::
+          return Rock
+        if ge y 8 ::
+          return Sand
+      return Air
+    if eq mode 86 ::
+      if gt x 152 ::
+        return Air
+      if and ge x 38 le x 39 ::
+        if le y 96 ::
+          return select ge y 8 Water Air
+      if and eq y 96 and ge x 40 le x 151 ::
+        return Water
+      if and eq x 151 and ge y 69 lt y 96 ::
+        return Water
+      return Rock
+    if le x 63 ::
+      if or eq x 63 ge y 89 ::
+        return Rock
+      return select ge y 9 Water Air
+    if eq mode 87 ::
+      if and ge y 108 and eq and x 7 0 and ge x 80 le x 176 ::
+        return Leaves
+    if eq mode 88 ::
+      if and ge y 118 and ge x 72 le x 111 ::
+        return or Lava 240
+    return Air
+  fn fillBasin v g:m q:m mode ::
+    for y 0 128 ::
+      for x 0 192 ::
+        let p basinSite x y; let k basinMaterial mode x y
+        if ne k Air ::
+          write g p k
+        if eq and or x y 7 0 ::
+          schedule q 0 :2 block p
+    ret
+  fn openBasin v g:m q:m mode tick start ::
+    let currentBank << and tick 1 15
+    if eq tick start ::
+      let width select eq mode 89 32 select eq mode 86 1 8
+      for i 0 width ::
+        let x select eq mode 89 ++ 80 i select eq mode 86 152 63
+        let y select eq mode 89 64 select eq mode 86 69 ++ 81 i
+        write g basinSite x y Air
+        wake q currentBank ++ 4000 x ++ 640 y
+    if and eq mode 86 ge tick start ::
+      for y 8 97 ::
+        let p basinSite 39 y
+        if eq kind read g p Water ::
+          inlet q currentBank p
+          ret
+    ret
+  fn basinLevel i g:r mode ::
+    let amount 0; let high 0
+    let x0 select eq mode 89 1 select eq mode 86 153 64
+    let y0 select eq mode 89 65 1
+    let target select eq mode 89 Sand Water
+    for y y0 127 ::
+      for x x0 191 ::
+        if eq kind read g basinSite x y target ::
+          set amount ++ amount 1
+          set high max high -- 127 y
+    return or << amount 7 high
   fn terrainChecks i s:r g:r ::
     let kinds 0
     for i 0 1024 ::
@@ -350,38 +442,66 @@ decls :
       if ne read g :3 polar a sub OuterCore 48 MoltenAlloy ::
         return 109
     return 0
-  fn poles i s:m g:m q:m ::
+  fn radialRing v s:m g:m q:m ::
     blank s g q 42
     for dx neg 1 2 ::
       for dy neg 1 2 ::
         pourAt s g q add C mul dx 120 add C mul dy 120 0 Sand
+    ret
+  fn checkRing i g:r i ::
+    for dx neg 1 2 ::
+      for dy neg 1 2 ::
+        let r sub 120 i
+        if ne at g add C mul dx r add C mul dy r Sand ::
+          return 110
+    return 0
+  fn sleepingGrain v s:m g:m q:m ::
+    blank s g q 5; stroke s g q 0 4088 320 4105 320 0 Rock 5; pourAt s g q C 319 0 Sand
+    ret
+  fn checkSleeping i s:r g:r ::
+    if or yes s Active ne at g C 319 Sand ::
+      return 112
+    return 0
+  fn releaseGrain v s:m g:m q:m ::
+    pourAt s g q C 320 0 Air; ret
+  fn checkRelease i g:r ::
+    if ne at g C 320 Sand ::
+      return 113
+    return 0
+  fn exchangePair v s:m g:m q:m ::
+    blank s g q 0; stroke s g q 0 4092 320 4100 320 0 Rock 0; pourAt s g q 4095 319 0 Rock
+    pourAt s g q 4097 319 0 Rock; pourAt s g q C 319 0 Water; pourAt s g q C 318 0 Sand; ret
+  fn checkExchange i g:r ::
+    if or ne at g C 319 Sand ne at g C 318 Water ::
+      return 114
+    return 0
+  fn poles i s:m g:m q:m ::
+    radialRing s g q
+    let code 0
     for i 1 13 ::
       step s g q
-      for dx neg 1 2 ::
-        for dy neg 1 2 ::
-          let r sub 120 i
-          if ne at g add C mul dx r add C mul dy r Sand ::
-            return 110
+      set code checkRing g i
+      if ne code 0 ::
+        return code
     let count 0
     for j index 0 3950 index 0 4230 ::
       if eq kind read g j Sand ::
         set count add count 1
     if ne count 9 ::
       return 111
-    blank s g q 5; stroke s g q 0 4088 320 4105 320 0 Rock 5; pourAt s g q C 319 0 Sand
+    sleepingGrain s g q
     for i 0 3 ::
       step s g q
-    if or yes s Active ne at g C 319 Sand ::
-      return 112
-    pourAt s g q C 320 0 Air; step s g q
-    if ne at g C 320 Sand ::
-      return 113
-    blank s g q 0; stroke s g q 0 4092 320 4100 320 0 Rock 0; pourAt s g q 4095 319 0 Rock
-    pourAt s g q 4097 319 0 Rock; pourAt s g q C 319 0 Water; pourAt s g q C 318 0 Sand; step s g q
-    if or ne at g C 319 Sand ne at g C 318 Water ::
-      return 114
-    return 0
-  fn reactions i s:m g:m q:m ::
+    set code checkSleeping s g
+    if ne code 0 ::
+      return code
+    releaseGrain s g q; step s g q
+    set code checkRelease g
+    if ne code 0 ::
+      return code
+    exchangePair s g q; step s g q
+    return checkExchange g
+  fn alloyReaction i s:m g:m q:m ::
     blank s g q 81
     let lump index C 512; let deep index C sub C 1100
     write g lump MoltenAlloy; write g deep MoltenAlloy
@@ -397,46 +517,80 @@ decls :
     quench s g q 0 deep add deep 1 Lava 0
     if or ne read g deep Metal ne kind read g add deep 1 Steam ::
       return 454
-    for i 0 32 ::
-      for hot Lava 6 ::
-        for side 0 2 ::
-          put s Tick i; let x add 4095 side; let y sub C side; pourAt s g q x 200 0 Air
-          pourAt s g q y 200 0 Air; pourAt s g q x 200 0 hot; pourAt s g q y 200 0 Water; step s g q
-          if ne at g x 200 select eq hot Lava Rock Smoke ::
-            return 120
-          if ne at g y 200 select eq hot Lava Steam Water ::
-            return 121
+    return 0
+  fn hotPair v s:m g:m q:m i hot side ::
+    put s Tick i; let x add 4095 side; let y sub C side; pourAt s g q x 200 0 Air
+    pourAt s g q y 200 0 Air; pourAt s g q x 200 0 hot; pourAt s g q y 200 0 Water; ret
+  fn checkHotPair i g:r hot side ::
+    let x add 4095 side; let y sub C side
+    if ne at g x 200 select eq hot Lava Rock Smoke ::
+      return 120
+    if ne at g y 200 select eq hot Lava Steam Water ::
+      return 121
+    return 0
+  fn hotWood v s:m g:m q:m ::
     blank s g q 29; pourAt s g q C 220 0 Lava; pourAt s g q 4097 220 0 Wood
-    pourAt s g q 4098 220 0 Leaves; step s g q
+    pourAt s g q 4098 220 0 Leaves; ret
+  fn checkHeating i s:m g:m q:m ::
     if ne at g 4097 220 Wood ::
       return 122
     radiate s g q 0 index C 220 0 1280 0
     if ne at g 4097 220 Fire ::
       return 123
+    return 0
+  fn wetFire v s:m g:m q:m ::
     blank s g q 7; pourAt s g q C 304 0 Fire; pourAt s g q 4097 304 0 Water
-    stroke s g q 0 4094 305 4099 305 0 Rock 7; pourAt s g q 4098 304 0 Rock; step s g q
+    stroke s g q 0 4094 305 4099 305 0 Rock 7; pourAt s g q 4098 304 0 Rock; ret
+  fn checkSmoke i g:r ::
     if ne at g C 304 Smoke ::
       return 124
-    for j 0 16 ::
-      step s g q
+    return 0
+  fn checkPlume i g:r ::
     let risen -
     for i index 0 282 index 0 304 ::
       if eq kind read g i Smoke ::
         set risen +
     if inv risen ::
       return 125
-    for j 0 260 ::
-      step s g q
-    for i 0 index 0 310 ::
-      if eq kind read g i Smoke ::
-        return 126
+    return 0
+  fn checkAerosol i s:r ::
     let cloud 0
     for i 0 512 ::
       set cloud add cloud get s add add Gas Aerosol mul i 16
     if ne cloud 1 ::
       return 127
     return 0
-  fn grove i s:m g:m q:m ::
+  fn reactions i s:m g:m q:m ::
+    let code alloyReaction s g q
+    if ne code 0 ::
+      return code
+    for i 0 32 ::
+      for hot Lava 6 ::
+        for side 0 2 ::
+          hotPair s g q i hot side; step s g q
+          set code checkHotPair g hot side
+          if ne code 0 ::
+            return code
+    hotWood s g q; step s g q
+    set code checkHeating s g q
+    if ne code 0 ::
+      return code
+    wetFire s g q; step s g q
+    set code checkSmoke g
+    if ne code 0 ::
+      return code
+    for j 0 16 ::
+      step s g q
+    set code checkPlume g
+    if ne code 0 ::
+      return code
+    for j 0 260 ::
+      step s g q
+    for i 0 index 0 310 ::
+      if eq kind read g i Smoke ::
+        return 126
+    return checkAerosol s
+  fn matureTrees i s:m g:m q:m ::
     blank s g q 44
     for i 0 4 ::
       let dx :2 vx mul i 2; let dy :2 vx sub mul i 2 2; let x add C mul dx 330
@@ -455,6 +609,8 @@ decls :
         return 132
       if lt reach 40 ::
         return 133
+    return 0
+  fn buriedTree i s:m g:m q:m ::
     blank s g q 42; stroke s g q 0 C 181 C 207 0 Sand 42; pourAt s g q C 192 0 Rock
     pourAt s g q C 162 0 Tree
     if or ne at g C 181 Wood ne at g C 192 Rock ::
@@ -463,7 +619,12 @@ decls :
     if ne at g C 834 Water ::
       return 135
     return 0
-  fn margins i s:m g:m q:m ::
+  fn grove i s:m g:m q:m ::
+    let code matureTrees s g q
+    if ne code 0 ::
+      return code
+    return buriedTree s g q
+  fn edgePlanting i s:m g:m q:m ::
     blank s g q 72; pourAt s g q C C 2 Tree
     if ne at g C C Wood ::
       return 240
@@ -485,12 +646,14 @@ decls :
       return 246
     if ne planting_site g C 100 index C 100 ::
       return 247
+    return 0
+  fn edgeFire v s:m g:m q:m ::
     blank s g q 72; pourAt s g q 2 2 0 Fire; stroke s g q 0 3965 154 4230 154 0 Rock 72
     for i 0 64 ::
       let x add 3969 mul 4 i; pourAt s g q x 155 0 Leaves; pourAt s g q x 155 0 Fire
       pourAt s g q add x 1 155 0 Wood
-    for i 0 12 ::
-      step s g q
+    ret
+  fn checkEdgeFire i g:r ::
     let lit 0
     for i 0 64 ::
       let x add 3969 mul 4 i
@@ -505,6 +668,14 @@ decls :
     if ne at g 1 1 Air ::
       return 251
     return 0
+  fn margins i s:m g:m q:m ::
+    let code edgePlanting s g q
+    if ne code 0 ::
+      return code
+    edgeFire s g q
+    for i 0 12 ::
+      step s g q
+    return checkEdgeFire g
   fn cameraChecks i s:m v:m ::
     home s; project s v 1920 1080
     if ne :4 point v 960 484 index C C ::
@@ -597,12 +768,30 @@ decls :
     if or inv yes s Sleep ge findTouch t Trigger 0 ::
       return 167
     return 0
-  fn conservation i s:m g:m q:m ::
+  fn edgeScatter v s:m g:m q:m ::
     blank s g q 73
     for i 0 128 ::
       for j 0 8 ::
         let x add 2 mul 8 i; let y add 2 mul 137 j
         pourAt s g q x y 0 select eq and i 1 0 Sand Water
+    ret
+  fn cornerPair v s:m g:m q:m i ::
+    blank s g q 42; put s Tick select eq i 0 65534 2147450879; put s Animate 491519
+    pourAt s g q 2 2 0 Sand; pourAt s g q 8189 8189 0 Sand; ret
+  fn checkCornerStep i s:r g:r i ::
+    if or ne at g 3 3 Sand ne at g 8188 8188 Sand ::
+      return 174
+    if or yes s Animate ne s.Tick select eq i 0 65535 131070 ::
+      return 175
+    return 0
+  fn checkCornerFlag i s:r g:r q:r ::
+    if or ne at g 4 4 Sand ne at g 8187 8187 Sand ::
+      return 176
+    if inv :4 moved q bank s index 4 4 ::
+      return 177
+    return 0
+  fn conservation i s:m g:m q:m ::
+    edgeScatter s g q
     for i 0 63 ::
       step s g q
     let grains 0; let drops 0
@@ -621,17 +810,14 @@ decls :
     if or ne grains 512 ne drops 512 ::
       return 173
     for i 0 2 ::
-      blank s g q 42; put s Tick select eq i 0 65534 2147450879; put s Animate 491519
-      pourAt s g q 2 2 0 Sand; pourAt s g q 8189 8189 0 Sand; step s g q
-      if or ne at g 3 3 Sand ne at g 8188 8188 Sand ::
-        return 174
-      if or yes s Animate ne s.Tick select eq i 0 65535 131070 ::
-        return 175
+      cornerPair s g q i; step s g q
+      let code checkCornerStep s g i
+      if ne code 0 ::
+        return code
       step s g q
-      if or ne at g 4 4 Sand ne at g 8187 8187 Sand ::
-        return 176
-      if inv :4 moved q bank s index 4 4 ::
-        return 177
+      set code checkCornerFlag s g q
+      if ne code 0 ::
+        return code
     return 0
   fn touchChecks i s:m t:m v:m g:m q:m e:m d:m m:r ::
     blank s g q 42; home s; resetContacts s t; put e 0 1920; put e 1 1080; put e 11 1; put e 12 20

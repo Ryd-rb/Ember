@@ -21,6 +21,10 @@ DTarget 14
 DVersion 15
 )
 decls :
+  fn motionSlot i p ::
+    return or << :2 address p 2 and p 3
+  fn motionKey i tick ::
+    return << ++ and tick 33554431 1 6
   fn activate v q:m bank id ::
     let wordAt ++ bank >>> id 5
     atomOr q wordAt << 1 and id 31

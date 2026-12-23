@@ -1,4 +1,4 @@
-!c2 uses origin:2 read:2 kind:1 movement:7 priority:2 reservePath:5 owns:4
+!c2 uses origin:2 read:2 kind:1 planMove:9 priority:2 reservePath:5 owns:4
   address:1 deltaWord:3 merge:3 applyByte:3 activate:3 block:1 disturb:3
 (
 name transactions
@@ -14,13 +14,13 @@ decls :
     let p origin work i; let k kind read cells p
     if or lt k Sand gt k Water ::
       ret
-    let tick ctl.DStep; let previous stamps.p
+    let tick ctl.DStep; let previous get stamps :2 motionSlot p
     if eq previous ++ tick 1 ::
       ret
     let flow 0
     if and eq k Water eq previous tick ::
       set flow momentum.p
-    let plan movement cells stamps p k tick ctl.DSeed flow
+    let plan planMove cells stamps p k tick ctl.DSeed flow ++ tick 1 inv 0
     if eq plan 0 ::
       ret
     put plans i plan
@@ -68,7 +68,7 @@ decls :
     ::
       applyByte cells p delta; applyByte cells d delta
     let step ++ ctl.DStep 1; let bank xor ctl.DBank BankSize
-    put stamps p step; put stamps d step
+    put stamps :2 motionSlot p step; put stamps :2 motionSlot d step
     put momentum p 0; put momentum d select ge >>> plan 29 7 0 >>> plan 26
     disturb queue bank p; disturb queue bank d
     put plans i 0; ret

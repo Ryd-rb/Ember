@@ -12,6 +12,12 @@ decls :
     if ne ctl.DWall 0 ::
       ret
     let mode ctl.DDev; let i trial.14
+    if and eq ctl.DCheck 2 eq i 0 ::
+      put state Tick 33554426
+      let first << 32762 11
+      put stamps :2 motionSlot first or :2 motionKey 0 17
+      put stamps :2 motionSlot ++ first 1 or :2 motionKey 33554426 45
+      put stamps :2 motionSlot ++ first 2 or :2 motionKey 33554425 9
     if eq mode 67 ::
       if eq i 1 ::
         put state Tick 2147450879; put state Animate 491519

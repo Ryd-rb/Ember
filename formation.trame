@@ -29,23 +29,39 @@ decls :
         put status 1 9; put status 150 budget; put status 151 Cap; put state Exit 1
       put ctl DBudget min Cap budget
       set mode div mode 1000000
-    if or eq mode 202 or eq mode 272 eq mode 273 ::
+    let fixed or or eq mode 201 eq mode 202 or eq mode 235 eq mode 236
+    if or fixed or and ge mode 271 le mode 273 or eq mode 291 :2 basinCase -- mode 200 ::
       put ctl DWall mode; put status 150 mode
       set mode -- mode 200
+    if eq mode 81 ::
+      put ctl DCheck 3; set mode 32
+    if eq mode 80 ::
+      put ctl DCheck 2; set mode 34
     if or eq mode 83 eq mode 84 ::
       put ctl DCheck 1; set mode -- mode 50
     if or eq mode 74 eq mode 75 ::
       put ctl DCheck 1
     if or eq mode 78 eq mode 79 ::
       put ctl DRoll -- mode 77; set mode 71
+    if and or eq mode 91 :2 basinCase mode eq ctl.DWall 0 ::
+      put ctl DCheck 4
+    if or eq mode 191 :2 basinCase -- mode 100 ::
+      set mode -- mode 100
     put ctl DDev mode
     let trialMode or and ge mode 33 le mode 36 eq mode 39
-    if or trialMode or eq mode 70 eq mode 71 ::
+    let isolatedCase or trialMode or eq mode 70 eq mode 71
+    if or isolatedCase or :2 basinCase mode or eq mode 90 eq mode 91 ::
       put state Active 0; put ctl DSeed input.3
+      if ne ctl.DWall 0 ::
+        put status 4 input.3
+      if :2 basinCase mode ::
+        put state FocusHeight 3392
       home state
+      if :2 basinCase mode ::
+        put state Zoom 262144
     launch fixtureMap select eq mode 71 192 0 1 1
     launch isolated select trialMode select eq mode 39 4096 384 0 1 1
-    put status 2 2; ret
+    put status 2 4; ret
   fn isolatedLoad v ::
     let i gid 0
     let mode ctl.DDev
@@ -68,6 +84,8 @@ decls :
       put cells ++ a 14 50529027; put cells ++ a 15 50529027
     activate queue 0 id; ret
   fn takeInput v ::
+    if eq ctl.DCheck 3 ::
+      ret
     if or lt state.Active 0 eq ctl.DFrame ++ trial.14 1 ::
       ret
     interact state touches view cells queue trial
@@ -105,7 +123,7 @@ decls :
     launch clearMotion select and reset gt ctl.DGeneration 1 262144 0 1 1
     ret
   fn resetMotion v ::
-    let i gid 0; put stamps i 0; put momentum i 0; ret
+    let i gid 0; put stamps i 0; ret
   fn clearPlanet v ::
     let i gid 0
     if lt i QueueSize ::

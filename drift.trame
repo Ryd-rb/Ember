@@ -10,51 +10,50 @@ decls :
     return or or << and t 1023 3 << >>> t 10 16 or and i 7 << and i 56 10
   fn priority i p salt ::
     return ++ xor p salt 1
-  fn canEnter b g:r last:r p d stamp water:b swap:b ::
+  fn canEnter b g:r last:r p d stamp mask water:b swap:b ::
     let dest neighbor p d
     if inv inside and dest 8191 >>> dest 13 ::
       return -
     let k kind read g dest
     if inv or eq k Air and swap eq k Water ::
       return -
-    if eq last.dest stamp ::
+    if eq and get last :2 motionSlot dest mask stamp ::
       return -
     return flowCorner g p d water
-  fn slideTo i g:r last:r p d a b stamp water:b ::
+  fn slideTo i g:r last:r p d a b stamp mask water:b ::
     let dest neighbor p d
     let drop ++ ** a -- and dest 8191 and p 8191 ** b -- >>> dest 13 >>> p 13
     let threshold select water 1 div ** max abs a abs b 2 5
     if le drop threshold ::
       return 0
-    return select canEnter g last p d stamp water inv water dest 0
-  fn spillTo i g:r last:r p down d stamp ::
+    return select canEnter g last p d stamp mask water inv water dest 0
+  fn spillTo i g:r last:r p down d stamp mask ::
     let x -- and p 8191 C; let y -- >>> p 13 C
     let rr ++ ** x x ** y y; let cursor p
     for i 0 24 ::
-      if inv canEnter g last cursor d stamp + - ::
+      if inv canEnter g last cursor d stamp mask + - ::
         return 0
       set cursor neighbor cursor d
       let dest neighbor cursor down
       let dx -- and dest 8191 C; let dy -- >>> dest 13 C
       if ge ++ ** dx dx ** dy dy rr ::
         return 0
-      if canEnter g last cursor down stamp + - ::
+      if canEnter g last cursor down stamp mask + - ::
         return or dest or << and d 7 26 << 7 29
     return 0
-  fn movement i g:r last:r p k tick seed flow ::
-    let stamp ++ tick 1
+  fn planMove i g:r last:r p k tick seed flow stamp mask ::
     let r :4 hash p tick seed; let a -- C and p 8191; let b -- C >>> p 13
     let force max abs a abs b
     let diagonal lt ** and r 1023 force << min abs a abs b 10
     let down direction a b diagonal; let side select eq and r 8192 0 1 neg 1
     let water eq k Water
-    if and gt force 1 canEnter g last p down stamp water - ::
+    if and gt force 1 canEnter g last p down stamp mask water inv water ::
       let dest neighbor p down
       if inv water ::
         return dest
       let speed min 4 ++ >>> flow 3 1
       for n 1 min speed force ::
-        if inv canEnter g last dest down stamp + - ::
+        if inv canEnter g last dest down stamp mask + - ::
           return or dest or << down 26 << speed 29
         set dest neighbor dest down
       return or dest or << down 26 << speed 29
@@ -63,59 +62,62 @@ decls :
       let d select or eq bend 2 eq bend 6 prev ++ down << side 1
       for i 0 2 ::
         let dir and ++ d << i 2 7
-        if canEnter g last p dir stamp + - ::
+        if canEnter g last p dir stamp mask + - ::
           return or neighbor p dir or << dir 26 << -- >>> flow 3 1 29
-    let dest slideTo g last p down a b stamp water
+    let dest 0
+    if le force 1 ::
+      set dest slideTo g last p down a b stamp mask water
+      if ne dest 0 ::
+        return dest
+    set dest slideTo g last p ++ down side a b stamp mask water
     if ne dest 0 ::
       return dest
-    set dest slideTo g last p ++ down side a b stamp water
-    if ne dest 0 ::
-      return dest
-    set dest slideTo g last p -- down side a b stamp water
+    set dest slideTo g last p -- down side a b stamp mask water
     if or ne dest 0 inv water ::
       return dest
     let d << side 1
-    set dest slideTo g last p ++ down d a b stamp +
+    set dest slideTo g last p ++ down d a b stamp mask +
     if ne dest 0 ::
       return dest
-    set dest slideTo g last p -- down d a b stamp +
+    set dest slideTo g last p -- down d a b stamp mask +
     if ne dest 0 ::
       return dest
     let normal :2 nadir p
-    set dest spillTo g last p normal ++ normal d stamp
+    set dest spillTo g last p normal ++ normal d stamp mask
     if ne dest 0 ::
       return dest
-    return spillTo g last p normal -- normal d stamp
-  fn nextOnPath i p cursor dest plan ::
-    if eq >>> plan 29 7 ::
-      if eq neighbor cursor :2 nadir p dest ::
-        return dest
-    return neighbor cursor and >>> plan 26 7
+    return spillTo g last p normal -- normal d stamp mask
+  fn pathEnd i p dest packed hop ::
+    if eq >>> packed 29 7 ::
+      return ++ -- dest neighbor 0 :2 nadir p hop
+    return dest
   fn reservePath v keys:m p packed token clear:b ::
     let dest and packed PosMask
     otherwise clear ::
-      atomAnd keys p 0; atomAnd keys dest 0
+      atomAnd keys :2 motionSlot p 0; atomAnd keys :2 motionSlot dest 0
     ::
-      atomMax keys p token; atomMax keys dest token
+      atomMax keys :2 motionSlot p token; atomMax keys :2 motionSlot dest token
     if gt >>> packed 29 1 ::
-      let at nextOnPath p p dest packed
-      while ne at dest ::
+      let hop neighbor 0 and >>> packed 26 7
+      let end pathEnd p dest packed hop; let at ++ p hop
+      while ne at end ::
         otherwise clear ::
-          atomAnd keys at 0
+          atomAnd keys :2 motionSlot at 0
         ::
-          atomMax keys at token
-        set at nextOnPath p at dest packed
+          atomMax keys :2 motionSlot at token
+        set at ++ at hop
     ret
   fn owns b keys:r p packed token ::
     let dest and packed PosMask
-    if or ne keys.p token ne keys.dest token ::
+    if or ne get keys :2 motionSlot p token ne get keys :2 motionSlot dest token ::
       return -
     if gt >>> packed 29 1 ::
-      let at nextOnPath p p dest packed
-      while ne at dest ::
-        if ne keys.at token ::
+      let hop neighbor 0 and >>> packed 26 7
+      let end pathEnd p dest packed hop; let at ++ p hop
+      while ne at end ::
+        if ne get keys :2 motionSlot at token ::
           return -
-        set at nextOnPath p at dest packed
+        set at ++ at hop
     return +
   fn deltaWord v scratch:m p delta ::
     atomOr scratch address p << delta lane p; ret

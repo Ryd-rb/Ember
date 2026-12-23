@@ -1,0 +1,143 @@
+!d2 (
+name fixtures
+title 'Ember • Gameplay checks'
+graphics viewer
+kernels :32 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers requestSeed hands interface checks waterChecks commerceChecks scenarios deviceChecks
+memory ::
+  events input; words state 524288; words cells 19922960; words queue 4926544; words status 64
+labels :0
+images :0
+report status
+entries ::
+  clearCheck 256 1 1 0 4 :0 :3 state cells queue
+  checkIceWindow 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkShallowsAtDusk 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkRoofPocket 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkHillLake 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkCliffFarm 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkWetWorks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkColdStores 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkForestStreet 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkWovenTown 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkDrownedField 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkKitchenTests 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkWetCliff 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkDetach 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkAirChecks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkBuoyancy 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkTideland 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkCleanAir 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkVentChecks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkAnchorTests 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkFlowChecks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkShoreChecks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkRapids 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkMovingFloor 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkBrushGravity 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkBlastChecks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkRuins 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkRigging 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkFiresideSafety 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkLoadedBeam 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkLateBranches 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkTimberTrip 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkCrossing 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkMeasuredSteps 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkSlopingPool 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkFloodBeds 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkFloatingBough 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkRainGarden 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkLavaContact 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkThunderhead 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkGroundwater 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkCavernRoute 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkGuardRoad 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkRaidingParty 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkClimateChecks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkFieldGuide 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkNeighborhood 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkBuildingStone 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkFloodRescue 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkWinterMeals 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkTradingDay 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkCaravanCoast 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkHandholds 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkPathChecks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkLongClimb 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkRidgeChecks 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkSealedLedge 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkGorgeCrossing 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkFloodedMarket 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkCircuitTest 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkWindContinuity 1 1 1 0 16777216 :0 :4 state cells queue status
+  checkBrushSteam 1 1 1 0 16777216 :0 :4 state cells queue status
+  endChecks 1 1 1 0 1 :1 input :1 status
+indirect :0
+startup ::
+  run clearCheck 19457 1 1; run checkIceWindow 1 1 1
+  run clearCheck 19457 1 1; run checkShallowsAtDusk 1 1 1
+  run clearCheck 19457 1 1; run checkRoofPocket 1 1 1
+  run clearCheck 19457 1 1; run checkHillLake 1 1 1
+  run clearCheck 19457 1 1; run checkCliffFarm 1 1 1
+  run clearCheck 19457 1 1; run checkWetWorks 1 1 1
+  run clearCheck 19457 1 1; run checkColdStores 1 1 1
+  run clearCheck 19457 1 1; run checkForestStreet 1 1 1
+  run clearCheck 19457 1 1; run checkWovenTown 1 1 1
+  run clearCheck 19457 1 1; run checkDrownedField 1 1 1
+  run clearCheck 19457 1 1; run checkKitchenTests 1 1 1
+  run clearCheck 19457 1 1; run checkWetCliff 1 1 1
+  run clearCheck 19457 1 1; run checkDetach 1 1 1
+  run clearCheck 19457 1 1; run checkAirChecks 1 1 1
+  run clearCheck 19457 1 1; run checkBuoyancy 1 1 1
+  run clearCheck 19457 1 1; run checkTideland 1 1 1
+  run clearCheck 19457 1 1; run checkCleanAir 1 1 1
+  run clearCheck 19457 1 1; run checkVentChecks 1 1 1
+  run clearCheck 19457 1 1; run checkAnchorTests 1 1 1
+  run clearCheck 19457 1 1; run checkFlowChecks 1 1 1
+  run clearCheck 19457 1 1; run checkShoreChecks 1 1 1
+  run clearCheck 19457 1 1; run checkRapids 1 1 1
+  run clearCheck 19457 1 1; run checkMovingFloor 1 1 1
+  run clearCheck 19457 1 1; run checkBrushGravity 1 1 1
+  run clearCheck 19457 1 1; run checkBlastChecks 1 1 1
+  run clearCheck 19457 1 1; run checkRuins 1 1 1
+  run clearCheck 19457 1 1; run checkRigging 1 1 1
+  run clearCheck 19457 1 1; run checkFiresideSafety 1 1 1
+  run clearCheck 19457 1 1; run checkLoadedBeam 1 1 1
+  run clearCheck 19457 1 1; run checkLateBranches 1 1 1
+  run clearCheck 19457 1 1; run checkTimberTrip 1 1 1
+  run clearCheck 19457 1 1; run checkCrossing 1 1 1
+  run clearCheck 19457 1 1; run checkMeasuredSteps 1 1 1
+  run clearCheck 19457 1 1; run checkSlopingPool 1 1 1
+  run clearCheck 19457 1 1; run checkFloodBeds 1 1 1
+  run clearCheck 19457 1 1; run checkFloatingBough 1 1 1
+  run clearCheck 19457 1 1; run checkRainGarden 1 1 1
+  run clearCheck 19457 1 1; run checkLavaContact 1 1 1
+  run clearCheck 19457 1 1; run checkThunderhead 1 1 1
+  run clearCheck 19457 1 1; run checkGroundwater 1 1 1
+  run clearCheck 19457 1 1; run checkCavernRoute 1 1 1
+  run clearCheck 19457 1 1; run checkGuardRoad 1 1 1
+  run clearCheck 19457 1 1; run checkRaidingParty 1 1 1
+  run clearCheck 19457 1 1; run checkClimateChecks 1 1 1
+  run clearCheck 19457 1 1; run checkFieldGuide 1 1 1
+  run clearCheck 19457 1 1; run checkNeighborhood 1 1 1
+  run clearCheck 19457 1 1; run checkBuildingStone 1 1 1
+  run clearCheck 19457 1 1; run checkFloodRescue 1 1 1
+  run clearCheck 19457 1 1; run checkWinterMeals 1 1 1
+  run clearCheck 19457 1 1; run checkTradingDay 1 1 1
+  run clearCheck 19457 1 1; run checkCaravanCoast 1 1 1
+  run clearCheck 19457 1 1; run checkHandholds 1 1 1
+  run clearCheck 19457 1 1; run checkPathChecks 1 1 1
+  run clearCheck 19457 1 1; run checkLongClimb 1 1 1
+  run clearCheck 19457 1 1; run checkRidgeChecks 1 1 1
+  run clearCheck 19457 1 1; run checkSealedLedge 1 1 1
+  run clearCheck 19457 1 1; run checkGorgeCrossing 1 1 1
+  run clearCheck 19457 1 1; run checkFloodedMarket 1 1 1
+  run clearCheck 19457 1 1; run checkCircuitTest 1 1 1
+  run clearCheck 19457 1 1; run checkWindContinuity 1 1 1
+  run clearCheck 19457 1 1; run checkBrushSteam 1 1 1
+frame ::
+  run endChecks 1 1 1
+loop ::
+  poll input
+  draw triangle terrain display 3 1 opaque always; present
+)

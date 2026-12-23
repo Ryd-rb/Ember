@@ -1,0 +1,217 @@
+!c2 (
+name deviceChecks
+const ()
+decls :
+  fn clearCheck v ::
+    let i gid 0
+    if lt i Records ::
+      put state i 0
+    if lt i QueueSize ::
+      put queue i 0
+    if eq i 0 ::
+      put queue ActionCount 1; put queue ActionError 0
+    let at << i 2
+    if lt at 19922960 ::
+      for j 0 4 ::
+        put cells ++ at j 0
+    ret
+  fn finishCheck v s:m q:r n code ::
+    let result code
+    if or ne q.ActionCount 0 ne q.ActionError 0 ::
+      set result 9001
+    if ne result 0 ::
+      let word ++ 4 >>> n 5
+      put s word or s.word << 1 and n 31
+      if eq s.1 0 ::
+        put s 1 result; put s 6 n
+    put s 2 ++ s.2 1; ret
+  fn checkIceWindow v ::
+    let code :4 iceWindow state cells queue
+    finishCheck status queue 0 code; ret
+  fn checkShallowsAtDusk v ::
+    let code :4 shallowsAtDusk state cells queue
+    finishCheck status queue 1 code; ret
+  fn checkRoofPocket v ::
+    let code :4 roofPocket state cells queue
+    finishCheck status queue 2 code; ret
+  fn checkHillLake v ::
+    let code :4 hillLake state cells queue
+    finishCheck status queue 3 code; ret
+  fn checkCliffFarm v ::
+    let code :4 cliffFarm state cells queue
+    finishCheck status queue 4 code; ret
+  fn checkWetWorks v ::
+    let code :4 wetWorks state cells queue
+    finishCheck status queue 5 code; ret
+  fn checkColdStores v ::
+    let code :4 coldStores state cells queue
+    finishCheck status queue 6 code; ret
+  fn checkForestStreet v ::
+    let code :4 forestStreet state cells queue
+    finishCheck status queue 7 code; ret
+  fn checkWovenTown v ::
+    let code :4 wovenTown state cells queue
+    finishCheck status queue 8 code; ret
+  fn checkDrownedField v ::
+    let code :4 drownedField state cells queue
+    finishCheck status queue 9 code; ret
+  fn checkKitchenTests v ::
+    let code :4 kitchenTests state cells queue
+    finishCheck status queue 10 code; ret
+  fn checkWetCliff v ::
+    let code :4 wetCliff state cells queue
+    finishCheck status queue 11 code; ret
+  fn checkDetach v ::
+    let code :4 detach state cells queue
+    finishCheck status queue 12 code; ret
+  fn checkAirChecks v ::
+    let code :4 airChecks state cells queue
+    finishCheck status queue 13 code; ret
+  fn checkBuoyancy v ::
+    let code :4 buoyancy state cells queue
+    finishCheck status queue 14 code; ret
+  fn checkTideland v ::
+    let code :4 tideland state cells queue
+    finishCheck status queue 15 code; ret
+  fn checkCleanAir v ::
+    let code :4 cleanAir state cells queue
+    finishCheck status queue 16 code; ret
+  fn checkVentChecks v ::
+    let code :4 ventChecks state cells queue
+    finishCheck status queue 17 code; ret
+  fn checkAnchorTests v ::
+    let code :4 anchorTests state cells queue
+    finishCheck status queue 18 code; ret
+  fn checkFlowChecks v ::
+    let code :4 flowChecks state cells queue
+    finishCheck status queue 19 code; ret
+  fn checkShoreChecks v ::
+    let code :4 shoreChecks state cells queue
+    finishCheck status queue 20 code; ret
+  fn checkRapids v ::
+    let code :4 rapids state cells queue
+    finishCheck status queue 21 code; ret
+  fn checkMovingFloor v ::
+    let code :4 movingFloor state cells queue
+    finishCheck status queue 22 code; ret
+  fn checkBrushGravity v ::
+    let code :4 brushGravity state cells queue
+    finishCheck status queue 23 code; ret
+  fn checkBlastChecks v ::
+    let code :4 blastChecks state cells queue
+    finishCheck status queue 24 code; ret
+  fn checkRuins v ::
+    let code :4 ruins state cells queue
+    finishCheck status queue 25 code; ret
+  fn checkRigging v ::
+    let code :4 rigging state cells queue
+    finishCheck status queue 26 code; ret
+  fn checkFiresideSafety v ::
+    let code :4 firesideSafety state cells queue
+    finishCheck status queue 27 code; ret
+  fn checkLoadedBeam v ::
+    let code :4 loadedBeam state cells queue
+    finishCheck status queue 28 code; ret
+  fn checkLateBranches v ::
+    let code :4 lateBranches state cells queue
+    finishCheck status queue 29 code; ret
+  fn checkTimberTrip v ::
+    let code :4 timberTrip state cells queue
+    finishCheck status queue 30 code; ret
+  fn checkCrossing v ::
+    let code :4 crossing state cells queue
+    finishCheck status queue 31 code; ret
+  fn checkMeasuredSteps v ::
+    let code :4 measuredSteps state cells queue
+    finishCheck status queue 32 code; ret
+  fn checkSlopingPool v ::
+    let code :4 slopingPool state cells queue
+    finishCheck status queue 33 code; ret
+  fn checkFloodBeds v ::
+    let code :4 floodBeds state cells queue
+    finishCheck status queue 34 code; ret
+  fn checkFloatingBough v ::
+    let code :4 floatingBough state cells queue
+    finishCheck status queue 35 code; ret
+  fn checkRainGarden v ::
+    let code :4 rainGarden state cells queue
+    finishCheck status queue 36 code; ret
+  fn checkLavaContact v ::
+    let code :4 lavaContact state cells queue
+    finishCheck status queue 37 code; ret
+  fn checkThunderhead v ::
+    let code :4 thunderhead state cells queue
+    finishCheck status queue 38 code; ret
+  fn checkGroundwater v ::
+    let code :4 groundwater state cells queue
+    finishCheck status queue 39 code; ret
+  fn checkCavernRoute v ::
+    let code :4 cavernRoute state cells queue
+    finishCheck status queue 40 code; ret
+  fn checkGuardRoad v ::
+    let code :4 guardRoad state cells queue
+    finishCheck status queue 41 code; ret
+  fn checkRaidingParty v ::
+    let code :4 raidingParty state cells queue
+    finishCheck status queue 42 code; ret
+  fn checkClimateChecks v ::
+    let code :4 climateChecks state cells queue
+    finishCheck status queue 43 code; ret
+  fn checkFieldGuide v ::
+    let code :4 fieldGuide state cells queue
+    finishCheck status queue 44 code; ret
+  fn checkNeighborhood v ::
+    let code :4 neighborhood state cells queue
+    finishCheck status queue 45 code; ret
+  fn checkBuildingStone v ::
+    let code :4 buildingStone state cells queue
+    finishCheck status queue 46 code; ret
+  fn checkFloodRescue v ::
+    let code :4 floodRescue state cells queue
+    finishCheck status queue 47 code; ret
+  fn checkWinterMeals v ::
+    let code :4 winterMeals state cells queue
+    finishCheck status queue 48 code; ret
+  fn checkTradingDay v ::
+    let code :4 tradingDay state cells queue
+    finishCheck status queue 49 code; ret
+  fn checkCaravanCoast v ::
+    let code :4 caravanCoast state cells queue
+    finishCheck status queue 50 code; ret
+  fn checkHandholds v ::
+    let code :4 handholds state cells queue
+    finishCheck status queue 51 code; ret
+  fn checkPathChecks v ::
+    let code :4 pathChecks state cells queue
+    finishCheck status queue 52 code; ret
+  fn checkLongClimb v ::
+    let code :4 longClimb state cells queue
+    finishCheck status queue 53 code; ret
+  fn checkRidgeChecks v ::
+    let code :4 ridgeChecks state cells queue
+    finishCheck status queue 54 code; ret
+  fn checkSealedLedge v ::
+    let code :4 sealedLedge state cells queue
+    finishCheck status queue 55 code; ret
+  fn checkGorgeCrossing v ::
+    let code :4 gorgeCrossing state cells queue
+    finishCheck status queue 56 code; ret
+  fn checkFloodedMarket v ::
+    let code :4 floodedMarket state cells queue
+    finishCheck status queue 57 code; ret
+  fn checkCircuitTest v ::
+    let code :4 circuitTest state cells queue
+    finishCheck status queue 58 code; ret
+  fn checkWindContinuity v ::
+    let code :4 windContinuity state cells queue
+    finishCheck status queue 59 code; ret
+  fn checkBrushSteam v ::
+    let code :4 brushSteam state cells queue
+    finishCheck status queue 60 code; ret
+  fn endChecks v ::
+    put status 27 input.0; put status 28 input.1
+    put status 3 ++ status.3 1
+    if ne status.2 61 ::
+      put status 1 9002
+    ret
+)

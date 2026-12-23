@@ -321,14 +321,14 @@ decls :
     ret
   fn raiseFrame v s:m g:m q:m bank l k seed ::
     let a get s ++ l 1; let h get s ++ l 6; let w get s ++ l 3
-    for j 0 2 ::
-      let b ++ a select eq j 0 neg w w
-      let level select lt get s ++ l 7 0 h min elevation s b h
-      let u polar b level; let v polar b ++ h 10
-      strut g q bank u v k 0 seed
-      put s ++ ++ l 10 j v
-    let left get s ++ l 10; let right get s ++ l 11
-    strut g q bank left right k 1 seed
+    for j 0 3 ::
+      let u get s ++ l 10; let v get s ++ l 11
+      if lt j 2 ::
+        let b ++ a select eq j 0 neg w w
+        let level select lt get s ++ l 7 0 h min elevation s b h
+        set u polar b level; set v polar b ++ h 10
+        put s ++ ++ l 10 j v
+      strut g q bank u v k select eq j 2 1 0 seed
     let p s.l
     disk g q bank col p row p 1 k seed
     place g q bank p :3 cell k seed; ret
@@ -394,8 +394,9 @@ decls :
       for k 0 13 ::
         if ne material g polar ++ a j ++ h k Air ::
           return -
-    drivePile g q bank -- a w h left seed
-    drivePile g q bank ++ a w h right inv seed
+    for j 0 2 ::
+      let lo eq j 0; let x select lo -- a w ++ a w
+      drivePile g q bank x h select lo left right select lo seed inv seed
     for j neg w ++ w span ::
       let p polar ++ a ** dir j h
       place g q bank p :3 cell Wood ++ seed j

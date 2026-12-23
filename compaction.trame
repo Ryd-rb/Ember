@@ -8,7 +8,17 @@ decls :
     let rank gid 0; let laneID local 0
     let size 0
     if lt rank ctl.DCount ::
-      set size occupants.rank
+      let at << rank 2
+      otherwise eq ctl.DRound 0 ::
+        set size occupants.rank
+      ::
+        let lo requests.at; let hi get requests ++ at 1
+        let addr ++ FlowMask << rank 1
+        if or ne and lo inv work.addr 0 ne and hi inv get work ++ addr 1 0 ::
+          atomOr status 1 131072
+        put work addr lo; put work ++ addr 1 hi
+        set size ++ popcount lo popcount hi
+      put requests at 0; put requests ++ at 1 0
     let sum size
     put shared laneID sum
     if eq laneID 0 ::
@@ -31,7 +41,7 @@ decls :
       put work at n; set n ++ n size
     let lanes ctl.DLanes
     put ctl DLive n
-    launch wakePages select gt n 0 4 0 1 1
+    launch wakePages select gt ctl.DCount 0 4 0 1 1
     launch jobs div ++ n -- lanes 1 lanes 1 1
     let check or ne ctl.DCheck 0 eq ctl.DDev 65
     launch auditBatch select check ctl.DCount 0 1 1
@@ -56,8 +66,9 @@ decls :
     let mask get work ++ at half
     let p origin work i; let k kind read cells p
     if eq and mask bit 0 ::
-      if and or eq k Water eq k Sand ne stamps.p ++ ctl.DStep 1 ::
-        atomOr status 1 4096
+      if eq ctl.DRound 0 ::
+        if and or eq k Water eq k Sand ne and get stamps :2 motionSlot p inv 63 :2 motionKey ++ ctl.DStep 1 ::
+          atomOr status 1 4096
       ret
     let before popcount and mask -- bit 1
     if ne half 0 ::

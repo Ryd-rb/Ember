@@ -190,21 +190,18 @@ decls :
         return +
     if eq s.wood 0 ::
       return -
-    if eq s.bars 0 ::
-      let rock ++ d Stonework
-      let item select eq s.pick 0 pick select eq s.spears 0 spears select eq s.bows 0 bows select lt s.arrows 6 arrows 0
-      if or lt s.rock 6 eq item 0 ::
-        return improve s g q bank house d
-      spendStone s d 6 -; put s wood -- s.wood 1
-      put s item ++ s.item select eq item arrows 8 1
-      put s Crafted or s.Crafted bits -- -- item d Tools
-      return +
+    let stone eq s.bars 0; let rock ++ d Stonework
     let extra select lt s.spears 5 spears select lt s.bows 3 bows select lt s.pick 3 pick 0
-    let item select eq s.pick 0 pick select eq s.spears 0 spears select eq s.bows 0 bows select lt s.arrows 18 arrows extra
-    if eq item 0 ::
+    let last select lt s.arrows select stone 6 18 arrows select stone 0 extra
+    let item select eq s.pick 0 pick select eq s.spears 0 spears select eq s.bows 0 bows last
+    if or eq item 0 and stone lt s.rock 6 ::
       return improve s g q bank house d
-    put s item ++ s.item select eq item arrows 12 1
-    put s wood -- s.wood 1; put s bars -- s.bars 1
+    otherwise stone ::
+      spendStone s d 6 -
+    ::
+      put s bars -- s.bars 1
+    put s item ++ s.item select eq item arrows select stone 8 12 1
+    put s wood -- s.wood 1
     put s Crafted or s.Crafted bits -- -- item d Tools; return +
   fn tradeWork i s:m g:m q:m bank house id a r ::
     let d storehouse house; let wood get s ++ house 3; let role get s dossier id

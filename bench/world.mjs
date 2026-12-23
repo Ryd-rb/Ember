@@ -6,7 +6,10 @@ import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-export function parse(log,n){
+export const timedScenes=[202,236,272,273,285,286,287,288,289,291,201,235]
+
+export function parse(log,n,suite=null){
+  const domains=[1048576,2084882,4194304,131072,400008,4096,32768,147456,100,40500,64,66000,225,32768]
   assert.doesNotMatch(log,/VUID-|[Vv]alidation (?:[Ee]rror|[Ww]arning)|device compute fault mask|timing samples dropped|exit=[1-9]/)
   const runs=Array.from(log.matchAll(/^submitted=(\d+) retries=(\d+)\r?$/gm))
   assert.equal(runs.length,1)
@@ -15,15 +18,36 @@ export function parse(log,n){
   for(const [,index,data] of log.matchAll(/^retired (\d+) ([-\d ]+)\r?$/gm)){
     assert.equal(Number(index),rows.length)
     const v=data.split(' ').map(Number)
-    assert.equal(v.length,192)
+    assert.equal(v.length,suite?64:192)
     assert(v.every(i=>i===(i|0)))
     assert.equal(v[1],0,'device contract error at '+index)
     assert.equal(v[0],0,'unexpected stop at '+index)
-    assert.equal(v[2],2)
+    if(suite){
+      assert.deepEqual(v.slice(27,29),[1920,1080])
+      assert.equal(v[3],rows.length+1)
+      if(suite==='finite'){
+        assert.equal(v[2],8182819)
+        assert.deepEqual(v.slice(4,18),domains)
+      }else{
+        assert.equal(suite,'fixtures')
+        assert.equal(v[2],61)
+        assert.deepEqual(v.slice(4,7),[0,0,0])
+      }
+      rows.push(v)
+      continue
+    }
+    assert.equal(v[2],4)
     assert.equal(v[41],v[53],'incomplete due steps at '+index)
     assert(v[41]>=0&&v[41]<=5&&v[26]>=0&&v[26]<=1_000_000)
     assert(v[43]>=0&&v[43]<=v[131]*v[53])
-    assert(v[57]>=v[58]&&v[55]>=v[57]&&v[56]>=v[58]&&v[59]<=v[57]+v[58])
+    // A blocked source can now use a vacancy even if it never proposed
+    // a first move. All rounds must draw from the original occupants.
+    const occupied=v[189],moves=v[57]+v[58]
+    assert([55,56,57,58,59,189].every(j=>v[j]>=0))
+    assert(v[55]>=v[57]&&v[56]>=v[58]&&v[59]<=moves)
+    assert(v[55]<=occupied&&occupied<=64*v[43])
+    assert(v[56]<=3*(occupied-v[57]))
+    assert(moves<=occupied,'more moves than original particles')
     if(v[53]===1)assert.equal(v[43]+v[45],v[44])
     rows.push(v)
   }
@@ -38,6 +62,54 @@ export function check(rows,mode,seed=6221105) {
     const limit=mode%1_000_000
     for(const r of rows)assert.equal(r[131],limit)
     mode=Math.floor(mode/1_000_000)
+  }
+  if(mode===328){
+    // G clears held contacts and the fractional accumulator. A press
+    // consumes charge before advancing the zero, one or two due ticks.
+    let charges=Array(9).fill(1200),lastCast=0,commands=0,clock=0,tick=0
+    assert.equal(rows.length,74)
+    for(const [i,r] of rows.entries()){
+      const elapsed=i%3===2?16666:16667
+      if(i===1)clock=0
+      clock+=elapsed*60
+      const due=Math.trunc(clock/1_000_000)
+      clock%=1_000_000
+      assert.equal(r[157],elapsed)
+      assert.equal(r[26],clock,'power clock at '+i)
+      assert.equal(r[53],due,'power steps at '+i)
+      assert.equal(r[38],Number(i>=1))
+      if(i>=2){
+        const slot=(i-2)>>>3,phase=(i-2)&7
+        assert.equal(r[37],slot)
+        if([1,3,6].includes(phase)){
+          commands++
+          assert.equal(charges[slot]>=600,phase!==6)
+          if(phase!==6){
+            charges[slot]-=600
+            lastCast=tick+1
+          }
+        }
+      }
+      tick+=due
+      charges=charges.map(c=>Math.min(1200,c+due))
+      assert.equal(r[8],tick,'power tick at '+i)
+      assert.equal(r[40],commands,'one command per press at '+i)
+      assert.equal(r[139],lastCast,'cast while depleted or did not cast at '+i)
+      assert.deepEqual(r.slice(141,150),charges,'power costs at '+i)
+      assert(r[9]>=20&&r[9]<=1024)
+    }
+    assert.equal(commands,27)
+    assert.equal(tick,74)
+  }
+  if(mode===81){
+    assert.equal(rows.length,1)
+    assert.equal(end[4],seed)
+    assert.equal(end[8],0)
+    assert.equal(end[42],0)
+    assert(end[10]>0&&end[5]>0&&end[6]>0&&end[7]>0)
+    assert.equal(end[122],end[123])
+    assert.equal(end[124],0)
+    assert.equal(end[165]+end[167],0)
   }
   if([32,64,65].includes(mode)){
     const strata=rows[0].slice(181,187)
@@ -99,10 +171,14 @@ export function check(rows,mode,seed=6221105) {
     assert.equal(end[36],65536)
     assert.equal(end[42],0)
   }
-  if(mode===83||mode===84){
+  if(mode===80||mode===83||mode===84){
     const sand=mode===83?786432:393216
     for(const [i,r] of rows.entries()){
-      assert.equal(r[8],i+1)
+      assert.equal(r[8],i+1+(mode===80?33554426:0))
+      if(mode===80){
+        assert.equal(r[150],1)
+        assert.equal(r[151],(r[8]&33554431)+1)
+      }
       if(i<48&&r[131]===81920){
         assert.equal(r[43],81920)
         assert(r[57]+r[58]>0)
@@ -118,13 +194,127 @@ export function check(rows,mode,seed=6221105) {
       assert.equal(r[165]+r[167],0)
     }
   }
-  const clocked=[202,272,273].includes(mode)
+  const clocked=timedScenes.includes(mode)
   if(clocked){
     for(const [i,r] of rows.entries()){
       assert.equal(r[150],mode)
       assert.equal(r[8],(i?rows[i-1][8]:0)+r[53])
     }
     mode-=200
+  }
+  if((clocked&&mode!==72&&mode!==73)||[100,1,2,3,4,31,39].includes(mode)){
+    for(const r of rows){
+      const eligible=r[191]-r[190]
+      assert(r[190]>=0&&r[191]<=1048576*r[53])
+      assert(eligible>=r[43])
+      if(r[53]===1)assert.equal(eligible,r[44],'filtered demand does not reconcile')
+      if(r[53]===0)assert.equal(r[191],0)
+    }
+  }
+  const taskOnly=mode===191||mode>=185&&mode<=189
+  if(taskOnly)mode-=100
+  if(!clocked&&[100,1,2,3,4].includes(mode)){
+    for(const [i,r] of rows.entries()){
+      assert.equal(r[4],seed)
+      assert.equal(r[8],i+1)
+      assert.equal(r[42],0)
+      assert.equal(r[158],0)
+      assert.equal(r[43],r[23])
+      if(mode===3){
+        assert.equal(r[34],Math.trunc((i%240)*4194304/240))
+        assert.equal(r[36],[65536,262144,1048576][Math.floor(i%720/240)])
+      }
+    }
+    if(mode===4&&seed===6221105&&rows.length===960)assert.equal(end[61],2047)
+  }
+  if(mode===35){
+    for(const r of rows)assert.equal(r[43]+r[44]+r[45]+r[49]+r[57]+r[58],0)
+  }
+  if(mode===36){
+    assert(end[152]>0)
+    for(const [i,r] of rows.entries()){
+      assert(r[152]<=8*Math.ceil(r[8]/8))
+      if(i)assert(r[152]>=rows[i-1][152])
+    }
+  }
+  if(mode===39){
+    assert.equal(rows[0][44],1022**2)
+    for(const [i,r] of rows.entries()){
+      assert.equal(r[8],i+1)
+      assert.equal(r[43],Math.min(r[131],r[44]))
+      assert.equal(r[50],0)
+      assert(r[149]<=Math.ceil(1048576/r[131])-1,'tile rotation bound at step '+r[8])
+      assert(r[189]>=r[43]&&r[189]<=r[43]*64)
+    }
+    if(rows.length>=13&&end[131]===81920)assert(rows.some(r=>r[149]===12))
+  }
+  if(mode===90){
+    let head=16370,pending=16384,searched=0
+    for(const [i,r] of rows.entries()){
+      if(i===74){
+        assert.equal(pending,0)
+        pending=24
+      }
+      assert.equal(r[151],pending)
+      assert.equal(r[152],head)
+      const n=Math.min(pending,Math.max(12,Math.min(512,pending-512)))
+      pending-=n
+      searched+=n
+      head=(head+n)&16383
+      assert.equal(r[46],pending)
+      assert.deepEqual(r.slice(128,131),[0,searched,0])
+      assert.equal(r[188],16384)
+      assert.equal(r[187],Math.min(i,73))
+    }
+    if(rows.length>=76)assert.equal(pending,0)
+  }
+  if(mode===91){
+    const release=clocked?660:16
+    let landed=0
+    for(const r of rows){
+      const n=r[151]-1
+      assert(n>=landed&&n<=12)
+      if(r[8]<=release+39)assert.equal(n,0)
+      if(!clocked&&!taskOnly)assert.equal(r[103],24576)
+      landed=n
+    }
+    if(end[8]>=release+256){
+      assert.equal(landed,12)
+      assert.equal(end[48],0)
+    }
+  }
+  if(mode>=85&&mode<=89){
+    const total=mode===89?3584:mode===86?317:4960
+    const release=clocked?660:16
+    let wet=0,thermal=0
+    for(const [i,r] of rows.entries()){
+      assert.equal(r[154],1)
+      const amount=r[151]>>>7, height=r[151]&127
+      assert(amount<=total)
+      assert.equal(amount===0,height===0)
+      assert(r[152]<=r[8])
+      if(r[152]<=release)assert.equal(amount,0)
+      if(!clocked&&!taskOnly){
+        assert.equal(r[152],i+1)
+        assert.equal(r[8],i+1)
+        assert.equal(r[10],mode===89?0:total)
+        assert.equal(r[10],r.slice(11,18).reduce((a,b)=>a+b,0))
+        assert.equal(r[15],r[18])
+        assert.equal(r[101],mode===89?total:0)
+        assert.equal(r[122],r[163])
+        assert.equal(r[165]+r[167],0)
+        if(mode===87)assert.equal(r[107]+r[164],247,'preserved leaves')
+        if(mode===88)assert(r[104]<=360)
+      }
+      wet=Math.max(wet,r[153])
+      thermal=Math.max(thermal,r[85])
+    }
+    if(end[8]>=release+256){
+      assert(rows.some(r=>r[151]>>>7),'material reached the catch basin')
+      if(mode===86)assert(end[128]>0,'connected flow')
+      if(mode===87)assert(wet>0,'foliage was flooded')
+      if(mode===88)assert(thermal>0,'lava was quenched')
+    }
   }
   if(mode>=72&&mode<=77){
     const mixed=Boolean(mode&1), audit=mode===74||mode===75
@@ -178,9 +368,9 @@ export function check(rows,mode,seed=6221105) {
         assert.deepEqual(r.slice(150,152),counts)
       }
     }
-    assert.equal(end[8],rows.length)
-    assert.equal(end[175]+end[176]+end[177]+end[178]+end[188],12*rows.length)
-    if(rows.length>=100){
+    if(!clocked)assert.equal(end[8],rows.length)
+    assert.equal(end[175]+end[176]+end[177]+end[178]+end[188],12*end[8])
+    if(end[8]>=100){
       for(const j of [175,176,178,179,180])assert(end[j]>0)
       if(mode===79)assert.equal(end[177],0)
       else assert(end[177]>0)
@@ -228,15 +418,87 @@ export function compare(a,b){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const [file,mode,count,seed]=process.argv.slice(2)
-  if(mode){
+  if(mode==='finite'||mode==='fixtures'){
+    const rows=parse(readFileSync(file,'utf8'),3,mode)
+    console.log('Verified',mode,rows.at(-1)[2],'cases')
+  }else if(mode==='trials'){
+    // Number of real steps between the original setup and assertion.
+    const counts=[12,4,1,1,1,1,12,128,1,277,63,2,2,180,220,256,320,28,16,1]
+    const scenes=counts.map((n,i)=>[301+i,n])
+    scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2])
+    const failures=[]
+    for(const [id,n] of scenes){
+      try{
+        const rows=run(file,n,id,['--validation','--frame-times'])
+        for(const [i,r] of rows.entries()){
+          assert.equal(r[150],id)
+          assert.equal(r[154],i+1)
+          assert.equal(r[151],0,'case '+id+', step '+r[152]+', original check '+r[151])
+          if(id!==328){
+            const firstTick=id===312?65535:id===313?131070:id===324?100:1
+            assert.equal(r[8],firstTick+(id===308?i>>>2:i),'trial tick '+(i+1))
+            assert.equal(r[53],1)
+            assert.equal(r[26],(i+1)%3*20)
+          }
+          assert.equal(r[42],0)
+          assert.equal(r[10],r.slice(11,18).reduce((a,b)=>a+b,0))
+          assert.equal(r[11],r[102])
+          assert.equal(r[15],r[18])
+          assert.equal(r[122],r[163])
+          assert.equal(r[123],r[163]+r[166])
+          assert.equal(r[165]+r[167],0)
+          if(id===330){
+            assert.equal(r[155],16,'only the perimeter has thermal exposure')
+            assert.equal(r[85],i,'quench on interior contact')
+            assert.equal(r[10],i)
+            assert.equal(r[103]+r[104],49-i)
+          }
+          if(id===329){
+            assert.deepEqual(r.slice(101,103),[12,12])
+            assert.equal(r[155],15,'missing intermediate vacancy check')
+            assert.equal(r[189],24)
+            assert.deepEqual(r.slice(55,60),[4,12,4,12,0])
+            assert.equal(r[128],0)
+          }
+          if(id===303)assert.equal(r[101]+r[102],2)
+          if(id===312||id===313)assert.equal(r[101],2)
+          if(id===317)assert.equal(r[102],49*24)
+          if(id===318)assert.equal(r[102],1)
+          if(id===323&&i===290){
+            assert(r[153]>=8193,'missing scheduled tiles')
+            assert.equal(r[155],8192,'legacy queue cap')
+            assert.equal(r[131],8192)
+            assert.equal(r[43],r[23])
+            assert(r[43]<8192,'empty tiles received credit')
+            assert.equal(r[45],0)
+          }
+          if(id===324){
+            const queued=[1024,2,0][i]
+            assert.equal(r[153],queued)
+            assert.equal(r[155],queued)
+            assert.equal(r[23]+r[43]+r[44]+r[45],0,'empty bank received credit')
+          }
+        }
+      }catch(e){failures.push([id,e.message]);console.error(id,e.message)}
+    }
+    try{
+      const storm=run(file,540,321,['--validation','--frame-times'])
+      compare(storm,run(file,540,322,['--frame-times']))
+    }catch(e){failures.push(['storm',e.message]);console.error('storm',e.message)}
+    assert.deepEqual(failures,[])
+    console.log('Original simulation contracts passed',scenes.length,'scenes',scenes.reduce((s,[,n])=>s+n,0),'steps')
+  }else if(mode){
     const rows=parse(readFileSync(file,'utf8'),Number(count))
     check(rows,Number(mode),seed===undefined?6221105:Number(seed))
     console.log('Verified',file,rows.length,'records')
   }else{
-    for(const [id,n] of [[66,30],[67,4],[68,30],[69,22],[70,1],[71,100],[78,200],[79,200],[83,64],[84,64]]){
+    for(const [id,n] of [[66,30],[67,4],[68,30],[69,22],[70,1],[71,100],[78,200],[79,200],[80,64],[83,64],[84,64]]){
       // reserveStart can run 88 times per frame. Use whole-frame timings
       // for long checks to keep every requested sample within capacity.
       run(file,n,id,n*88>16384?['--validation','--frame-times']:['--validation'])
+    }
+    for(const [id,n] of [[35,16],[36,64],[39,32],[90,80],[91,300]]){
+      run(file,n,id,['--validation','--frame-times'])
     }
     const validated=run(file,112,65,['--validation'])
     const repeated=run(file,112,65,['--compute-only','--frame-times'])

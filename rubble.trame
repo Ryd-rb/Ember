@@ -98,6 +98,8 @@ decls :
   fn shiftCell v g:m q:m bank p pair ::
     if ne understory g p 0 ::
       clearPlant g p
+    if eq material g p Rock ::
+      put g RockChanged 1
     rawWrite g p Air
     otherwise gt pair 255 ::
       keepPlant g p and pair 255

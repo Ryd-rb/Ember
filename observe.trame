@@ -4,6 +4,25 @@ name observe
 const ()
 decls :
   fn inspection v ::
+    if ne ctl.DRetried ctl.DWaiting ::
+      put status 1 7636
+    if or gt status.56 ctl.DRetried gt status.55 ctl.DOffered ::
+      put status 1 7637
+    let remaining -- ctl.DOffered status.57
+    if or gt status.58 remaining gt ctl.DRetried ** remaining 3 ::
+      put status 1 7638
+    if and ne ctl.MeasureService 0 ne status.189 ctl.DOffered ::
+      put status 1 7639
+    put status 189 ctl.DOffered
+    if eq ctl.DCheck 2 ::
+      if eq ctl.DStep 33554426 ::
+        let first << 32762 11
+        if or ne get stamps :2 motionSlot first 0 ne get stamps :2 motionSlot ++ first 2 0 ::
+          put status 1 7618
+        if ne get stamps :2 motionSlot ++ first 1 or :2 motionKey ctl.DStep 45 ::
+          put status 1 7619
+        put status 150 ++ status.150 1
+      put status 151 >>> :2 motionKey ++ ctl.DStep 1 6
     let deep eq ctl.DDev 65
     if deep ::
       put status 150 0; put status 151 0
@@ -88,8 +107,13 @@ decls :
     ret
   fn inventoryMotion v ::
     let i gid 0
-    recordTag shared 0 i xor stamps.i ** momentum.i 879
-    recordTag shared 2 i momentum.i
+    let slot :2 motionSlot i
+    if ne slot or << :2 block i 6 or and i 7 and >>> i 10 56 ::
+      atomOr status 1 65536
+    let value stamps.slot; let flow and value 63
+    let age max 0 -- >>> value 6 1
+    recordTag shared 0 i xor age ** flow 879
+    recordTag shared 2 i flow
     if ne claims.i 0 ::
       atomOr status 1 32768
     barrier
@@ -188,6 +212,10 @@ decls :
     let resized or ne view.12 view.0 ne view.13 view.1
     put view 10 select or resized ne view.11 view.8 1 0
     put view 11 view.8; put view 12 view.0; put view 13 view.1
+    let surveyNeeded or ne cells.RockChanged 0 or ne view.15 ctl.DGeneration eq ctl.DDev 71
+    put view 14 select surveyNeeded 1 0
+    if eq state.Sleep 0 ::
+      put view 15 ctl.DGeneration; put cells RockChanged 0
     put status 0 or state.Exit status.1; put status 8 state.Tick; put status 9 state.Drawn
     put status 21 view.0; put status 22 view.1; put status 23 state.Active
     put status 24 state.Regions; put status 25 state.FocusHeight

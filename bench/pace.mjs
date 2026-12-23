@@ -5,7 +5,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {parse,check} from './world.mjs'
+import {parse,check,timedScenes} from './world.mjs'
+import {createHash} from 'node:crypto'
+import {spawnSync} from 'node:child_process'
 
 const total=a=>a.reduce((x,y)=>x+y,0)
 const q=(a,p)=>a[Math.ceil(a.length*p/100)-1]
@@ -14,7 +16,7 @@ function stats(values){
   const a=values.slice().sort((x,y)=>x-y)
   return {n:a.length,min:a[0],median:q(a,50),p95:q(a,95),p99:q(a,99),worst:a.at(-1),sum:total(a)}
 }
-export function measure(log,mode,seed=6221105,gate=false){
+export function timeline(log,mode,seed){
   const summary=log.match(/^frame_time_summary retained=(\d+) dropped=0 limit=(\d+)\r?$/m)
   assert(summary,'frame timing samples missing or dropped')
   const count=Number(summary[1])
@@ -35,12 +37,16 @@ export function measure(log,mode,seed=6221105,gate=false){
     }
     if(t.rendered&&i>0)assert.equal(t.host_present_return_interval_valid,1)
   }
+  return {rows,timing,count}
+}
+export function measure(log,mode,seed=6221105,gate=false){
+  const {rows,timing,count}=timeline(log,mode,seed)
   const id=mode>=1_000_000?Math.floor(mode/1_000_000):mode
   const scene=id>=200?id-200:id
   const fed=scene>=72&&scene<=77
   let begin=1,end=count,warm=0
   if(gate){
-    assert(id>=200&&id<300,'expected a real-time test')
+    assert(timedScenes.includes(id),'expected a real-time test')
     assert.doesNotMatch(log,/--(?:validation|compute-only|workload|kernel-totals|fast-compile)\b/)
     assert.match(log,/^Vulkan device: AMD Radeon\(TM\) 890M Graphics /m)
     assert.match(log,/^submitted=\d+ retries=0\r?$/m)
@@ -71,9 +77,10 @@ export function measure(log,mode,seed=6221105,gate=false){
   const service=total(r.map(v=>v[43]))
   const cells=service*64
   const good=r.filter(v=>v[53]>0)
+  const timingDrift=ticks-(last[8]-old[8])
   const seconds=durations.host_fence_observed_interval.sum/1e6
   const result={mode,seed,count,begin,end,rendered,warm_us:warm,seconds,ticks,
-    completed_tps:ticks/seconds,device_tps:ticks*1e6/durations.gpu_end_interval.sum,
+    timingDrift,completed_tps:ticks/seconds,device_tps:ticks*1e6/durations.gpu_end_interval.sum,
     drawn_fps:rendered?r.length/seconds:0,serviced_tiles:service,positions:cells,
     positions_per_second:cells/seconds,positions_per_tick:ticks?cells/ticks:0,
     ticks_in_frames_below_scale:total(good.filter(v=>v[43]<81920*v[53]).map(v=>v[53])),
@@ -81,7 +88,30 @@ export function measure(log,mode,seed=6221105,gate=false){
     ordered_carry:total(r.map(v=>v[50])),clamped_us:last[158]-old[158],dropped_units:last[42]-old[42],
     attempts:total(r.map(v=>v[55]+v[56])),accepted:total(r.map(v=>v[57]+v[58])),
     swaps:total(r.map(v=>v[59])),p95_headroom_us:16670-durations.gpu_frame.p95,
-    frame_times_us:durations}
+    pressure_discharges:last[128]-old[128],pressure_requests:last[129]-old[129],pressure_replays:last[130]-old[130],
+    pressure_overflow:last[54]-old[54],max_intake_age:last[187],max_service_age:Math.max(...r.map(v=>v[149])),
+    last_backlog:last[45],last_pressure:last[46],last_ordered:last[50],
+    no_step:r.filter(v=>v[53]===0).length,catchup:r.filter(v=>v[53]>1).length,
+    occupied:total(r.map(v=>v[189])),reaction_tiles:total(r.map(v=>v[49])),
+    dropped_timing_samples:0,frame_times_us:durations}
+  if(!fed){
+    const scheduled=total(r.map(v=>v[191])),inactive=total(r.map(v=>v[190]))
+    result.activity={scheduled,inactive,deferred:scheduled-inactive-service}
+  }
+  if((scene>=85&&scene<=89)||scene===91){
+    const first=r.findIndex(row=>scene===91?row[151]>1:row[151]>=128)
+    const ready=r.findLastIndex(row=>row[8]<=660)
+    const threshold=scene===91?12:scene===86?16:scene===89?896:1240
+    const amount=row=>scene===91?row[151]-1:row[151]>>>7
+    const reached=r.findIndex(row=>amount(row)>=threshold)
+    // Retirement intervals include the displayed frame containing the
+    // release. Basin readings update every 15 ticks, support every frame.
+    const elapsed=i=>i<0||ready<0?null:total(frames.slice(ready+1,i+1).map(t=>t.host_fence_observed_interval_us))
+    result.event={after_release:first<0?null:r[first][8]-660,final:amount(last),
+      peak:Math.max(...r.map(amount)),threshold,first_us:elapsed(first),
+      threshold_ticks:reached<0?null:r[reached][8]-660,
+      threshold_us:elapsed(reached),sample_period_ticks:scene===91?1:15}
+  }
   if(fed){
     const change=k=>last[k]-old[k]
     result.supply={grainsIn:change(133),waterIn:change(134),grainsOut:change(135),waterOut:change(136),
@@ -99,6 +129,13 @@ export function requirePacing(run){
   assert(Math.abs(run.device_tps-60)<=0.6,'GPU tick rate')
   const gpu=run.frame_times_us.gpu_frame
   assert(gpu.p95<=16670&&gpu.p99<=25000,'frame pacing')
+  assert.equal(run.timingDrift,0,'clock and completed work disagree')
+  if(run.event){
+    const e=run.event
+    assert(e.after_release>0&&e.first_us>0,'release did not start inside the measured interval')
+    assert(e.threshold_ticks>=e.after_release&&e.threshold_us>=e.first_us,'release missed target')
+    assert(e.peak>=e.threshold)
+  }
   if(run.supply){
     assert([272,273].includes(run.mode),'expected sustained input with normal budget')
     assert.equal(run.ticks_in_frames_below_scale,0)
@@ -107,13 +144,60 @@ export function requirePacing(run){
     assert(s.occupied>0&&s.grainsIn>0&&s.grainsOut>0&&s.sandMoves>0)
     if(run.mode===273)assert(s.waterIn>0&&s.waterOut>0&&s.waterMoves>0)
     assert.equal(run.ordered_carry,0)
+    assert.equal(run.pressure_overflow,0)
     assert(s.maxWait<=12,'service took longer than a full rotation at this budget')
+  }
+}
+// Time the player as installed and keep a compact result for each run.
+// Parsing and verification happen after exit, outside the measured window.
+function series(file,selection){
+  const exe=resolve(file)
+  const digest=()=>createHash('sha256').update(readFileSync(exe)).digest('hex')
+  const sha=digest()
+  const modes=selection.length?selection.map(Number):timedScenes
+  assert(modes.every(id=>timedScenes.includes(id))&&modes.length===new Set(modes).size)
+  const seed=6221105,counts=new Map()
+  console.log({exe,sha,seed,modes})
+  for(const trial of [1,2,3]){
+    for(const mode of trial===2?modes.slice().reverse():modes){
+      const count=counts.get(mode)??(mode===273?7200:12288)
+      const args=['--probe',String(count),'--case',String(mode),'--seed',String(seed),'--frame-times','--samples']
+      assert.equal(digest(),sha)
+      const start=new Date().toISOString()
+      console.log(start,'trial',trial,...args)
+      const p=spawnSync(exe,args,{encoding:'utf8',windowsHide:true,maxBuffer:64*1024*1024,timeout:1800000})
+      const finish=new Date().toISOString()
+      if(p.error)throw p.error
+      assert.equal(p.status,0,p.stderr.slice(-1200))
+      assert.equal(digest(),sha)
+      let report
+      try{
+        report=measure(p.stderr+'\n'+p.stdout,mode,seed,true)
+      }catch(e){
+        if(!/insufficient (measurement duration|warmup)/.test(e.message))throw e
+        counts.set(mode,16384)
+        console.error('incomplete',JSON.stringify({trial,start,finish,sha,mode,count,failure:e.message}))
+        process.exitCode=1
+        continue
+      }
+      assert.equal(report.count,count)
+      // Keep at least 20 percent in reserve for frame-rate variation.
+      counts.set(mode,Math.min(16384,Math.ceil(report.end*1.2)))
+      let failure=null
+      try{requirePacing(report)}catch(e){failure=e.message;process.exitCode=1}
+      console.log('paced',JSON.stringify({trial,start,finish,sha,failure,...report}))
+    }
   }
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const [file,id,seed='6221105',flag,...rest]=process.argv.slice(2)
-  assert(file&&id&&(!flag||flag==='--gate')&&!rest.length,'node bench/pace.mjs LOG MODE [SEED [--gate]]')
-  const run=measure(readFileSync(file,'utf8'),Number(id),Number(seed),Boolean(flag))
-  console.log(JSON.stringify(run,null,2))
-  if(flag)requirePacing(run)
+  if(file==='--series'){
+    assert(id,'node bench/pace.mjs --series PLAYER.exe [MODE ...]')
+    series(id,process.argv.slice(4))
+  }else{
+    assert(file&&id&&(!flag||flag==='--gate')&&!rest.length,'node bench/pace.mjs LOG MODE [SEED [--gate]]')
+    const run=measure(readFileSync(file,'utf8'),Number(id),Number(seed),Boolean(flag))
+    console.log(JSON.stringify(run,null,2))
+    if(flag)requirePacing(run)
+  }
 }

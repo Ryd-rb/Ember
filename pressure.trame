@@ -8,94 +8,139 @@ PoolJet 5633
 VolumeChecked 5634
 PoolRoot 5635
 PoolRadius 5636
+PoolMap 5637
+PoolSlots 5669
 DSearched 39
 DReplayed 40
 DDischarge 63
 IntakeTime 350000
 HighDemand 512
 Corrections 4096
+PoolConflicts 6800
 )
 decls :
+  fn prediction i changes:r p before ::
+    if eq before 0 ::
+      return 0
+    let value changes.p
+    return select lt value before and value 3 0
+  fn pressureCell i g:r changes:r p before ::
+    let v prediction changes p before
+    if eq v 0 ::
+      return :3 read g p
+    return select eq v 3 Water Air
+  fn pressureMoved b q:r changes:r bank p before ::
+    let v prediction changes p before
+    if eq v 0 ::
+      return moved q bank p
+    return gt v 1
+  fn pressureRoom b g:r changes:r p before ::
+    return :4 acceptsWater g p pressureCell g changes p before
+  fn revisedCrest i g:r q:r changes:r bank p before ::
+    let head 0; let high p
+    let x and col p 8184; let y and row p 8184
+    for j max y 2 min ++ y 8 8190 ::
+      for i max x 2 min ++ x 8 8190 ::
+        let t :3 index i j
+        if eq and pressureCell g changes t before 15 Water ::
+          let depth potential t
+          if gt depth head ::
+            let d nadir t
+            if pressureRoom g changes neighbor t ++ d 4 before ::
+              if and eq and pressureCell g changes neighbor t d before 15 Water inv pressureMoved q changes bank t before ::
+                set head depth; set high t
+    return high
+  fn rememberPool v scratch:m p ::
+    let word ++ PoolMap and >>> p 14 31
+    put scratch word or scratch.word << 1 and >>> p 1 31; ret
   fn poolWitness v scratch:m p ::
-    put scratch PoolRadius max scratch.PoolRadius ++ distanceTo scratch.PoolRoot p 4; ret
-  fn queueDrop b scratch:m p n ::
+    put scratch PoolRadius max scratch.PoolRadius ++ distanceTo scratch.PoolRoot p 4
+    rememberPool scratch p; ret
+  fn queueDrop b scratch:m p n reset:b ::
     let at and mix p 4095
     while + ::
       let slot ++ Conduit at
       if eq scratch.slot 0 ::
+        if reset ::
+          put scratch ++ PoolSlots n slot
         put scratch slot p; put scratch n p; return +
       if eq scratch.slot p ::
         return -
       set at and ++ at 1 4095
     return -
-  fn traceShore i g:r q:r scratch:m bank p down side limit ::
+  fn traceShore i g:r q:r scratch:m bank p down side limit changes:r before ::
     let up ++ down 4; let best 0; let high potential scratch.HighWater
     for j 0 160 ::
       poolWitness scratch p
-      let across neighbor p side; let edge p; let v :3 read g across
+      let across neighbor p side; let edge p; let v pressureCell g changes across before
+      rememberPool scratch across
       for drop 0 2 ::
         if ne and v 15 Water ::
           if inv :4 acceptsWater g across v ::
             return best
-          set edge neighbor edge down
-          if ne material g edge Water ::
+          set edge neighbor edge down; rememberPool scratch edge
+          if ne and pressureCell g changes edge before 15 Water ::
             return best
-          set across neighbor across down; set v :3 read g across
+          set across neighbor across down; set v pressureCell g changes across before
+          rememberPool scratch across
       if ne and v 15 Water ::
         return best
-      let above neighbor across up; let sky :3 read g above
+      let above neighbor across up; let sky pressureCell g changes above before
+      rememberPool scratch above
       for lift 0 2 ::
         if eq and sky 15 Water ::
-          set across above; set above neighbor across up; set sky :3 read g above
+          set across above; set above neighbor across up; set sky pressureCell g changes above before
+          rememberPool scratch above
       if inv :4 acceptsWater g above sky ::
         return best
       let head potential above
       if and lt head limit inside col above row above ::
-        if inv moved q bank above ::
+        if inv pressureMoved q changes bank above before ::
           set limit head; set best above
       let level potential across
       if gt level high ::
-        if inv moved q bank across ::
+        if inv pressureMoved q changes bank across before ::
           set high level; put scratch HighWater across
       set p across
     return best
-  fn searchPool i g:r q:r scratch:m bank p ::
+  fn searchPool i g:r q:r scratch:m bank p reset:b changes:r before ::
     let gravity max abs -- col p C abs -- row p C
     let low -- potential p max 1 >>> gravity 2
     let outlet 0; let first 0; let count 1
     let capacity Volume; let exposed 0
     put scratch HighWater p; put scratch PoolJet neg 1
-    let initial queueDrop scratch p 0
+    let initial queueDrop scratch p 0 reset
     while lt first count ::
       let point scratch.first
-      poolWitness scratch point
+      if inv reset ::
+        poolWitness scratch point
       set first ++ first 1
       if eq first 128 ::
         set capacity select and le -- count first 7 le exposed 8 Conduit Volume
       for i 0 4 ::
         let dest neighbor point << i 1
-        let v :3 read g dest
+        let v pressureCell g changes dest before
         otherwise eq and v 15 Water ::
           if lt count capacity ::
-            if queueDrop scratch dest count ::
+            if queueDrop scratch dest count reset ::
               set count ++ count 1
         ::
           if :4 acceptsWater g dest v ::
             set exposed ++ exposed 1; let energy potential dest
             if and lt energy low inside col dest row dest ::
-              if inv moved q bank dest ::
+              if inv pressureMoved q changes bank dest before ::
                 set low energy; set outlet dest; put scratch PoolJet << i 1
     put scratch VolumeChecked count
     if and eq outlet 0 and ge count Volume ge exposed 12 ::
       let down :4 direction -- C col p -- C row p -
       let gap neighbor p ++ down 4; let limit 33554432
-      if and inside col gap row gap outletRoom g gap ::
-        if inv moved q bank gap ::
+      if and inside col gap row gap pressureRoom g changes gap before ::
+        if inv pressureMoved q changes bank gap before ::
           set outlet gap; set limit potential gap
-      let left traceShore g q scratch bank p down ++ down 2 limit
+      let left traceShore g q scratch bank p down ++ down 2 limit changes before
       if ne left 0 ::
         set limit potential left; set outlet left
-      let right traceShore g q scratch bank p down -- down 2 limit
+      let right traceShore g q scratch bank p down -- down 2 limit changes before
       if ne right 0 ::
         set outlet right
       put scratch PoolJet neg 1
@@ -124,6 +169,22 @@ decls :
       let mark ++ IntakeTime and ++ queue.FirstIn i 16383
       put work mark ctl.DStep
     ret
+  fn measurePool v g:r q:r changes:r scratch:m bank p top at before results:m masks:m ::
+    put scratch PoolRoot p; put scratch PoolRadius 10
+    put results ++ at 6 10; put results ++ at 7 select eq before 0 0 2
+    put results at p; put results ++ at 1 top; put results ++ at 2 0
+    put results ++ at 3 0; put results ++ at 4 neg 1; put results ++ at 5 0
+    if or ne and pressureCell g changes top before 15 Water pressureMoved q changes bank top before ::
+      ret
+    if inv pressureRoom g changes neighbor top ++ nadir top 4 before ::
+      ret
+    let dest searchPool g q scratch bank top - changes before
+    put results ++ at 2 dest; put results ++ at 3 scratch.HighWater
+    put results ++ at 4 scratch.PoolJet; put results ++ at 5 scratch.VolumeChecked
+    put results ++ at 6 scratch.PoolRadius
+    for j 0 32 ::
+      put masks ++ << at 2 j get scratch ++ PoolMap j
+    ret
   fn probePool v ::
     if ne local 0 0 ::
       ret
@@ -131,35 +192,61 @@ decls :
     let bank xor ctl.DBank BankSize
     let p get queue ++ Feeds and ++ queue.FirstIn i 16383
     let top crest cells queue bank p
-    put shared PoolRoot p; put shared PoolRadius 10
-    put streams ++ at 6 10; put streams ++ at 7 0
-    put streams at p; put streams ++ at 1 top; put streams ++ at 2 0
-    put streams ++ at 3 0; put streams ++ at 4 neg 1; put streams ++ at 5 0
-    if or ne material cells top Water moved queue bank top ::
-      ret
-    if inv outletRoom cells neighbor top ++ nadir top 4 ::
-      ret
-    let dest searchPool cells queue shared bank top
-    put streams ++ at 2 dest; put streams ++ at 3 shared.HighWater
-    put streams ++ at 4 shared.PoolJet; put streams ++ at 5 shared.VolumeChecked
-    put streams ++ at 6 shared.PoolRadius
-    ret
-  fn intersectsPool b records:r inletPos reach other ::
+    measurePool cells queue claims shared bank p top at 0 streams requests; ret
+  fn inSearch b records:r masks:r at root p ::
+    let dx -- col p and col root 8184; let dy -- row p and row root 8184
+    if and ge min dx dy neg 1 le max dx dy 8 ::
+      return +
+    if eq get records ++ at 5 0 ::
+      return -
+    let x col p; let y row p
+    let bitsHere or << 1 and >>> -- x 1 1 31 << 1 and >>> ++ x 1 1 31
+    let base << at 2
+    let low get masks ++ base and >>> -- y 1 1 31
+    let high get masks ++ base and >>> ++ y 1 1 31
+    return ne and bitsHere or low high 0
+  fn intersectsPool b records:r masks:r at inletPos reach other ::
     let end get records ++ other 2
     if eq end 0 ::
       return -
     let start get records ++ other 3
-    return le min distanceTo inletPos start distanceTo inletPos end reach
+    if le distanceTo inletPos start reach ::
+      if inSearch records masks at inletPos start ::
+        return +
+    if gt distanceTo inletPos end reach ::
+      return -
+    return inSearch records masks at inletPos end
   fn conflictingPools v ::
     let i group 0; let at << i 3
     let p streams.at; let reach get streams ++ at 6
     let j local 0
     while lt j i ::
-      if intersectsPool streams p reach << j 3 ::
-        atomOr streams ++ at 7 1
-        ret
+      if intersectsPool streams requests at p reach << j 3 ::
+        atomOr shared 0 1
+        set j i
       set j ++ j 64
+    barrier
+    if ne local 0 0 ::
+      ret
+    if ne shared.0 0 ::
+      put streams ++ at 7 1; atomAdd streams PoolConflicts 1
+      ret
+    let dest get streams ++ at 2
+    if ne dest 0 ::
+      let src get streams ++ at 3; let next :3 read cells dest
+      let gas and ne next Air inv :2 permeable next
+      put claims src or << i 2 select gas 2 1
+      put claims dest or << i 2 3
     ret
+  fn revisitPool v ::
+    if or ne local 0 0 lt streams.PoolConflicts 3 ::
+      ret
+    let i group 0; let at << i 3
+    if eq get streams ++ at 7 0 ::
+      ret
+    let before << i 2; let bank xor ctl.DBank BankSize
+    let p streams.at; let top revisedCrest cells queue claims bank p before
+    measurePool cells queue claims shared bank p top at before streams requests; ret
   fn certifyPool v ::
     if ne ctl.DDev 65 ::
       ret
@@ -184,31 +271,62 @@ decls :
       let at << i 3; let inletPos streams.at
       unset queue IntakeMask block inletPos
       let src get streams ++ at 3; let dest get streams ++ at 2; let jet get streams ++ at 4
-      let reach get streams ++ at 6; let stale or tight ne get streams ++ at 7 0
+      let reach get streams ++ at 6; let conflict get streams ++ at 7
+      let stale or tight eq conflict 1
       for j 0 revised ::
-        if intersectsPool streams inletPos reach get streams ++ Corrections j ::
-          set stale +
+        let pos get streams ++ Corrections j
+        if le distanceTo inletPos pos reach ::
+          if inSearch streams requests at inletPos pos ::
+            set stale +
+      if and eq conflict 0 ne dest 0 ::
+        put claims src 0; put claims dest 0
+        if stale ::
+          put streams ++ Corrections revised src; set revised ++ revised 1
+          put streams ++ Corrections revised dest; set revised ++ revised 1
+      if eq conflict 2 ::
+        put ctl DReplayed ++ ctl.DReplayed 1
+        if and inv stale or eq ctl.DDev 65 ne ctl.DCheck 0 ::
+          let top crest cells queue bank inletPos
+          if ne top get streams ++ at 1 ::
+            put status 1 7627
+          let eligible and eq material cells top Water inv moved queue bank top
+          if and eligible outletRoom cells neighbor top ++ nadir top 4 ::
+            let check vent cells queue bank top
+            if or eq get streams ++ at 5 0 or ne dest check ne queue.Forebay src ::
+              put status 1 7628
+            if and ne dest 0 ne queue.Outflow jet ::
+              put status 1 7629
+          if and ne get streams ++ at 5 0 inv and eligible outletRoom cells neighbor top ++ nadir top 4 ::
+            put status 1 7630
       if stale ::
         put ctl DReplayed ++ ctl.DReplayed 1
         set dest 0
         let top crest cells queue bank inletPos
         if and eq material cells top Water inv moved queue bank top ::
           if outletRoom cells neighbor top ++ nadir top 4 ::
-            set dest vent cells queue bank top
-            set src queue.Forebay; set jet queue.Outflow
-        put streams ++ at 2 dest; put streams ++ at 3 src
-        if ne dest 0 ::
-          put streams ++ Corrections revised at; set revised ++ revised 1
+            set dest searchPool cells queue shared bank top + claims 0
+            set src shared.HighWater; set jet shared.PoolJet
+            if or eq ctl.DDev 65 ne ctl.DCheck 0 ::
+              let check vent cells queue bank top
+              if or ne dest check ne queue.Forebay src ::
+                put status 1 7621
+              if and ne dest 0 ne queue.Outflow jet ::
+                put status 1 7622
+            for indexID 0 shared.VolumeChecked ::
+              put shared get shared ++ PoolSlots indexID 0
+      if and ne dest 0 or stale ne conflict 0 ::
+        put streams ++ Corrections revised src; set revised ++ revised 1
+        put streams ++ Corrections revised dest; set revised ++ revised 1
       if ne dest 0 ::
         let pressure -- potential src potential dest
         let radius max 1 max abs -- col dest C abs -- row dest C
         exchange cells queue bank src dest
-        put stamps src ++ ctl.DStep 1; put stamps dest ++ ctl.DStep 1
-        put momentum src 0; put momentum dest 0
+        let tag :2 motionKey ++ ctl.DStep 1
+        put stamps :2 motionSlot src tag; put stamps :2 motionSlot dest tag
         if and eq jet and ++ nadir dest 4 7 ge pressure ** radius 10 ::
           let speed select ge pressure ** radius 32 4 select ge pressure ** radius 18 3 2
           rememberFlow queue dest ctl.DStep jet speed
-          put momentum dest or << speed 3 jet
+          put stamps :2 motionSlot dest or tag or << speed 3 jet
         put ctl DInitial ++ ctl.DInitial 1
       if ne material cells inletPos Water ::
         schedule queue bank block inletPos

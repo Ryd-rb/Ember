@@ -453,15 +453,12 @@ These are battery-powered diagnostics with `--kernel-totals`. The neutral
 run and earlier trace had different concurrent loads. These runs
 cannot establish sustained pacing or production readiness.
 
-Build different transport group sizes in fresh directories using the
-same pinned Trame checkout. Each compiler invocation needs its own
-serial use of the target directory.
+Build different transport group sizes with the same pinned Trame
+checkout. Use one compiler invocation at a time.
 
 ```powershell
-node Ember/bench/workgroup.mjs Shape128 128
-node Ember/bench/workgroup.mjs Shape256 256
-node Trame/tools/tramec-device.mjs Shape128 Group128.exe play
-node Trame/tools/tramec-device.mjs Shape256 Group256.exe play
+node Ember/bench/workgroup.mjs Trame Group128.exe 128
+node Ember/bench/workgroup.mjs Trame Group256.exe 256
 node Ember/bench/continuation.mjs ./Integrated.exe ./Group128.exe ./Group256.exe
 ```
 
@@ -550,3 +547,205 @@ scenarios, all 1,721 rendered records matched both compute-only variants
 at all 192 words. The portable reference passed 12 tests including all
 134 gameplay checkpoints over 8,160 steps. Its independent replay
 observed all 3,976 startup and frame decision outcomes.
+
+## Integrated four-round player
+
+The player keeps one 32-bit motion key with six velocity bits for each
+cell. This saved 256 MiB. A stripe of 2,048 cells expires per tick.
+The sweep takes 32,768 ticks against a key period of 33,554,432 ticks.
+Case 80 crosses that period and checks expiry, live velocity and mass.
+Motion keys and arbitration claims follow the terrain's tile order.
+
+Pressure still explores up to 384 ordinary or 1,536 conduit cells and
+walks each shore up to 160 columns. A 32-word map records inspected 2×2
+blocks. An apron covers neighboring reads. Aliases cause extra checks.
+When several requests overlap, a second parallel search sees predicted
+earlier independent transfers through the released claim buffer. Ordered
+commit repeats every search affected by an earlier correction. Tight wet
+page capacity forces current-state evaluation. Audit runs compare these
+decisions with the original serial outlet, source and jet selection.
+
+On 4,800 mixed steps this reduced pressure commit time at p95 from 2.292
+to 1.148 ms and at p99 from 4.793 to 1.986 ms. The second pass added
+0.027 ms median and 0.589 ms p95. These are separate pass percentiles.
+Every observation matched except the count of repeated searches.
+
+The rock survey now refreshes after generation or a foreground rock edit,
+including collapse. A separate 4,800-step comparison matched in all 192
+words each step. The survey fell from 1.366 to 0.038 ms median. Storm
+inputs use parallel row masks followed by the same ordered brush rules
+and seed. This brought active brush time down from 4.116 to 0.133 ms
+median excluding row preparation.
+
+### Motion rules 3 and 4
+
+In rule 2 a conflict loser could retry, but a blocked particle could
+not. A vacated cell was locked until the next tick. An eight-cell breach
+took 565 ticks to deliver 1,240 of 4,960 water units, compared with 407
+in the CPU reference. Rule 3 allowed blocked sources into the second
+round and marked the material left by exchanges. An ordinary move into
+air leaves its source available. This brought the time down to 444 ticks.
+
+Rule 4 offers up to four successive rounds. A tile has two 32-bit masks
+of waiting sources. A stable prefix over them preserves tile and cell
+order. A successful transaction reserves both endpoints and the full
+path. Failed proposals release their claims. An accepted or displaced
+particle cannot move again in the sweep. The later pressure and support
+phases keep their own rules. A wake is retained on final contention.
+
+The earlier comparison between first- and second-round win counts
+stopped describing the new rule. For example, on step two of the
+flooded grove, 23 first-round moves made space for 24 in the second.
+The checks now bound transactions by original occupants, require each
+new mask to be a subset of its predecessor, reconcile every enqueue
+with its compacted entry and check that winning sources leave the mask.
+Four sealed shafts across tile boundaries verify each intermediate
+opening and both material inventories. No retry earns service credit.
+
+An enclosed lava cell has lava in every direction. With this snapshot
+there is no exposed edge, accessible path or first radiation contact
+outside the melt. An adjacent change wakes it. A direct neighborhood
+check audits the shared classification. A 5×5 melt has 16 exposed cells.
+Replacing its center with water must cause a quench on the next step.
+
+Two scheduling tests deliberately wake empty pages. The trial graph
+checks the raw prefix before eligibility filtering. It requires the
+original cap of 8,192 out of at least 8,193 requests, and 1,024, 2 and
+0 across successive banks including duplicates. Empty banks receive no
+physical service. For the original scripted scenes, report words 191
+and 190 give requested and inactive tiles. The difference equals service
+plus deferrals. The fed scenes instead report sand and water moves.
+
+The device trial passed 28 scenes spanning 2,328 frames including all
+nine powers, depletion and the fractional clock reset on a mode change.
+All 192 words matched across 540 steps of direct and masked storm input.
+
+### Reproduce the checks
+
+Use a fresh destination outside Ember for each executable and one
+compiler target at a time. The variant builder prepares two temporary
+units beside the sources and verifies their bytes before removal.
+```powershell
+node Trame/tools/tramec-device.mjs Ember Integrated.exe play
+node Ember/bench/workgroup.mjs Trame Conditions.exe trials
+node Ember/bench/world.mjs Conditions.exe trials
+node Ember/bench/workgroup.mjs Trame Half.exe 128
+node Ember/bench/workgroup.mjs Trame Wide.exe 256
+node Ember/bench/continuation.mjs Integrated.exe Half.exe Wide.exe
+node Ember/bench/probe.mjs behavior Reference.exe Integrated.exe
+node Ember/bench/probe.mjs tasks Reference.exe Integrated.exe
+node Ember/bench/pace.mjs --series Integrated.exe
+```
+
+The shared gameplay graph passed 61 original scenario functions, including
+marketplaces, raids, rescues and connected pressure. Use the same build
+command with entry `fixtures`, then run the executable with
+`--probe 3 --workload --seed 6221105 --case 0 --validation --samples --fast-compile`.
+The first seven report words must end at `0 0 61 3 0 0 0`. The fast
+compilation hint is restricted to probes and excluded from timing.
+
+The CPU reference passed the original finite checks and the independent
+replay over 8,160 steps and 134 checkpoints. The replay covered all 3,978
+startup and frame decision outcomes, including the rock exchange regression.
+All 11 expected workload sums are unchanged. The separate seed check uses
+`node Ember/bench/probe.mjs seed Reference.exe Integrated.exe`. It compares
+two reductions per domain for terrain, world state, queues and flooded
+plants along with wet page counts, seed, tree count, magma, aquifers and
+region count. Matching reductions alone cannot prove state equality.
+
+### Physical completion at the same clock
+
+All tasks ran for 720 steps. The release was at the start of step 17. The table
+gives the number of ticks after release until the same amount reached
+the far side. The two final columns give the delivered totals at step
+720. The rock test counts landed blocks. The clock for this comparison
+is 60 Hz for both. In each scene the device's audited and ordinary paths
+agreed on every reading, including the peak height field.
+
+| Scene | Target | CPU ticks | GPU ticks | CPU final | GPU final |
+|---|---:|---:|---:|---:|---:|
+| Eight-cell breach | 1,240 | 407 | 305 | 2,152 | 2,720 |
+| Narrow conduit | 16 | 16 | 16 | 123 | 123 |
+| Flooded vegetation | 1,240 | 407 | 306 | 2,152 | 2,566 |
+| Lava contact | 1,240 | 494 | 398 | 1,835 | 2,271 |
+| Sand hopper | 896 | 56 | 36 | 3,062 | 3,344 |
+| Structural failure | 12 | 102 | 102 | 12 | 12 |
+
+Peak heights matched in all five material scenes. Water first crossed the
+breach one tick earlier in the three wide releases. This is a visible
+consequence of the new movement rule. The narrow flow and all structural
+readings matched the reference. On these small isolated tasks, CPU step
+time was lower than the cost of a rendered GPU step. Use the dense
+transfer comparison for computational throughput.
+
+### Equal-budget physical tasks
+
+Use the original `service` and `transfers` executables described above.
+Run `node Ember/bench/probe.mjs race Integrated.exe SERVICE.exe TRANSFERS.exe`.
+The counter build locates the first CPU tick reaching 3 and 30 million
+transfers. The uninstrumented service build runs exactly that many ticks.
+The device counts accepted transactions and pressure discharges, subtracts
+absorptions and omits other ordered moves. Its elapsed time starts at
+submission and ends at observed retirement, after pipeline setup. CPU
+wall time includes process setup. These short tasks advance one step per
+call with no real-time throttle. They exercise the original isolated
+sand and mixed loads. The populated real-time workloads remain separate.
+
+Three trials at each budget alternated direction. The table gives median
+milliseconds to 30 million transfers with the packed player before the
+chart optimization. GPU rendering draws a 1920×1080 frame every step.
+
+| Tiles | Material | CPU ticks | GPU ticks | CPU ms | GPU compute ms | GPU rendered ms |
+|---:|---|---:|---:|---:|---:|---:|
+| 4,096 | Sand | 1,074 | 920 | 2,982 | 1,604 | 13,319 |
+| 4,096 | Mixed | 1,092 | 913 | 3,576 | 1,745 | 13,205 |
+| 8,192 | Sand | 489 | 463 | 2,630 | 899 | 5,707 |
+| 8,192 | Mixed | 502 | 459 | 3,279 | 1,080 | 5,630 |
+| 16,384 | Sand | 243 | 232 | 2,438 | 558 | 1,939 |
+| 16,384 | Mixed | 252 | 230 | 3,040 | 680 | 1,926 |
+| 40,960 | Sand | 95 | 93 | 2,304 | 353 | 782 |
+| 40,960 | Mixed | 94 | 92 | 2,981 | 451 | 861 |
+| 81,920 | Sand | 47 | 47 | 2,248 | 273 | 481 |
+| 81,920 | Mixed | 47 | 48 | 2,937 | 570 | 801 |
+
+The headless CPU was quicker than drawing each tick at the two smallest
+caps. At the target cap the slowest rendered results were 492 and 802 ms.
+Even counting only the CPU calls at or above the observed median gives
+at least 1,111 and 1,466 ms respectively, independent of startup. All
+trials reproduced the same tick counts and transfer totals at each cap.
+Different trajectories still require separate gameplay review.
+
+### Development measurements at 60 Hz
+
+The development player used source inventory
+`927dcc5bdf8d3b9b5b5b887a220b55db79b93a409d9c76ccf0782940621bd574`.
+The original 8,182,819 finite cases and the material suite passed.
+Four seeds matched the reference. All 192 reported values agreed for
+3,791 records across 22 scenarios on each of the 64-, 128- and 256-lane
+transport variants. The 64-lane run included rendering. The other two
+ran compute only. These observations cover the available Radeon 890M.
+
+The following runs used AC power and concurrent 1920×1080 rendering,
+with seed 6221105 and no validation or kernel profiling. Each discarded
+at least 10 seconds after initialization. The first 60 seconds at the
+fence gave the following GPU frame times in milliseconds.
+
+| Case | Seconds | Frames | Ticks | Hz | Median | p95 | p99 | Worst |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fed mixture, 273 | 60.0083 | 3,601 | 3,600 | 59.992 | 12.741 | 14.697 | 16.154 | 22.631 |
+| Repeated disasters, 201 | 60.0113 | 3,601 | 3,600 | 59.989 | 11.163 | 13.688 | 16.414 | 28.983 |
+
+Both runs preserved elapsed time and all timing samples. The mixture serviced 81,920
+distinct eligible tiles per tick for 314.529 million positions/s,
+half the original 120 Hz comparison. It committed 3,292,274,545
+parallel transactions, including 26,066,643 swaps. No ordered
+work was deferred. A separate 4,800-step script recorded a peak of
+313 inlet requests, maximum inlet wait of 26 ticks and maximum tile
+wait of one tick, without overflow.
+
+The disaster run showed a different problem. A tile waited 20 ticks
+inside the first measured minute. The maximum reached 26 later in the
+run. The tool script reached 33. Running out of ordered reaction work
+postponed the entire remaining tile list. Resolution of this delay,
+the complete three-run series, behavioral review and the final build
+checks remain open. The CPU reference is still the default entry.

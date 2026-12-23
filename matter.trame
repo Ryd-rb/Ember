@@ -72,6 +72,27 @@ decls :
     ::
       addCloud s p Steam
     ret
+  fn brushCell v s:m g:m q:m bank x y k seed counted:b ::
+    let p index x y; let r hash x y seed; let old read g p; let v :4 deposit old k r
+    if ne old v ::
+      let prior kind old
+      if and counted eq k Air ::
+        if ne understory g p 0 ::
+          clearPlant g p; loosen q p
+      otherwise or and eq prior Lava eq k Water and eq prior Water eq k Lava ::
+        chillEdge s g q bank p p
+        if inv counted ::
+          flashSteam s g q bank p r
+      ::
+        if and inv counted and ne k Air and ne prior k or eq prior Steam eq prior Smoke ::
+          addCloud s p prior
+        vacated g q p prior kind v
+        write g p v; wake q bank x y
+        if :2 damp v ::
+          wetSite q p
+        if ne and Bound :2 bits kind v 0 ::
+          loosen q p
+    ret
   fn imprint v s:m g:m q:m bank x y radius k seed counted:b ::
     let rr ** radius radius
     for j max 2 -- y radius min 8190 ++ ++ y radius 1 ::
@@ -79,25 +100,7 @@ decls :
       for i max 2 -- x radius min 8190 ++ ++ x radius 1 ::
         let dx -- x i
         if le ++ ** dx dx ** dy dy rr ::
-          let p index i j; let r hash i j seed; let old read g p; let v :4 deposit old k r
-          if ne old v ::
-            let prior kind old
-            if and counted eq k Air ::
-              if ne understory g p 0 ::
-                clearPlant g p; loosen q p
-            otherwise or and eq prior Lava eq k Water and eq prior Water eq k Lava ::
-              chillEdge s g q bank p p
-              if inv counted ::
-                flashSteam s g q bank p r
-            ::
-              if and inv counted and ne k Air and ne prior k or eq prior Steam eq prior Smoke ::
-                addCloud s p prior
-              vacated g q p prior kind v
-              write g p v; wake q bank i j
-              if :2 damp v ::
-                wetSite q p
-              if ne and Bound :2 bits kind v 0 ::
-                loosen q p
+          brushCell s g q bank i j k seed counted
     ret
   fn paint v s:m g:m q:m bank x y radius k seed ::
     imprint s g q bank x y radius k seed -; ret
@@ -333,6 +336,8 @@ decls :
     otherwise layered ::
       write g p select cover Air w; write g dest v
     ::
+      if or eq kind v Rock eq kind w Rock ::
+        put g RockChanged 1
       let change xor v w
       put g a xor g.a << change :2 lane p; put g b xor g.b << change :2 lane dest
     wake q bank col p row p
@@ -553,27 +558,21 @@ decls :
       if impact g q bank p v down side tick flow ::
         ret
     let lead select and gas eq and >>> r 16 3 0 ++ down side down
-    if inv same ::
-      if slide g q bank p lead k gas slow ::
-        ret
-    if slide g q bank p select eq lead down ++ down side down k gas slow ::
-      ret
-    if slide g q bank p -- down side k gas slow ::
-      ret
-    if or eq k Sand or eq k Snow eq k Ash ::
-      ret
+    let grain or eq k Sand or eq k Snow eq k Ash
+    let alt select eq lead down ++ down side down
     let d << side 1
-    if slide g q bank p ++ down d k gas slow ::
-      ret
-    if slide g q bank p -- down d k gas slow ::
+    for trial select same 1 0 select grain 3 5 ::
+      let dir select eq trial 0 lead select eq trial 1 alt select eq trial 2 -- down side select eq trial 3 ++ down d -- down d
+      if slide g q bank p dir k gas slow ::
+        ret
+    if grain ::
       ret
     if and inv gas inv slow ::
       let range select eq k Lava ++ 1 >>> v 6 24
       let normal direction a b gt ** 5 min abs a abs b ** 2 max abs a abs b
-      if spill g q bank p normal ++ normal d range ::
-        ret
-      if spill g q bank p normal -- normal d range ::
-        ret
+      for j 0 2 ::
+        if spill g q bank p normal select eq j 0 ++ normal d -- normal d range ::
+          ret
       if eq k Water ::
         let below neighbor p normal
         if ne and :2 bits material g below :3 bits Soil Sand 0 ::

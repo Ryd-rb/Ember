@@ -1,4 +1,5 @@
 !k2 uses index:2 read:2 polar:2 material:2 kind:1 village:1
+  animal:1 bank:1 zone:1
 (
 const (
 )
@@ -97,7 +98,7 @@ decls :
     if or eq blocked 0 eq sideFlow 0 ::
       return 1184
     return 0
-  fn wetBasin i s:m g:m q:m ::
+  fn saturatedFloor i s:m g:m q:m ::
     blank s g q 32
     let y sub C Sea
     for j neg 80 81 ::
@@ -112,9 +113,9 @@ decls :
         let p index x add y i
         let mat select ge abs j 25 Rock select eq i 4 sand select lt i 0 Air Water
         write g p mat; wake q 0 x add y i
-    let absorbed s.Absorbed
-    for i 0 180 ::
-      step s g q
+    return 0
+  fn checkSaturation i s:r g:r absorbed ::
+    let y sub C Sea
     let mass 0; let soil 0
     for j neg 24 25 ::
       for i neg 2 5 ::
@@ -124,6 +125,14 @@ decls :
     if or ne mass 196 or ne soil 49 ne s.Absorbed absorbed ::
       return 1181
     return 0
+  fn wetBasin i s:m g:m q:m ::
+    let code saturatedFloor s g q
+    if ne code 0 ::
+      return code
+    let absorbed s.Absorbed
+    for i 0 180 ::
+      step s g q
+    return checkSaturation s g absorbed
   fn lavaContact i s:m g:m q:m ::
     blank s g q 631
     let hot or Lava 240; let cooler or Lava 80
@@ -256,12 +265,12 @@ decls :
     for j 0 16384 ::
       set mass add mass >>> get s add Droplets j 8
     return mass
-  fn closedWater i s:m g:m q:m ::
+  fn coastalRain i s:m g:m q:m ::
     blank s g q 401
     for i 0 32768 ::
       put s add Heights i Sea
     put s Solar 0; put s Season 0; put s Calendar 0
-    let sea polar 0 Sea; let z :2 zone 0
+    let sea polar 0 Sea; let z zone 0
     let low add :3 parcel 0 LowAir Vapour
     let high add :3 parcel 0 CloudAir Vapour
     write g sea Water; coast s g q 0 0 0
@@ -299,8 +308,10 @@ decls :
       let p sub sand mul j S
       write g sub p 1 Rock; write g add p 1 Rock
     put s Solar 16384
-    for i 0 256 ::
-      step s g q
+    return 0
+  fn checkCoast i s:m g:m q:m ::
+    let sea polar 0 Sea; let z zone 0
+    let low add :3 parcel 0 LowAir Vapour; let sand add sea S
     if or ne material g sea Air ne read g sand or Sand 128 ::
       return 1230
     put s Solar 0; write g sea Grass; percolate s g q 0 sand read g sand 0
@@ -310,6 +321,13 @@ decls :
     if or ne s.z 0 or ne s.Dispersed 1 ne massAloft s 1 ::
       return 1232
     return 0
+  fn closedWater i s:m g:m q:m ::
+    let code coastalRain s g q
+    if ne code 0 ::
+      return code
+    for i 0 256 ::
+      step s g q
+    return checkCoast s g q
   fn thunderhead i s:m g:m q:m ::
     blank s g q 957
     let high add :3 parcel 0 CloudAir Vapour
@@ -339,7 +357,7 @@ decls :
     for i 0 128 ::
       if ne and >>> get s add Droplets i 4 15 8 ::
         return 1238
-    let focus 9; let target :2 zone mul focus 256
+    let focus 9; let target zone mul focus 256
     bringRain s focus target 180; populateCloud s target
     if or ne s.target 180 ne massAloft s 311 ::
       return 1239
@@ -419,7 +437,7 @@ decls :
     atlasOf s s.Seed
     let low 4096; let high 0; let slow 99; let fast 0
     for id 0 Sectors ::
-      let z :2 zone mul id 256
+      let z zone mul id 256
       seedBank s id
       borne s id select eq and id 1 0 neg 17 17
       let level :3 cloudTop s id; let speed get s add Jet id
@@ -435,7 +453,7 @@ decls :
           return 1319
     if or lt sub high low 150 lt sub fast slow 36 ::
       return 1322
-    let z :2 zone 256; put s Longitude 0; put s add Longitude 1 0
+    let z zone 256; put s Longitude 0; put s add Longitude 1 0
     put s Sky 4; put s z 3; populateCloud s Sky; populateCloud s z
     let h :6 fallHeight s z 0 Water 0
     if inv :9 weatherDrop s g q 0 z 0 Water 0 ::
@@ -451,11 +469,11 @@ decls :
   fn fieldGuide i s:m g:m q:m ::
     blank s g q 613
     for i Land Animals ::
-      put s :2 animal i 0
+      put s animal i 0
     for i 0 512 ::
       put s add Heights i 3360
       write g polar i 3360 Soil
-    let deer :2 animal Land
+    let deer animal Land
     put s Climate Woodland; put s add Climate 1 Woodland; put s add Climate 2 Dunes
     spawn s deer Deer 48 3361 0 450 177
     let origin :2 lineage deer; put s add deer 3 1
@@ -472,7 +490,7 @@ decls :
     if ne s.Flocks add before 1 ::
       return 1330
     for i add Land 1 Birds ::
-      let calf :2 animal i
+      let calf animal i
       if and ne s.calf 0 ne get s :2 lineage calf Woodland ::
         return 1331
     put s add Heights 70 sub Sea 18
@@ -837,7 +855,7 @@ decls :
       write g foot Air; write g foot Air; write g lower Air
       collapse g q 0
     return 0
-  fn forestFlood i s:m g:m q:m ::
+  fn riverGrove i s:m g:m q:m ::
     blank s g q 722
     let y 780; let bottom add y 1
     for j neg 24 25 ::
@@ -857,14 +875,18 @@ decls :
         put s add add 202000 mul add j 23 26 i v
     if or lt planted 60 inv :2 permeable read g index C y ::
       return 1816
+    return 0
+  fn floodGrove i g:m q:m ::
+    let y 780
     let count 0
     for j neg 23 neg 7 ::
       for i 0 18 ::
         let p index add C j sub y i
         write g p Water; wake q 0 add C j sub y i
         set count add count 1
-    for i 0 220 ::
-      step s g q
+    return count
+  fn checkGrove i s:r g:m count ::
+    let y 780
     let free 0; let across 0; let soaked 0
     for j neg 23 24 ::
       for i 0 26 ::
@@ -885,6 +907,14 @@ decls :
     if ne g.WetLive 0 ::
       return 1820
     return 0
+  fn forestFlood i s:m g:m q:m ::
+    let code riverGrove s g q
+    if ne code 0 ::
+      return code
+    let count floodGrove g q
+    for i 0 220 ::
+      step s g q
+    return checkGrove s g count
   fn slopingPool i s:m g:m q:m ::
     blank s g q 902
     let origin index 6496 1696; let mass 0; let heat or Water 112
@@ -934,6 +964,503 @@ decls :
     write g deep Water
     if ne :8 rim g q BankSize start 2 0 limit add add start S 1 ::
       return 1860
+    return 0
+  fn tidalPier i s:m g:m q:m ::
+    blank s g q 122
+    for i Villages add Villages 256 ::
+      put s i 0
+    for i Industry Fauna ::
+      put s i 0
+    for i Houses Careers ::
+      put s i 0
+    let house village 0; let h add Sea 4; let bed sub Sea 8
+    let l :3 lodge house 0; let slot add l 8; let logs add house 3; let delay add house 10
+    let bankSide add C 16; let x sub C 24; let level sub C Sea; let bottom sub C bed
+    let r :4 hash house 0 s.Seed; let width add 7 and >>> r 4 3
+    put s house 32; put s add house 9 2; put s logs 6; put s Huts 0
+    for j neg 80 81 ::
+      put s add Heights and j 32767 bed
+    for i x bankSide ::
+      write g index i bottom Rock
+      for j level bottom ::
+        write g index i j Water
+    if ne :5 shoreSpan g width h 1 0 ::
+      return 2008
+    for j sub level 4 add bottom 1 ::
+      write g index sub x 1 j Rock; write g index bankSide j Rock
+    let landing polar 17 add h 1
+    write g landing Water
+    if :10 pier s g q 0 house 0 h width r ::
+      return 2009
+    write g landing Air
+    if or le :5 shoreSpan g width h 1 1 gt :5 shoreSpan g width h 1 32 ::
+      return 2010
+    put s logs 1
+    if :10 pier s g q 0 house 0 h width r ::
+      return 2011
+    put s logs 4
+    if :10 pier s g q 0 house 0 h width r ::
+      return 2012
+    put s logs 6; put s delay 63
+    if :7 cottage s g q 0 house 778 ::
+      return 2013
+    let root polar neg width bed; write g root Air
+    if or ne :4 pileLength g neg width h 0 :10 pier s g q 0 house 0 h width r ::
+      return 2014
+    write g root Rock
+    let wet polar neg width sub Sea 2
+    write g wet Ice
+    if :10 pier s g q 0 house 0 h width r ::
+      return 2015
+    write g wet Water; put s delay 64; put s slot 0
+    let deck polar 0 h; write g deck Water
+    if :7 cottage s g q 0 house 778 ::
+      return 2016
+    if or ne read g deck Water or ne s.logs 6 ne g.WetLive 0 ::
+      return 2017
+    write g deck Air; put s slot 0
+    if inv :7 cottage s g q 0 house 778 ::
+      return 2018
+    if or ne s.l polar 0 add h 10 or ge get s add l 7 0 or ne s.Huts 1 ne s.logs 1 ::
+      return 2019
+    if or ne and :3 understory g wet 143 LivingWood ne read g wet Water ::
+      return 2020
+    let dry polar width add Sea 2
+    if or inv :3 waterGap g dry ne material g deck Wood ::
+      return 2021
+    for i C bankSide ::
+      if ne material g index i sub level 4 Wood ::
+        return 2022
+    let side sub wet 1; let keep :3 understory g wet
+    write g side Air
+    exchange g q 0 wet side
+    if or ne read g wet keep ne read g side Water ::
+      return 2023
+    exchange g q 0 side wet
+    if or ne read g wet Water ne :3 understory g wet keep ::
+      return 2024
+    write g side Water
+    return 0
+  fn checkPier i s:m g:m q:m ::
+    let house village 0; let h add Sea 4; let bed sub Sea 8; let l :3 lodge house 0
+    let bankSide add C 16; let x sub C 24; let level sub C Sea; let bottom sub C bed
+    let r :4 hash house 0 s.Seed
+    upkeep s g q 0 house
+    if or eq s.l 0 ne s.Huts 1 ::
+      return 2025
+    for i x bankSide ::
+      for j level bottom ::
+        if ne material g index i j Water ::
+          return 2026
+    let pages g.WetLive; let last 0; let unique 0
+    for j 1 25 ::
+      let tile polar 4096 sub h j
+      write g tile Water
+      set unique add unique select eq tile last 0 1; set last tile
+    if ge unique 24 ::
+      return 2027
+    drivePile g q 0 4096 h 25 r
+    set last 0
+    for j 1 25 ::
+      let tile polar 4096 sub h j
+      if ne tile last ::
+        if or ne read g tile Water inv :2 permeable :3 understory g tile ::
+          return 2028
+        write g tile Air; set last tile
+    if ne g.WetLive pages ::
+      return 2029
+    return 0
+  fn filledLake i s:m g:m q:m ::
+    blank s g q 911
+    let level 798; let start sub C 96; let stop add C 97
+    for a sub start 1 add stop 1 ::
+      write g index a level Rock
+    for y 738 level ::
+      write g index sub start 1 y Rock; write g index stop y Rock
+    let expected 0
+    for i neg 24 25 ::
+      for j 1 25 ::
+        let p index add C i sub level j
+        place g q 0 p Water
+        set expected add expected 1
+    return expected
+  fn checkLake i g:r expected ::
+    let level 798; let start sub C 96; let stop add C 97
+    let drops 0; let high 0; let low 33554432
+    for x start stop ::
+      let top 0; let n 0
+      for j 1 61 ::
+        let p index x sub level j
+        if eq material g p Water ::
+          set top :2 potential p
+          set n add n 1
+          if ne n j ::
+            return 1029
+      if eq n 0 ::
+        return 1030
+      set high max high top; set low min low top; set drops add drops n
+    if ne drops expected ::
+      return 1031
+    if gt sub high low 8260 ::
+      return add 1100 sub high low
+    return 0
+  fn canopyShaft v s:m g:m q:m ::
+    blank s g q 443
+    let p index C 333
+    for i 1 69 ::
+      let xy add p mul i S
+      write g sub xy 1 Thatch; write g add xy 1 Thatch
+      write g xy select eq i 68 Wood Leaves
+    place g q 0 p Water
+    ret
+  fn checkCanopy i s:m g:m q:m ::
+    let p index C 333; let tip add p S; let base add p mul 68 S
+    let pool sub base S
+    if or ne read g base Wood ne material g add base S Air ::
+      return 1136
+    if or ne read g pool Water ne :3 understory g pool Leaves ::
+      return 1137
+    if or ne material g p Air ne read g tip Leaves ::
+      return 1138
+    for i 1 67 ::
+      if ne read g add p mul i S Leaves ::
+        return 1139
+    write g pool Steam; write g sub pool S Sand
+    if :9 slide g q 0 sub pool S 2 Sand - - ::
+      return 1140
+    write g pool Air
+    if or ne read g pool Leaves ne g.WetLive 0 ::
+      return 1141
+    write g tip Water
+    let d :3 parcel :2 bearing tip LowAir
+    let gas add d Aerosol; let mist add d Vapour
+    let before s.gas; let drops s.mist
+    blast s g q 0 C 334 0 Air 12
+    if or ne read g tip Air ne g.WetLive 0 ::
+      return 1862
+    if or ne s.gas add before 1 ne s.mist add drops 1 ::
+      return 1863
+    return 0
+  fn floodTimber i s:m g:m q:m ::
+    blank s g q 6221105
+    let y 760; let h sub C y
+    for j neg 24 25 ::
+      let x add C j
+      write g index x add y 1 Rock
+      if eq abs j 24 ::
+        for i 0 32 ::
+          write g index x sub y i Rock
+    pourAt s g q C y 3 Tree
+    let foot index C y; let bark read g foot
+    if ne and bark 143 LivingWood ::
+      return 1966
+    let town village 0; put s town 0
+    let id animal 0; let deer animal Land; let bird animal Birds
+    spawn s id People 0 h town 620 44
+    spawn s deer Deer 4 h 0 500 81
+    spawn s bird Heron 32764 h 0 450 90
+    let count s.Swimmers
+    pourAt s g q C sub y 13 14 Water
+    if or ne material g foot Water ne :3 understory g foot bark ::
+      return 1967
+    for i 0 3 ::
+      let actor select eq i 0 id select eq i 1 deer bird
+      let pos add actor 12; let a get s add actor 1; let bio :2 dossier actor
+      if or ne material g s.pos Water ne material g polar a add h 5 Water ::
+        return 1968
+      if inv :6 footing s g actor s.actor a ::
+        return 1969
+      if or ne get s add actor 7 Swim or ne get s add bio 14 1 ne s.pos polar a add h 1 ::
+        return 1970
+    if ne s.Swimmers add count 3 ::
+      return 1971
+    return 0
+  fn drainTimber i s:m g:m q:m ::
+    let y 760; let h sub C y
+    let id animal 0; let deer animal Land; let bird animal Birds
+    let volume 0; let across 0
+    for j neg 23 24 ::
+      for k 0 32 ::
+        let p index add C j sub y k
+        if eq material g p Water ::
+          set volume add volume 1
+          set across add across select gt j 14 1 0
+    if or ne volume 612 lt across 96 ::
+      return 1972
+    for i 0 3 ::
+      let actor select eq i 0 id select eq i 1 deer bird
+      let pos add actor 12; let a get s add actor 1
+      for j 0 20 ::
+        if and eq material g s.pos Water or eq i 2 eq material g sub s.pos S Water ::
+          if inv :6 footing s g actor s.actor a ::
+            return 1973
+      if or lt get s add actor 2 add h 10 eq material g sub s.pos S Water ::
+        return 1974
+      if ne eq material g s.pos Water ne i 2 ::
+        return 1975
+    stroke s g q bank s add C 12 add y 4 add C 20 add y 4 3 Air 52
+    return 0
+  fn checkTimber i g:r bark ::
+    let foot index C 760
+    if or ne read g foot bark ne g.WetLive 0 ::
+      return 1976
+    return 0
+  fn fillPipe i s:m g:m q:m ::
+    blank s g q 43
+    let x sub C 4; let y add C 4
+    let left index x 632; let right index y 647
+    let cross index C 648
+    for j 626 650 ::
+      for k sub C 5 add C 6 ::
+        let visit index k j
+        let hole or and eq j 648 le abs sub k C 4 and lt j 649 eq abs sub k C 4
+        let full or eq j 648 ge j select eq k y 647 632
+        write g visit select hole select full Water Air Rock
+    write g cross Rock
+    if :6 equalize g q 0 left 0 ::
+      return 858
+    write g cross Water; write g sub left S Rock
+    if :6 equalize g q 0 left 0 ::
+      return 859
+    write g sub left S Air
+    if :6 equalize g q 0 sub left S 0 ::
+      return 860
+    stampCell g q BankSize sub right S or Smoke 64
+    if ne :5 vent g q BankSize left 0 ::
+      return 878
+    if inv :6 equalize g q 0 left 0 ::
+      return 861
+    if or ne read g left or Smoke 64 ne material g sub right S Water ::
+      return 862
+    write g left Air
+    if :3 tagged q cross ::
+      return 863
+    return 0
+  fn checkPipe i s:m g:m q:m ::
+    let x sub C 4; let y add C 4
+    let high 0; let low 0
+    for j 626 649 ::
+      set high add high select eq :4 at g x j Water 1 0
+      set low add low select eq :4 at g y j Water 1 0
+    if or gt abs sub high low 1 ne add high low 19 ::
+      return 864
+    for j sub x 1 add y 2 ::
+      if ne :4 at g j 649 Rock ::
+        return 865
+    for j add x 1 y ::
+      if ne :4 at g j 648 Water ::
+        return 866
+    let p index C 712
+    write g p Water; write g add p 1 Rock; write g add p S Rock
+    let leak add add p 1 S
+    if :4 corner g p 1 ::
+      return 867
+    if :9 slide g q 0 p 1 Water - - ::
+      return 868
+    if :9 deflect g q 0 p Water 1 4 71 ::
+      return 1018
+    if ne material g leak Air ::
+      return 869
+    if :8 spill g q 0 p 1 1 2 ::
+      return 870
+    let fountain index C 520
+    place g q bank s fountain or Water 112
+    return 0
+  fn checkJet i s:m g:m q:m flow ::
+    let fountain index C 520
+    let jet add fountain mul S 10
+    if or ne material g jet Water ne material g fountain Air ::
+      return 871
+    if ne >>> flow 3 4 ::
+      return 872
+    write g add jet S Rock
+    write g add jet 1 Rock
+    if inv :10 impact g q bank s jet read g jet 2 neg 1 s.Tick flow ::
+      return 873
+    if or ne material g sub jet 1 Water ne material g jet Air ::
+      return 874
+    let p2 sub jet 1
+    write g sub p2 1 Wood; write g jet Wood
+    if :10 impact g q bank s p2 read g p2 2 1 add s.Tick 1 :4 incoming q p2 add s.Tick 1 ::
+      return 875
+    let edge index 2 620
+    if :9 deflect g q 0 edge Water 4 3 100 ::
+      return 876
+    let stop index C 800
+    write g stop Water; write g add stop mul S 2 Rock
+    rememberFlow q stop 6 2 4
+    rapid g q 0 stop Water add stop S 2 7 :4 incoming q stop 7
+    if or ne material g add stop S Water ne material g add stop mul S 2 Rock ::
+      return 877
+    return 0
+  fn rainStart i s:m g:m q:m ::
+    blank s g q 478
+    for i 0 256 ::
+      put s add Heights i sub Sea 7
+    let z zone 0
+    for i 0 8 ::
+      put s add z i 0
+    put s Solar 0; put s Calendar 0; put s Season 0
+    if or ne :4 rainfallRate 0 260 30 0 ne :4 rainfallRate 2 0 0 0 ::
+      return 879
+    return 0
+  fn rainSample i s:m g:m q:m ::
+    let z zone 0
+    for i 1 4 ::
+      let budget select eq i 1 26 select eq i 2 40 56
+      let level :4 rainfallRate budget 0 select eq i 3 2 0
+      if ne level i ::
+        return 880
+      let sum 0
+      for phase 0 8 ::
+        set sum add sum :3 cadence level phase
+      if ne sum select eq i 1 1 select eq i 2 4 16 ::
+        return 881
+    let center 128; let pos polar center :6 fallHeight s z center Water 0
+    if :9 weatherDrop s g q 0 z center Water 0 ::
+      return 882
+    put s z 4; set pos polar center :6 fallHeight s z center Water 0
+    if inv :9 weatherDrop s g q 0 z center Water 0 ::
+      return 883
+    if or ne s.z 3 ne material g pos Water ::
+      return 884
+    return pos
+  fn rainEnd i s:m g:m q:m pos count ::
+    let z zone 0; let center 128
+    if ne material g pos Air ::
+      return 885
+    let wet 0
+    for j 0 8 ::
+      let drop :3 neighbor pos j
+      if eq material g drop Water ::
+        set wet add wet 1
+        if ge :2 radial drop :2 radial pos ::
+          return 890
+    if ne wet 1 ::
+      return 886
+    put s add z 5 10; put s add z 7 3
+    shower s g q 0 0 25 7
+    if or ne s.z 0 ne get s add z 7 0 ::
+      return 887
+    let frozen 0
+    for x C add C 190 ::
+      for y 600 678 ::
+        if eq material g index x y Snow ::
+          set frozen add frozen 1
+    if or ne frozen 3 ne s.Rainfall add count 4 ::
+      return 888
+    if :9 weatherDrop s g q 0 z center Ash 1 ::
+      return 889
+    let energy 0
+    for i 0 18 ::
+      set energy :5 convection 22 24 + energy
+    if or ne energy 32 ne :5 convection 22 24 - energy 31 ::
+      return 923
+    if or ne :5 convection 10 24 + 3 2 ne :5 convection 26 3 + 0 0 ::
+      return 924
+    let hits s.Lightning; put s z 22; put s add z 1 0; put s add z 2 0
+    put s StaticCharge energy
+    front s g q 0 0 158
+    if or ne s.Lightning add hits 1 ne s.StaticCharge 0 ::
+      return 925
+    put s z 55; put s add z 2 neg 14
+    front s g q 0 0 159
+    if or ne s.Lightning add hits 1 ne get s add z 7 2 ::
+      return 926
+    return 0
+  fn floorPool v s:m g:m q:m ::
+    blank s g q 43
+    stroke s g q 0 sub C 21 720 add C 21 720 0 Rock 0
+    for j 0 2 ::
+      let x add sub C 21 mul j 42; stroke s g q 0 x 694 x 720 0 Rock 0
+    for i 0 41 ::
+      pourAt s g q add sub C 20 i 719 0 Water
+    for y 0 5 ::
+      stroke s g q 0 sub C 4 sub 718 y add C 4 sub 718 y 0 Water 0
+    ret
+  fn checkFloor i g:r ::
+    let drops 0
+    for x sub C 20 add C 21 ::
+      if ne :4 at g x 718 Water ::
+        return 301
+      for y 694 720 ::
+        if eq :4 at g x y Water ::
+          if lt y 717 ::
+            return 302
+          set drops add drops 1
+    if ne drops 86 ::
+      return 303
+    return 0
+  fn diagonalWater i s:r g:m q:m pass total ::
+    let volume total
+    let drops 0
+    for x neg 38 39 ::
+      for y neg 38 39 ::
+        let across abs add x y; let lift sub x y
+        let p index add 6496 x add 1696 y
+        if and le across 33 and ge lift neg 1 le lift 30 ::
+          otherwise eq pass 0 ::
+            if or gt across 30 le lift 0 ::
+              write g p Rock
+            if and le across 6 and ge lift 3 le lift 21 ::
+              place g q bank s p Water; set volume add volume 1
+          ::
+            if eq material g p Water ::
+              if gt lift 6 ::
+                return 423
+              set drops add drops 1
+            if and le across 30 and gt lift 0 le lift 2 ::
+              if ne material g p Water ::
+                return 424
+    if and eq pass 1 ne drops volume ::
+      return 425
+    return select eq pass 0 volume 0
+  fn hotPool i s:m g:m q:m ::
+    let t index C 640
+    write g add t 3 Water
+    radiate s g q 0 t 0 940 0
+    if ne read g add t 3 or Water 48 ::
+      return 304
+    for j 0 4 ::
+      radiate s g q 0 t 0 940 0
+    if ne material g add t 3 Steam ::
+      return 305
+    let z ++ :3 ambient s add t 3 Vapour; let vapor s.z; let soot get s add z 1
+    let done :9 plume s g q 0 add t 3 or Steam 16 6 0
+    if or inv done ne s.z add vapor 1 ::
+      return 306
+    write g t or Smoke 16
+    if inv :9 plume s g q 0 t or Smoke 16 6 0 ::
+      return 307
+    if ne get s add z 1 add soot 1 ::
+      return 308
+    write g add t 1 Ice; radiate s g q 0 t 0 1000 0
+    if ne material g add t 1 Water ::
+      return 309
+    write g add t 1 Rock; write g add t 2 Water; radiate s g q 0 t 0 1000 0
+    if ne read g add t 2 Water ::
+      return 310
+    let a index 2 2; radiate s g q 0 a 4 1200 0
+    if :8 spill g q 0 a 2 4 4 ::
+      return 311
+    for i 0 8193 ::
+      schedule q bank s i
+    return 0
+  fn schedulePages i s:m g:m q:m ::
+    blank s g q 911
+    for page 0 1024 ::
+      let trialTile add mul page 1024 and mul page 191 1023
+      schedule q BankSize trialTile; schedule q BankSize trialTile
+      if ne get q add add Awake 1024 page 1 ::
+        return 1850
+    schedule q 0 sub Tiles 1; schedule q 0 0
+    return 0
+  fn checkPages i q:r visited ::
+    if ne visited 1024 ::
+      return 1851
+    for page 0 1024 ::
+      if ne get q add add Awake 1024 page 0 ::
+        return 1852
     return 0
 entry 'wetBasin'
 name waterChecks

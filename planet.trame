@@ -31,6 +31,7 @@ WetNext 17825792
 WetFree 17825793
 WetLive 17825794
 WallReady 17825795
+RockChanged 17825796
 WallBase 19922960
 WallEnd 19988496
 WetStore 17825808
@@ -168,6 +169,8 @@ decls :
         clearPlant g p
         if eq k Air ::
           set v saved
+    if or eq kind v Rock eq kind read g p Rock ::
+      put g RockChanged 1
     rawWrite g p v; ret
   fn cell i k r ::
     if eq k Air ::
@@ -213,11 +216,11 @@ decls :
       put q ++ Awake >>> a 5 1; put q a or q.a bit
     ret
   fn wake v q:m bank x y ::
-    let a tile -- x 1 -- y 1; let b tile ++ x 1 ++ y 1; schedule q bank a
-    if ne a b ::
-      schedule q bank b
-      if gt -- b a 1024 ::
-        schedule q bank ++ a 1; schedule q bank -- b 1
+    let a tile -- x 1 -- y 1; let b tile ++ x 1 ++ y 1
+    let count select eq a b 1 select gt -- b a 1024 4 2
+    for j 0 count ::
+      let t select eq j 0 a select eq j 1 b select eq j 2 ++ a 1 -- b 1
+      schedule q bank t
     ret
   fn raiseBit v q:m base i ::
     let a ++ base >>> i 5
@@ -250,7 +253,7 @@ decls :
     if eq k Water ::
       if permeable read g p ::
         ret
-    let bit :2 bits old
+    let bit :2 bits old; let release ne and Bound bit 0
     if ne and or Seal LooseBase bit 0 ::
       let top neighbor p ++ 4 nadir p; let v read g top
       if and ne and Seal bit 0 damp v ::
@@ -258,11 +261,10 @@ decls :
       if ne and LooseBase bit 0 ::
         let rest :2 bits kind v; let support select eq old Water Buoyant Bound
         if ne and support rest 0 ::
-          loosen q p; ret
-        if and ne g.WetLive 0 ne and Carriers rest 0 ::
-          if ne understory g top 0 ::
-            loosen q p
-    if ne and Bound bit 0 ::
+          set release +
+        if and inv release and ne g.WetLive 0 ne and Carriers rest 0 ::
+          set release ne understory g top 0
+    if release ::
       loosen q p
     ret
   fn deposit i v k r ::

@@ -294,16 +294,19 @@ decls :
       if descendTree s g id dir ::
         return 1
     let turns ++ id 8
-    if and gt s.turns 0 eq get s ++ id 3 dir ::
+    let resume and gt s.turns 0 eq get s ++ id 3 dir
+    let step 0
+    if inv resume ::
+      put s turns 0
+      set step wayPoint s g id dir reach
+      let stuck get s ++ d Blocked
+      let wider and gt stuck 6 eq and stuck 3 3
+      if or wider or eq step 0 and le step 2 gt stuck 2 ::
+        if le :6 planPath s g id dir gt stuck 6 0 ::
+          return scramble s g d id dir
+        set resume +
+    if resume ::
       return hike s g d id dir
-    put s turns 0
-    let step wayPoint s g id dir reach
-    let stuck get s ++ d Blocked
-    let wider and gt stuck 6 eq and stuck 3 3
-    if or wider or eq step 0 and le step 2 gt stuck 2 ::
-      if gt :6 planPath s g id dir gt stuck 6 0 ::
-        return hike s g d id dir
-      return scramble s g d id dir
     let b and ++ get s ++ id 1 ** dir step 32767
     let p landingSite g b get s ++ id 2
     let water navigable g p
@@ -530,22 +533,26 @@ decls :
     let heading get s ++ d Direction
     let raft ++ d Raft
     let a get s ++ captain 1; let here get s ++ captain 12
+    let first 1; let gap 0; let reach 0; let course heading
     if ne mate 0 ::
       if inv followTrack s g d mate heading ::
         let delta arc a get s ++ mate 1
         let level abs -- get s ++ captain 2 get s ++ mate 2
-        let gap max abs delta level
+        set gap max abs delta level
         if gt gap 7 ::
-          let reach min 8 -- gap 5
-          let course select le abs delta 7 heading select gt delta 0 1 neg 1
-          let made travelStep s g d mate course reach
-          if and gt gap 16 le made 0 ::
-            return -
-          if gt gap 16 ::
-            return +
-    let step travelStep s g d captain heading select eq s.raft 2 9 6
-    if eq step 0 ::
-      return -
+          set first 0; set reach min 8 -- gap 5
+          set course select le abs delta 7 heading select gt delta 0 1 neg 1
+    for i first 2 ::
+      let behind eq i 0
+      let id select behind mate captain; let dir select behind course heading
+      let span select behind reach select eq s.raft 2 9 6
+      let made travelStep s g d id dir span
+      otherwise behind ::
+        if gt gap 16 ::
+          return gt made 0
+      ::
+        if eq made 0 ::
+          return -
     put s ++ d Footprint here; put s ++ d PrintAngle a
     let length ++ d Way; let progress ** heading arc get s ++ captain 1 a
     put s length max 0 ++ s.length progress
@@ -611,7 +618,8 @@ decls :
     return -
   fn journey v s:m g:m q:m bank town d ::
     let first ++ d Guide; let second ++ d Porter
-    shiftIce s g q bank s.first; shiftIce s g q bank s.second
+    for j 0 2 ::
+      shiftIce s g q bank select eq j 0 s.first s.second
     let free -; let following -
     for j 0 2 ::
       let ready traveler s g town d select eq j 0 first second

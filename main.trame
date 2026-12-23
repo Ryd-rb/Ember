@@ -1,5 +1,5 @@
 !a2 (
-bench :7 call workload state view cells queue input
+bench :7 call planetProfile state view cells queue input
 check :10 call validatePlanet state touches view cells queue trial shapes type
 graphics optics
 images ::

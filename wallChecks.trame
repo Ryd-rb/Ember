@@ -11,6 +11,9 @@ decls :
       for a 0 4 ::
         for b 0 4 ::
           write g index ++ x a ++ y b select eq a 3 Soil Rock
+      if eq g.RockChanged 0 ::
+        return 7623
+      put g RockChanged 0
       if ne wallKind g p i ::
         return 7601
       if ne select wallHolds g ++ p 8193 1 0 select eq i 0 0 1 ::
@@ -31,12 +34,30 @@ decls :
           return 7606
       if or ne material g p Air ne material g index x ++ y 4 Rock ::
         return 7607
+      if eq g.RockChanged 0 ::
+        return 7624
+      put g RockChanged 0
       write g p Water
       if or ne material g p Water ne wallKind g p i ::
         return 7608
       write g p Steam; write g p Air
       if or ne material g p Air ne wallKind g p i ::
         return 7609
+      if ne g.RockChanged 0 ::
+        return 7625
+      write g p Rock; put g RockChanged 0; write g p Air
+      if eq g.RockChanged 0 ::
+        return 7626
+      let lifted -- p 32768
+      write g p Rock; put g RockChanged 0
+      exchange g q 0 p lifted
+      if or eq g.RockChanged 0 or ne material g p Air ne material g lifted Rock ::
+        return 7634
+      put g RockChanged 0
+      exchange g q 0 p lifted
+      if or eq g.RockChanged 0 or ne material g lifted Air ne material g p Rock ::
+        return 7635
+      write g p Air; put g RockChanged 0
     return 0
 entry 'checkBacking'
 name wallChecks

@@ -21,6 +21,7 @@ FeedActive 57
 FeedAudit 58
 FeedShift 59
 FeedForeign 61
+MeasureService 64
 RimTiles 17152
 )
 decls :
@@ -75,7 +76,11 @@ decls :
     let audit and trial or eq ctl.DDev 74 eq ctl.DDev 75
     put ctl FeedActive select trial 1 0; put ctl FeedAudit select audit 1 0
     put ctl FeedGrainLive 0; put ctl FeedDropLive 0; put ctl FeedRockLive 0
-    if trial ::
+    let mode ctl.DDev
+    let original or eq mode 100 or and ge mode 1 le mode 4 eq mode 31
+    let measure or original or trial or eq mode 39 ne ctl.DWall 0
+    put ctl MeasureService select measure 1 0
+    if measure ::
       if and eq ctl.DWall 0 ne ctl.DTimeCount 1 ::
         atomOr ctl FeedFault 2048
       put status 189 0; put status 190 0; put status 191 0
@@ -100,7 +105,7 @@ decls :
         if eq read cells p Air ::
           rawWrite cells p select sand Sand Water
           atomAdd ctl FeedPlaced 1
-          put stamps p 0; put momentum p 0
+          put stamps :2 motionSlot p 0
           atomAdd ctl select sand FeedGrains FeedDrops 1
           activate queue bank block p
     ret
@@ -143,7 +148,7 @@ decls :
             otherwise or eq k Water eq k Sand ::
               set sands ++ sands select eq k Sand 1 0
               set waters ++ waters select or eq k Water damp v 1 0
-              put stamps p 0; put momentum p 0
+              put stamps :2 motionSlot p 0
               otherwise :3 inside and p 8191 >>> p 13 ::
                 disturb queue xor ctl.DBank BankSize p
               ::
@@ -208,15 +213,23 @@ decls :
     if ne and mask bit 0 ::
       otherwise needsWork cells state id ::
         atomOr shared half bit
-        if ne ctl.FeedActive 0 ::
-          if eq waitSince.id 0 ::
+        if ne ctl.MeasureService 0 ::
+          otherwise eq waitSince.id 0 ::
             put waitSince id ++ ctl.DStep 1
+          ::
+            if eq ctl.FeedActive 0 ::
+              atomMax ctl FeedShift -- ++ ctl.DStep 1 waitSince.id
       ::
-        if ne ctl.FeedActive 0 ::
+        if ne ctl.MeasureService 0 ::
           put waitSince id 0
     barrier
-    if and eq and local 0 31 0 ne mask shared.half ::
-      put queue wordAt shared.half
+    if and eq and local 0 31 0 ne mask 0 ::
+      if and ne ctl.MeasureService 0 eq ctl.FeedActive 0 ::
+        atomAdd status 191 popcount mask
+        if ne mask shared.half ::
+          atomAdd status 190 -- popcount mask popcount shared.half
+      if ne mask shared.half ::
+        put queue wordAt shared.half
     ret
   fn countServed v ::
     let rank gid 0
@@ -240,6 +253,10 @@ decls :
       atomMax ctl FeedShift shared.1
     ret
   fn feedTotals v ::
+    if and ne ctl.MeasureService 0 eq ctl.FeedActive 0 ::
+      put status 149 ctl.FeedShift
+      if ne ctl.FeedFault 0 ::
+        put status 1 7633; put status 0 7633
     if ne ctl.FeedActive 0 ::
       if ne ctl.FeedAudit 0 ::
         if ne ++ ctl.FeedGrainStart ctl.FeedGrains ++ ctl.FeedGrainLive ctl.DrainGrains ::
