@@ -75,7 +75,7 @@ notes :
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
   'Life and settlements'
-  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Birds caught by a flood swim to the surface and take off. Boats rise with the local waterline. Rock or ice above the crew can trap them. Fish can return to water during a brief stranding. Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal. Rain passes through foliage, branches and grass and stops at closed roofs.'
+  'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Birds caught by a flood swim to the surface and take off. Boats rise with the local waterline. Rock or ice above the crew can trap them. Fish can return to water during a brief stranding. Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal. Rain accelerates through foliage, branches and grass just as it does through air. A closed roof stops it.'
   'Villagers check that the hearth is clear before lighting it. Walkers avoid open flames and lava. Villagers can step around their hearth if there is safe footing beyond it. Humans and goblins swim up for air and paddle for land. They look along both shores and can reach a nearby ledge above or below the waterline. At a sheer bank a villager can catch a real handhold above the waterline and climb out. Trapped or exhausted swimmers can drown. Children tire sooner. Swimming, wading and falling use the same adjacent cell to test for support.'
   'Walkers and swimmers keep their heading through short terrain changes. Animals at a dead end pause before trying again. Crawling creatures settle near their goal. Villagers can take a shorter step on rough ground and react immediately to threats.'
   'Kelp sprouts against the seabed. A detached frond follows strong currents, rises in calm water and drifts with waves until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
@@ -143,8 +143,8 @@ entry main
 sources :33 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers hands interface checks waterChecks commerceChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1747027; :4 6221105 1 720 3610780; :4 6221105 2 720 498277
-  :4 20261222 0 720 2316481; :4 20261222 1 720 3879095; :4 20261222 2 720 866847
-  :4 neg 123456789 0 720 2106740; :4 neg 123456789 1 720 3817151; :4 neg 123456789 2 720 630961
-  :4 6221105 3 720 731410; :4 6221105 4 960 2047
+  :4 6221105 0 720 1748798; :4 6221105 1 720 3605819; :4 6221105 2 720 498722
+  :4 20261222 0 720 2324790; :4 20261222 1 720 3885004; :4 20261222 2 720 865273
+  :4 neg 123456789 0 720 2119779; :4 neg 123456789 1 720 3813376; :4 neg 123456789 2 720 637214
+  :4 6221105 3 720 732427; :4 6221105 4 960 2047
 )

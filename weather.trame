@@ -85,7 +85,7 @@ decls :
           if eq brush Air ::
             if or :2 damp :3 read g p ne and :2 bits k :4 bits Snow Ice Water 0 ::
               set wet ++ wet 1
-            if or eq k Fire ne and Fuel :2 bits k 0 ::
+            if or ne :3 understory g p 0 or eq k Fire ne and Fuel :2 bits k 0 ::
               set gas ++ gas 1
             if or eq k Ash :2 soil k ::
               set grit ++ grit 1

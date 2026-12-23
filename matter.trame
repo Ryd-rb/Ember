@@ -82,6 +82,9 @@ decls :
           let p index i j; let r hash i j seed; let old read g p; let v :4 deposit old k r
           if ne old v ::
             let prior kind old
+            if and counted eq k Air ::
+              if ne understory g p 0 ::
+                clearPlant g p; loosen q p
             otherwise or and eq prior Lava eq k Water and eq prior Water eq k Lava ::
               chillEdge s g q bank p p
               if inv counted ::
@@ -335,7 +338,7 @@ decls :
       wake q bank col dest row dest
     if :2 damp v ::
       wetSite q dest
-    if ne w Air ::
+    if and ne w Air inv cover ::
       let old flagWord p; put q old or q.old flagBit p
     let slot flagWord dest; put q slot or q.slot flagBit dest; ret
   fn exchange v g:m q:m bank p dest ::
@@ -349,13 +352,15 @@ decls :
   fn incoming i q:r p tick ::
     let slot slotFor p; let v q.slot
     return select and eq >>> v 6 p eq tick get q ++ slot 1 and v 63 0
-  fn corner b g:r p dir ::
+  fn flowCorner b g:r p dir liquid:b ::
     if eq and dir 1 0 ::
       return +
     let left read g neighbor p -- dir 1; let right read g neighbor p ++ dir 1
     if or eq and Seal :2 bits kind left 0 eq and Seal :2 bits kind right 0 ::
       return +
-    return and eq material g p Water or permeable left permeable right
+    return and liquid or permeable left permeable right
+  fn corner b g:r p dir ::
+    return flowCorner g p dir eq material g p Water
   fn uptake i v ::
     let k kind v; let clay eq and v 96 32
     return select eq k Sand 55 select eq k Soil select clay 3 19 0
@@ -372,24 +377,6 @@ decls :
       schedule q bank block p; return -
     place g q bank p Air; place g q bank dest or v 128
     put s Absorbed ++ s.Absorbed 1; return +
-  fn throughfall b g:m q:m bank p down side tick ::
-    let at neighbor p down
-    for j 0 64 ::
-      let drop 0
-      for i 0 5 ::
-        let bias select eq and i 1 0 neg side side
-        let dir ++ down ** bias >>> ++ i 1 1
-        let dst neighbor at dir; let k material g dst
-        if and eq drop 0 ne and :2 bits k :4 bits Air Leaves Grass 0 ::
-          if and inside col dst row dst corner g at dir ::
-            if eq k Air ::
-              transfer g q bank p dst read g p Air
-              rememberFlow q dst tick down 1; return +
-            set drop dst
-      if eq drop 0 ::
-        return -
-      set at drop
-    return -
   fn fountain b g:m q:m bank p v flow tick ::
     if lt flow 8 ::
       return -
@@ -399,7 +386,7 @@ decls :
     let speed >>> flow 3; let top p; let distance 0
     while lt distance speed ::
       let dest neighbor top dir
-      otherwise and inside col dest row dest and waterGap g dest corner g top dir ::
+      otherwise and inside col dest row dest and waterGap g dest flowCorner g top dir + ::
         set distance ++ distance 1; set top dest
       ::
         set distance speed
@@ -426,7 +413,7 @@ decls :
       let dest neighbor next dir
       let open waterGap g dest
       if open ::
-        set open corner g next dir
+        set open flowCorner g next dir +
       if inv open ::
         transfer g q bank p next v read g next
         rememberFlow q next tick dir speed; ret
@@ -464,23 +451,20 @@ decls :
       if gas ::
         return -
       let loose or ne and Breath :2 bits t 0 and eq t Fire eq and other 128 0
-      if inv loose ::
-        otherwise eq k Water ::
-          if inv floodable g dest other ::
-            return -
-        ::
-          if inv and eq k Sand eq t Water ::
-            return -
+      if inv and eq k Water floodable g dest other ::
+        if inv or loose and eq k Sand eq t Water ::
+          return -
+        if and ne k Water ne and Carriers :2 bits t 0 ::
           if ne understory g dest 0 ::
             return -
-      if moved q bank dest ::
-        return -
+        if moved q bank dest ::
+          return -
     if inv gas ::
       let a -- C col p; let b -- C row p; let force max abs a abs b
       let drop ++ ** a -- col dest col p ** b -- row dest row p
       if le drop select or eq k Sand or eq k Snow eq k Ash div ** force 2 5 1 ::
         return -
-    if inv corner g p dir ::
+    if inv flowCorner g p dir eq k Water ::
       return -
     if slow ::
       schedule q bank block p; return +
@@ -496,7 +480,7 @@ decls :
       if ne cross Air ::
         if inv and liquid floodable g cursor cross ::
           return -
-      if inv corner g src dir ::
+      if inv flowCorner g src dir liquid ::
         return -
       let dest neighbor cursor down
       let dx -- col dest C; let dy -- row dest C
@@ -504,7 +488,7 @@ decls :
         return -
       let target read g dest
       if or eq target Air and liquid floodable g dest target ::
-        if and inside col dest row dest corner g cursor down ::
+        if and inside col dest row dest flowCorner g cursor down liquid ::
           exchange g q bank p dest; return +
         return -
     return -
@@ -551,21 +535,17 @@ decls :
     let slow and eq k Lava ne and >>> r 10 mobility v 0
     if and inv gas gt max abs a abs b 1 ::
       let dest neighbor p down
-      if eq read g dest Air ::
-        if corner g p down ::
-          if eq k Water ::
+      otherwise eq k Water ::
+        if waterGap g dest ::
+          if flowCorner g p down + ::
             rapid g q bank p v dest down tick flow; ret
-          if slow ::
-            schedule q bank block p; ret
-          transfer g q bank p dest v Air; ret
+      ::
+        if eq read g dest Air ::
+          if flowCorner g p down - ::
+            if slow ::
+              schedule q bank block p; ret
+            transfer g q bank p dest v Air; ret
     if eq k Water ::
-      let stem neighbor p down; let canopy read g stem
-      if permeable canopy ::
-        if corner g p down ::
-          if throughfall g q bank p down side tick ::
-            ret
-          if wetSpace g stem ::
-            rapid g q bank p v stem down tick flow; ret
       if impact g q bank p v down side tick flow ::
         ret
     let lead select and gas eq and >>> r 16 3 0 ++ down side down

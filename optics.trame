@@ -440,8 +440,8 @@ decls :
     let pos world sv; let coord add pos f4096
     if or lt min coord.x coord.y zero ge max coord.x coord.y f8192 ::
       return vec4 zero
-    let center add floor coord .5; let k kind at center
-    let timber or eq k 6 or eq k 7 or eq k 14 eq k 15
+    let center add floor coord .5; let material at center; let k kind material
+    let timber or eq k 15 and eq k 6 eq and material 128 0
     if and ne k 2 inv timber ::
       return vec4 zero
     let n div pos max length pos one

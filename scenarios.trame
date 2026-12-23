@@ -4098,46 +4098,64 @@ decls :
     blank s g q 442
     for i 0 8 ::
       let p polar mul i 4096 3420; let d :2 nadir p
-      let warm or Water 80; let stem p
-      for j 0 11 ::
+      let stem p
+      for j 1 14 ::
         set stem :3 neighbor stem d
-        write g stem or select eq j 8 Grass Leaves mul j 16
-      let low :3 neighbor stem d
-      write g p warm
-      update s g q 0 p warm 97 i
-      if or ne material g p Air ne read g low warm ::
-        return 1132
+        let k select eq j 6 LivingWood select eq j 3 Grass Leaves
+        write g stem or k mul j 16
+      write g p Water
+      let at p
+      for j 0 5 ::
+        update s g q select eq and j 1 0 0 BankSize at Water add 97 j i
+        let speed min add j 1 4
+        for n 0 speed ::
+          set at :3 neighbor at d
+        if or ne material g at Water ne material g p Air ::
+          return 1132
+        if ne >>> :4 incoming q at add 98 j 3 speed ::
+          return 1134
+        if and lt j 4 eq :3 understory g at 0 ::
+          return 1135
       set stem p
-      for j 0 11 ::
+      for j 1 14 ::
         set stem :3 neighbor stem d
-        if ne read g stem or select eq j 8 Grass Leaves mul j 16 ::
+        let k select eq j 6 LivingWood select eq j 3 Grass Leaves
+        if ne read g stem or k mul j 16 ::
           return 1133
-      if eq :4 incoming q low 98 0 ::
-        return 1134
-    let p index C 333; let tip add p S; let base add tip S
-    write g p Water; write g tip Leaves
-    write g base Wood; write g add base 1 Grass
-    if inv :8 throughfall g q 0 p 2 neg 1 99 ::
-      return 1135
-    if or ne material g add add base S 1 Water ne material g base Wood ::
+    blank s g q 443
+    let p index C 333; let tip add p S; let base add p mul 68 S
+    for i 1 69 ::
+      let xy add p mul i S
+      write g sub xy 1 Thatch; write g add xy 1 Thatch
+      write g xy select eq i 68 Wood Leaves
+    place g q 0 p Water
+    for i 0 28 ::
+      step s g q
+    let pool sub base S
+    if or ne read g base Wood ne material g add base S Air ::
       return 1136
-    write g p Water
-    for j 0 5 ::
-      write g :3 neighbor tip j Thatch
-    if :8 throughfall g q 0 p 2 1 100 ::
+    if or ne read g pool Water ne :3 understory g pool Leaves ::
       return 1137
-    if or ne material g p Water ne material g base Thatch ::
+    if or ne material g p Air ne read g tip Leaves ::
       return 1138
-    for i 1 68 ::
-      write g add p mul i S Leaves
-    if :8 throughfall g q 0 p 2 1 101 ::
-      return 1139
-    write g base Rock; write g add base 1 Air
-    if :8 throughfall g q 0 p 2 1 101 ::
+    for i 1 67 ::
+      if ne read g add p mul i S Leaves ::
+        return 1139
+    write g pool Steam; write g sub pool S Sand
+    if :9 slide g q 0 sub pool S 2 Sand - - ::
       return 1140
-    update s g q 0 p Water 101 2
-    if or ne material g add base 1 Air or ne material g tip Water ne :3 understory g tip Leaves ::
+    write g pool Air
+    if or ne read g pool Leaves ne g.WetLive 0 ::
       return 1141
+    write g tip Water
+    let d :3 parcel :2 bearing tip LowAir
+    let gas add d Aerosol; let mist add d Vapour
+    let before s.gas; let drops s.mist
+    blast s g q 0 C 334 0 Air 12
+    if or ne read g tip Air ne g.WetLive 0 ::
+      return 1862
+    if or ne s.gas add before 1 ne s.mist add drops 1 ::
+      return 1863
     return 0
   fn measuredSteps i s:m g:m q:m ::
     blank s g q 145
