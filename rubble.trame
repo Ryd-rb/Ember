@@ -38,13 +38,13 @@ decls :
       if eq and Ground :2 bits material g p 0 ::
         return -
     return +
-  fn cluster i g:r q:m bank seed start mask dir ::
+  fn cluster i g:r q:m bank seed start dir ::
     collect g q start seed
-    let end ++ start 1; let floatable ne mask Ground
+    let end ++ start 1; let loaded -
     let wet -; let covered +; put q ShiftDirection dir
     for i start Limit ::
       if ge i end ::
-        if wet ::
+        if and wet inv loaded ::
           if inv covered ::
             return neg end
           put q ShiftDirection ++ dir 4
@@ -52,29 +52,33 @@ decls :
       let p get q ++ Stack i
       if moved q bank p ::
         put q Revisit 1; return neg end
-      if eq mask Ground ::
-        if eq and -- i start 15 0 ::
+      let k0 and get q ++ Values i 15
+      let dense ne and Ground :2 bits k0 0
+      let mask select dense Ground select eq k0 Ice :2 bits Ice or Fuel Ground
+      if dense ::
+        let above material g neighbor p ++ dir 4
+        if or eq and Ground :2 bits above 0 eq and -- i start 15 0 ::
           if substrate g p dir ::
             return neg end
+        set loaded +
       for j 0 8 ::
         let d neighbor p j
         if inv inside col d row d ::
           return neg end
         let k material g d; let bit :2 bits k
-        otherwise ne and mask bit 0 ::
+        let ahead and eq j dir ne and Bound bit 0
+        otherwise or ahead ne and mask bit 0 ::
           if inv tagged q d ::
             if ge end Limit ::
               return neg end
             collect g q end d; set end ++ end 1
         ::
-          if and eq mask Fuel ne and Ground bit 0 ::
-            return neg end
           if and eq j and ++ dir 4 7 ne k Water ::
             set covered -
           if eq j dir ::
             if and ne k Water eq and Free bit 0 ::
               return neg end
-            if and floatable eq k Water ::
+            if eq k Water ::
               set wet +
     return neg end
   fn trailing i q:r p dir ::
@@ -97,9 +101,9 @@ decls :
     put q ++ Shifting q.Falling neighbor get q ++ Stack start dir
     put q Falling ++ q.Falling 1
     ret
-  fn tileContact i g:m q:m bank p mask left top ::
+  fn tileContact i g:m q:m bank p left top ::
     let dir nadir p
-    let n cluster g q bank p 0 mask dir
+    let n cluster g q bank p 0 dir
     if gt n 0 ::
       tumble g q bank 0 n q.ShiftDirection
     for i 0 abs n ::
@@ -122,8 +126,7 @@ decls :
           if moved q bank p ::
             put q Revisit 1
           if inv or seen moved q bank p ::
-            let mask select eq k Ice bit select ne and Fuel bit 0 Fuel Ground
-            set cost ++ cost tileContact g q bank p mask left top
+            set cost ++ cost tileContact g q bank p left top
     if ne q.Revisit 0 ::
       put q ++ Shifting q.Falling index left top; put q Falling ++ q.Falling 1
     return cost

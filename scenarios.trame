@@ -3149,6 +3149,48 @@ decls :
     if or inv hit ne s.first 0 ::
       return 1077
     return 0
+  fn loadedBeam i s:m g:m q:m ::
+    blank s g q 907
+    for j 0 8 ::
+      let top polar mul j 4096 3340; let d :2 nadir top
+      let base :3 neighbor top d; let foot :3 neighbor base d
+      write g top or Rock 112; write g base or Wood 144; write g foot Soil
+      place g q 0 foot Air
+    collapse g q BankSize
+    for j 0 8 ::
+      let top polar mul j 4096 3340; let d :2 nadir top
+      let base :3 neighbor top d; let foot :3 neighbor base d
+      if or ne material g top Air or ne read g base or Rock 112 ne read g foot or Wood 144 ::
+        return 1078
+      if or :3 tagged q top :3 tagged q base ::
+        return 1079
+    let x index 4224 801; let beam add x S; let end add beam 1
+    write g x Soil; write g beam Wood; write g end Thatch
+    write g add end S Wood; write g add beam S or Water 176
+    write g add end mul S 2 or Steam 80
+    loosen q beam
+    collapse g q 0
+    if or ne read g x or Water 176 ne material g beam Soil ::
+      return 1080
+    if or ne material g add beam S Wood ne read g end or Steam 80 ::
+      return 1081
+    if or ne material g add end S Thatch ne material g add end mul S 2 Wood ::
+      return 1082
+    let rim index 4410 706; let post add rim S
+    write g rim Rock; write g post Wood
+    for j 1 4 ::
+      write g add post j Wood
+    for j 0 85 ::
+      write g add add post 4 mul j S Rock
+    loosen q rim; collapse g q BankSize
+    if or ne material g rim Rock ne material g post Wood ::
+      return 1083
+    let ledge index 4104 7430; let cap add ledge S
+    write g ledge Rock; write g cap Ice
+    loosen q ledge; collapse g q 0
+    if or ne material g sub ledge S Rock ne material g ledge Ice ::
+      return 1084
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3273,7 +3315,10 @@ decls :
     set code rigging s g q
     if ne code 0 ::
       return code
-    return firesideSafety s g q
+    set code firesideSafety s g q
+    if ne code 0 ::
+      return code
+    return loadedBeam s g q
 entry 'validate'
 name scenarios
 )
