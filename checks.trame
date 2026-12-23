@@ -68,7 +68,13 @@ decls :
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
     if eq mode 25 ::
-      return s.Regions
+      let mask s.Regions
+      for i Land Animals ::
+        let k get s :2 animal i
+        if ne k 0 ::
+          let base select lt i Birds 7 select lt i Marine 14 21
+          set mask or mask bits ++ base get s ++ Coats i
+      return mask
     if eq mode 24 ::
       return ++ min s.RaidCount 127 ++ << min s.MenOut 255 7 ++ << min s.Attacks 63 15 ++ << min 15 s.Scattered 21 << min 63 s.Rejoined 25
     if eq mode 23 ::

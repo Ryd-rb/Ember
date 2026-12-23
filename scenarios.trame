@@ -3945,7 +3945,10 @@ decls :
     set code raidingParty s g q
     if ne code 0 ::
       return code
-    return :4 climateChecks s g q
+    set code :4 climateChecks s g q
+    if ne code 0 ::
+      return code
+    return :4 fieldGuide s g q
 entry 'validate'
 name scenarios
 )

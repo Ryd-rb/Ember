@@ -7,7 +7,33 @@ LostAtSea 134
 Turned 128256
 )
 decls :
+  fn lineage i id ::
+    return ++ Coats >>> -- id Fauna 4
+  fn nativeRange i s:r species a ::
+    let habitat :3 habitatOf s a
+    if and ge species Minnow le species Crab ::
+      let cold lt :3 thermalShift s a neg 6
+      let reef and gt :3 thermalShift s a 3 gt elevation s a -- Sea 89
+      return select cold Tundra select reef Shelf Prairie
+    return habitat
+  fn strideFor i k ecotype ::
+    if and eq k Deer eq ecotype Woodland ::
+      return 1
+    if and eq k Deer eq ecotype Dunes ::
+      return 3
+    let flying and ge k Gull le k Heron
+    let glide select eq ecotype Alpine 5 select eq ecotype Marsh 3 4
+    return select flying glide select eq k Crab 1 2
+  fn homeRange i s:r id a ::
+    let way get s ++ id 3; let species s.id; let home get s lineage id
+    let ahead ++ a ** way 38
+    let soon nativeRange s species ahead
+    let behind nativeRange s species -- a ** way 38
+    let back and ne soon home eq behind home
+    let range select eq home Marsh 32 60
+    return ++ a ** select back neg way way range
   fn spawn v s:m id species a h house age r ::
+    put s lineage id nativeRange s species a
     put s ++ Turned >>> -- id Fauna 4 0
     put s ++ Choke >>> -- id Fauna 4 0
     put s id species; put s ++ id 1 and a 32767; put s ++ id 2 h
@@ -403,7 +429,7 @@ decls :
           put s target 0; occupy s id Hunt 18; put s full 480
         return b
     put s full max 0 -- s.full 1
-    return ++ a ** get s ++ id 3 60
+    return homeRange s id a
   fn breed v s:m g:r id a r ::
     let k s.id; let start select lt k Gull Land select lt k Minnow Birds Marine
     let stride select eq k Fox 8 select eq k Crab 4 1
@@ -412,6 +438,7 @@ decls :
       let slot animal ++ start ** stride rem ++ offset i n
       if eq s.slot 0 ::
         if habitat s g slot k a r ::
+          put s lineage slot get s lineage id
           put s ++ slot 4 0; put s Flocks ++ s.Flocks 1; ret
     ret
   fn perish v s:m id ::
@@ -599,14 +626,15 @@ decls :
     return fall s g id
   fn migrate v s:m g:r id k a goal r ::
     let face ++ id 3; let height ++ id 2; let bird and ge k Gull le k Heron
-    let marine ge k Minnow; let speed select bird 4 select eq k Crab 1 2
+    let marine ge k Minnow; let ecotype get s lineage id; let speed strideFor k ecotype
     let direction select lt arc goal a 0 neg 1 1
     if and ne k People eq and r 255 0 ::
       set direction neg direction
     let b and ++ a ** direction speed 32767; let h elevation s b
     let next ++ h 2
     if bird ::
-      let base ++ max Sea h ++ 38 and >>> get s ++ id 10 5 31
+      let level select eq ecotype Alpine 73 select eq ecotype Marsh 15 38
+      let base ++ max Sea h ++ level and >>> get s ++ id 10 5 31
       set next ++ s.height clamp -- base s.height neg 2 4
       set next max next ++ max h Sea 3
     let pos polar b next
@@ -617,12 +645,17 @@ decls :
           put s face neg direction; ret
         set next radial pos
       ::
-        set next clamp ++ s.height -- and r 3 1 ++ h 3 -- Sea 2
+        let rise -- and r 3 1
+        let band ++ h ++ 5 and >>> get s ++ id 10 7 15
+        let reef and eq ecotype Shelf eq k Minnow
+        let motion select reef clamp -- band s.height neg 1 1 rise
+        set next clamp ++ s.height motion ++ h 3 -- Sea 2
         set pos polar b next
         if ne material g pos Water ::
           put s face neg direction; ret
     if and inv marine inv bird ::
-      set pos foothold g polar b s.height 5 6
+      let stepUp select and eq k Deer eq ecotype Alpine 8 5
+      set pos foothold g polar b s.height stepUp ++ stepUp 1
       if eq pos 0 ::
         let step and ++ a direction 32767
         let toe foothold g polar step s.height 4 4

@@ -78,6 +78,7 @@ notes :
   'Kelp sprouts against the seabed. A detached frond follows strong currents, rises in calm water and drifts with waves until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
   'flora.trame grows trees, meadow plants and underwater kelp. life.trame runs up to 16 settlements, 384 villagers and 512 wild surface creatures.'
+  'Look for tusked boars in woods, gazelles and long-eared foxes on dunes, ibex and soaring eagles above the tree line, pale foxes and hares in the snow, cranes in the marsh, and striped fish in warm shallows. Young inherit these traits. Birds, fish and grazers favor their own habitat.'
   'villageLife.trame assigns a lodge to each family. Builders raise and replace timber frames for up to 12 families per village. Families can take over vacant homes and other adults help when a builder is away. Patterns, roof profiles and dyes vary by household.'
   'Timber and thatch can ignite. Adults interrupt work and rest to beat back flames and use rain barrels. Surviving roofs need replacement timber. Ash goes back into the soil.'
   'Each grass blade grows from the previous cell. Crops follow their stems. Removing their footing releases fire pits, mineheads and stone furnace bases. Abandoned settlements still check their foundations. Homes, defenses and workshops disappear from their old positions when their supporting matter moves.'
@@ -119,7 +120,7 @@ notes :
   'Case 22 counts cave chambers and secondary connections in the low and high 16 bits.'
   'Case 23 counts lookout stops and completed patrols in the low 16 and high 15 bits.'
   'Case 24 counts expeditions, raiders sent, close attacks, escorts repelled and escorts returned in 7, 8, 6, 4 and 6 bits.'
-  'Case 25 has one bit each for prairie, woodland, dunes, marsh, alpine, tundra and coastal water.'
+  'Case 25 groups four seven-bit masks for biomes, land animals, birds and sea life. Each has one bit for prairie or open ocean, woodland, dunes, marsh, alpine, tundra or cold water and warm shelf water.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -130,8 +131,8 @@ entry main
 sources :30 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks waterChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1708610; :4 6221105 1 720 3533753; :4 6221105 2 720 466280
-  :4 20261222 0 720 2435046; :4 20261222 1 720 3984257; :4 20261222 2 720 997966
-  :4 neg 123456789 0 720 2028199; :4 neg 123456789 1 720 3703289; :4 neg 123456789 2 720 573976
-  :4 6221105 3 720 714714; :4 6221105 4 960 2047
+  :4 6221105 0 720 1690262; :4 6221105 1 720 3499130; :4 6221105 2 720 447677
+  :4 20261222 0 720 2405135; :4 20261222 1 720 4005624; :4 20261222 2 720 981333
+  :4 neg 123456789 0 720 2054304; :4 neg 123456789 1 720 3713835; :4 neg 123456789 2 720 572849
+  :4 6221105 3 720 673628; :4 6221105 4 960 2047
 )

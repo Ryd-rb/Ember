@@ -448,6 +448,44 @@ decls :
     if or ne s.Longitude and sub pos 15 8388607 ne s.CloudLift sub lift 22 ::
       return 1325
     return 0
+  fn fieldGuide i s:m g:m q:m ::
+    blank s g q 613
+    for i Land Animals ::
+      put s :2 animal i 0
+    for i 0 512 ::
+      put s add Heights i 3360
+      write g polar i 3360 Soil
+    let deer :2 animal Land
+    put s Climate Woodland; put s add Climate 1 Woodland; put s add Climate 2 Dunes
+    spawn s deer Deer 48 3361 0 450 177
+    let origin :2 lineage deer; put s add deer 3 1
+    if or ne s.origin Woodland gt :4 homeRange s deer 48 48 ::
+      return 1326
+    if or ne :3 strideFor Deer Woodland 1 ne :3 strideFor Deer Dunes 3 ::
+      return 1327
+    if or ne :3 strideFor Swift Alpine 5 ne :3 strideFor Heron Marsh 3 ::
+      return 1328
+    if le :3 canopy Woodland 91 :3 canopy Tundra 91 ::
+      return 1329
+    let before s.Flocks
+    breed s g deer 70 415
+    if ne s.Flocks add before 1 ::
+      return 1330
+    for i add Land 1 Birds ::
+      let calf :2 animal i
+      if and ne s.calf 0 ne get s :2 lineage calf Woodland ::
+        return 1331
+    put s add Heights 70 sub Sea 18
+    put s add Climate 2 or Shelf mul 8 65536
+    if ne :4 nativeRange s Minnow 70 Shelf ::
+      return 1332
+    put s add Heights 70 sub Sea 120
+    if ne :4 nativeRange s Minnow 70 Prairie ::
+      return 1333
+    put s add Climate 2 or Shelf mul neg 8 65536
+    if ne :4 nativeRange s Crab 70 Tundra ::
+      return 1334
+    return 0
 entry 'wetBasin'
 name waterChecks
 )

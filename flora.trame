@@ -33,13 +33,20 @@ decls :
     if wet ::
       put s ++ id 6 p
     put s Sprouts ++ s.Sprouts 1; return +
+  fn canopy i biome seed ::
+    let tall ++ 28 and >>> seed 6 31
+    let tough or eq biome Dunes eq biome Tundra
+    return select tough >>> tall 1 select eq biome Woodland ++ tall 11 tall
   fn flourish v s:m g:m q:m bank id ::
     let species s.id; let seed get s ++ id 5
     let step ++ id 4; let age min 48 ++ s.step 1; put s step age
     if eq species Sapling ::
       if or eq age 10 eq age 32 ::
-        let p get s ++ id 3; let tall select eq age 10 11 max get s ++ id 6 ++ 28 and >>> seed 6 31
-        grow g q bank col p row p tall seed
+        let p get s ++ id 3; let biome :3 habitatOf s get s ++ id 1
+        let tall select eq age 10 11 max get s ++ id 6 canopy biome seed
+        let pine or eq biome Alpine eq biome Tundra
+        let branches select pine and seed neg 4 select eq biome Dunes or seed 1 seed
+        grow g q bank col p row p tall branches
         put s Growth ++ s.Growth 1
       ret
     if eq species Algae ::
@@ -169,7 +176,9 @@ decls :
     for i 0 768 ::
       let r hash i 42 s.Seed; let a ++ */ i OrbitSize 768 and r 31
       let wet lt elevation s a Sea
-      let species select wet Algae select eq and >>> r 7 1 0 Sapling Meadow
+      let biome :3 habitatOf s a
+      let trees select eq biome Woodland 7 select eq biome Dunes 1 select eq biome Tundra 2 4
+      let species select wet Algae select lt and >>> r 7 7 trees Sapling Meadow
       let id herb i
       if sprout s g q 0 id species a r ::
         otherwise eq species Sapling ::
