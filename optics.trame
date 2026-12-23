@@ -784,20 +784,26 @@ decls :
       if or eq a add f-2 swing eq a sub f2 swing ::
         return dark
     return vec3 zero
+  fn plumage f3 k biome ::
+    if and eq biome 4 ne k 7 ::
+      return v3 .467 .277 .149
+    if and eq biome 3 ne k 6 ::
+      return v3 .906 .927 .819
+    if and eq biome 5 eq k 6 ::
+      return v3 .787 .793 .928
+    return select eq k 5 v3 .952 .953 .923 select eq k 6 v3 .243 .179 .326 v3 .518 .723 .798
   fn bird f3 p:f2 k beat:f32 biome ::
     let a round p.x; let b round p.y; let wing abs a
-    let feather select eq k 5 v3 .952 .953 .923 select eq k 6 v3 .243 .179 .326 v3 .518 .723 .798
+    let feather plumage k biome
     let eagle and eq biome 4 ne k 7
     let crane and eq biome 3 ne k 6
     let span select eagle f7 select or crane eq k 7 f6 f4
     if eagle ::
-      set feather v3 .467 .277 .149
       if and eq a f2 eq b zero ::
         return v3 .955 .907 .771
       if and eq a f-2 and ge b f-2 le b one ::
         return v3 .944 .728 .431
     if crane ::
-      set feather v3 .906 .927 .819
       if and ge a f2 le a f4 ::
         if and eq b f2 eq a f4 ::
           return v3 .845 .131 .116
@@ -805,8 +811,6 @@ decls :
           return feather
       if and lt a f-2 and gt a f-7 eq b f-2 ::
         return v3 .209 .171 .177
-    if and eq biome 5 eq k 6 ::
-      set feather v3 .787 .793 .928
     if and ge a f2 and le a select eq k 7 f5 f3 eq b zero ::
       return v3 .986 .628 .197
     if and le wing one and ge b f-1 le b zero ::
@@ -941,18 +945,78 @@ decls :
       return tunic
     return vec3 zero
   fn swimmer f3 p:f2 k time:f32 tint:f32 ::
-    let x round p.x; let y round sub p.y mul .51 sin mul time f5
+    let x round p.x; let y floor p.y; let a abs x
+    let stroke mul time 8.6; let bob round mul .53 sin mul time 4.3
     let skin select eq k 15 v3 .619 .787 .267 mix v3 .944 .728 .511 v3 .678 .408 .239 tint
     let hair select eq k 15 v3 .238 .472 .237 v3 .243 .154 .121
-    let splash v3 .735 .915 .985; let reach round mul f2 sin mul time f9
-    if and eq y zero le abs x f4 ::
-      return select gt abs x one splash hair
-    if and le abs x one and ge y one le y f3 ::
-      return select eq y f3 hair skin
-    if and eq y one eq x add f3 reach ::
+    let cloth select eq k 15 v3 .437 .242 .15 mix v3 .913 .519 .197 v3 .18 .572 .652 tint
+    if and le a one and ge y one le y add f3 bob ::
+      return select eq y add f3 bob hair skin
+    if and eq k 15 and eq a f2 eq y add f2 bob ::
       return skin
-    if and eq x f-3 eq y abs reach ::
-      return splash
+    if and le a one and le y zero ge y f-2 ::
+      return select eq y f-2 hair cloth
+    let side select gt x zero one f-1
+    let pull mul side sin stroke; let reach add f3 round mul 1.2 pull
+    let lift round mul side cos stroke
+    if and ge a f2 and le a reach eq y select eq a f2 zero lift ::
+      return skin
+    if and eq a one eq y sub f-3 round mul .74 pull ::
+      return skin
+    return vec3 zero
+  fn waterbird f3 p:f2 k beat:f32 biome ::
+    let x round p.x; let y floor p.y; let wing round beat
+    let tall or eq k 7 and eq biome 3 ne k 6
+    let bill select tall f3 one; let feather plumage k biome
+    let tip select and eq biome 3 tall v3 .848 .193 .124 v3 .98 .612 .187
+    if and eq y bill and ge x f3 le x select tall f5 f3 ::
+      return tip
+    if and eq x f2 and ge y zero le y bill ::
+      return select and eq biome 4 ne k 7 v3 .955 .907 .771 feather
+    if and le abs x one and le y zero ge y f-1 ::
+      return select eq y zero feather mul .73 feather
+    if and eq x f-2 eq y max f-1 min zero wing ::
+      return mul .74 feather
+    if and eq x sub f-1 wing eq y f-2 ::
+      return v3 .824 .447 .177
+    return vec3 zero
+  fn paddlePose f3 p:f2 pos:f2 scale:f32 k time:f32 biome tint:f32 ::
+    let center add floor add pos f4096 .5
+    let normal div pos max one length pos; let up round normal
+    let under sub center up
+    let drop and ne kind at center 2 eq kind at under 2
+    let root select drop under center
+    let v add p v2 zero div select drop one zero scale
+    let beat sin mul time 9.1; let tone vec3 zero
+    if or eq k 1 eq k 15 ::
+      set tone swimmer v k time tint
+    if and ge k 2 le k 4 ::
+      let low and eq k 2 eq biome 1
+      let level select eq k 4 f2 select low f3 f4
+      let depth zero; let linked eq kind at root 2
+      for j 1 5 ::
+        let below sub root round mul normal float j
+        set linked and linked eq kind at below 2
+        set depth add depth select linked one zero
+      let draft min level div depth scale
+      let snout and ge v.x 1.5 or low eq k 3
+      let back sub draft select snout min one draft zero
+      let stroke sin add mul time 8.4 mul .42 v.x
+      set tone mammal add v v2 zero back k stroke biome
+    if and ge k 5 le k 7 ::
+      set tone waterbird v k beat biome
+    if or eq k 13 eq k 14 ::
+      set tone lurker add v v2 zero f2 k time beat tint
+    if gt length tone .01 ::
+      return tone
+    let airKind kind at add root up
+    if and eq kind at root 2 or eq airKind 0 or eq airKind 8 eq airKind 10 ::
+      let x round v.x; let y floor v.y
+      let trail round add f-4 mul 1.3 beat
+      if and eq y zero or eq x trail eq x sub trail f2 ::
+        return v3 .635 .854 .916
+      if and eq x f2 and gt beat .78 eq y one ::
+        return v3 .806 .952 .983
     return vec3 zero
   fn rescue f3 p:f2 job tick:f32 ::
     let x round p.x; let y round p.y; let swing round sin mul tick f8
@@ -993,7 +1057,7 @@ decls :
     return vec3 zero
   fn actor f4 sv:f2 item ::
     let a ++ 73728 << item 4; let k get state a; let pos position item
-    let time div val 2 f120; let tint div float and get state ++ a 10 255 f255
+    let time div add val 2 div float get state 16 f1000000 f120; let tint div float and get state ++ a 10 255 f255
     let tick add time mul tint f24
     let young lt get state ++ a 4 select eq k 1 360 220; let face float get state ++ a 3
     let scale mul select young .72 one max one mul fixed 6 .5
@@ -1001,6 +1065,11 @@ decls :
     let bob mul .42 sin mul tick 6.7; let v v2 mul face u.x add u.y .5
     let shade vec3 zero
     let job get state ++ a 7; let biome get state ++ 149504 item
+    if and eq job 19 or le k 7 ge k 13 ::
+      set shade paddlePose v pos scale k tick biome tint
+      let sun smooth -.32 .15 dot div pos max one length pos solar
+      let mask mul step .01 length shade sub one smooth 2.3 f4 fixed 6
+      return vec4 mul shade add .67 mul .4 sun mask
     if eq k 1 ::
       let hand weapon v get state ++ 98313 << item 4 job tick
       if gt length hand .01 ::
@@ -1021,9 +1090,6 @@ decls :
       let work rescue v job tick
       if gt length work .01 ::
         return vec4 work one
-    if and or eq k 1 eq k 15 eq get state ++ a 7 19 ::
-      set shade swimmer v k tick tint
-      return vec4 shade step .01 length shade
     if eq k 1 ::
       set shade person v gait tick get state ++ a 7 tint get state ++ 98304 << item 4 get state ++ a 4
     if and gt k 1 le k 4 ::
