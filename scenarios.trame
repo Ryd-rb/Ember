@@ -2956,6 +2956,48 @@ decls :
     if gt sub high low 8260 ::
       return add 1100 sub high low
     return 0
+  fn blastChecks i s:m g:m q:m ::
+    blank s g q 911
+    let d :3 parcel 0 LowAir; let mist add d Vapour; let soot add d Aerosol
+    let z zone 0; let cargo add z 6; put s cargo 0; put s add z 1 0
+    let p index C 620; let left sub p 2; let right add p 2
+    write g left or Smoke 224; write g right or Steam 208
+    write g add p 5 or Smoke 80
+    strike s g q 0 0 p 349
+    if or ne s.mist 1 ne s.soot 1 ::
+      return 1039
+    if or ne material g left Fire ne material g right Fire ::
+      return 1040
+    if ne read g add p 5 or Smoke 80 ::
+      return 1041
+    let base polar 0 add Sea 2
+    write g base Water; write g add base 1 Ice; write g add base 2 Snow; write g add base 3 Steam
+    write g sub base 1 Smoke; write g sub base 2 Fire; write g sub base 3 Grass
+    write g sub base 4 Wood; write g sub base 5 Leaves; write g sub base 6 Thatch
+    write g sub base 7 Ash
+    for j 0 16 ::
+      write g add add base 5 j Rock
+    put s Heights Sea; put s Selected Meteor; put s add Energy Meteor Charge
+    cast s g q base
+    if or ne s.mist 5 ne s.soot 8 ::
+      return 1042
+    if or ne s.cargo 16 ne get s add z 1 0 ::
+      return 1043
+    if or ne material g base Lava le get s add d Anomaly 0 ::
+      return 1044
+    let root index C 940; let vent index C 920
+    for j 0 21 ::
+      write g add vent mul j S Water
+    conduit s g q 0 root vent 6 Air 478
+    if or ne s.mist 26 ne material g root Air ::
+      return 1045
+    write g vent Water
+    conduit s g q 0 root vent 5 Lava 478
+    if or ne s.mist 27 ne material g vent Rock ::
+      return 1046
+    if or ne material g root Lava ne s.soot 8 ::
+      return 1047
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -3068,7 +3110,10 @@ decls :
     set code brushGravity s g q
     if ne code 0 ::
       return code
-    return reservoir s g q
+    set code reservoir s g q
+    if ne code 0 ::
+      return code
+    return blastChecks s g q
 entry 'validate'
 name scenarios
 )

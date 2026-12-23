@@ -12,13 +12,20 @@ decls :
         if and ne material g p Air eq material g dest Air ::
           loosen q p; loosen q dest; exchange g q next p dest
     ret
-  fn eruption v s:r g:m q:m next a r ::
+  fn conduit v s:m g:m q:m next root vent size k r ::
+    let x col root; let y row root; let dx -- col vent x; let dy -- row vent y
+    let spacing >>> size 1; let steps div ++ max abs dx abs dy -- spacing 1 spacing
+    for i 0 ++ steps 1 ::
+      let u ++ x div ** i dx max 1 steps; let v ++ y div ** i dy max 1 steps
+      blast s g q next u v size k hash u v r
+    ret
+  fn eruption v s:m g:m q:m next a r ::
     let h elevation s a; let root polar a -- h 38; let vent polar a ++ h 12
-    stroke g q next col root row root col vent row vent 6 Air r
-    stroke g q next col root row root col vent row vent 5 Lava r
+    conduit s g q next root vent 6 Air r
+    conduit s g q next root vent 5 Lava r
     for i 0 12 ::
       let t hash i a r; let p polar ++ a -- and t 63 32 ++ h ++ 20 and >>> t 8 63
-      paint g q next col p row p 3 select eq and t 1 0 Lava Fire t
+      blast s g q next col p row p 3 select eq and t 1 0 Lava Fire t
     ret
   fn bloom v s:m g:m q:m a seed ::
     for j 0 36 ::
@@ -79,8 +86,8 @@ decls :
       put s Surge 620; put s SurgeAngle a
     if eq power Meteor ::
       let x col shore; let y row shore
-      paint g q next x y 28 Air r; paint g q next x y 16 Lava r
-      paint g q next x y 22 Fire r; put s ++ z 1 ++ get s ++ z 1 140
+      blast s g q next x y 28 Air r; blast s g q next x y 16 Lava r
+      blast s g q next x y 22 Fire r
     put s charge -- s.charge Cost; put s LastCast ++ 1 s.Tick; ret
   fn awaken v s:m g:m q:m ::
     for i 0 9 ::

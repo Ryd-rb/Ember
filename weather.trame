@@ -65,10 +65,35 @@ decls :
     if and eq material g dst Air ne waterline g and ++ a 5 32767 Sea 0 ::
       exchange g q bank src dst
     ret
+  fn blast v s:m g:m q:m bank x y radius brush seed ::
+    let gas 0; let wet 0; let grit 0
+    for j max 2 -- y radius min 8190 ++ ++ y radius 1 ::
+      for i max 2 -- x radius min 8190 ++ ++ x radius 1 ::
+        let dx -- i x; let dy -- j y
+        if le ++ ** dx dx ** dy dy ** radius radius ::
+          let p :3 index i j; let k material g p
+          if eq k Smoke ::
+            set gas ++ gas 1
+          if or eq k Steam and eq brush Lava eq k Water ::
+            set wet ++ wet 1
+          if eq brush Air ::
+            if ne and :2 bits k :4 bits Snow Ice Water 0 ::
+              set wet ++ wet 1
+            if or eq k Fire ne and Fuel :2 bits k 0 ::
+              set gas ++ gas 1
+            if or eq k Ash :2 soil k ::
+              set grit ++ grit 1
+    let a :2 bearing :3 index x y; let d :3 parcel a LowAir
+    let vapor ++ d Vapour; let soot ++ d Aerosol; let heat ++ d Anomaly
+    let fine >>> grit 4; let bed ++ zone a 6
+    put s vapor ++ s.vapor wet; put s soot ++ s.soot ++ gas fine
+    put s bed ++ s.bed -- grit fine
+    put s heat min 960 ++ s.heat ++ radius >>> ++ wet gas 1
+    paint g q bank x y radius brush seed; ret
   fn strike v s:m g:m q:m bank a p r ::
     let z zone a; put s ++ z 3 28; put s ++ z 4 p; put s Lightning ++ s.Lightning 1
     let x col p; let y row p
-    paint g q bank x y 4 Fire r
+    blast s g q bank x y 4 Fire r
     for i 0 8 ::
       radiate g q bank p i 1210 0
     ret

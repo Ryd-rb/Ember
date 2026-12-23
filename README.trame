@@ -52,6 +52,7 @@ notes :
   'Smoke and mist leave a haze as they disperse. Cave chambers exchange air along the shaft to its surface opening. Obstructed shafts retain gases and excess moisture drips from cold ceilings.'
   'weather.trame tracks moisture separately from soot. Steam feeds clouds, smoke seeds precipitation, and soot washed into the soil feeds plants. Tides move water between connected coasts.'
   'Drizzle, steady rain and downpours spend stored moisture on individual water cells. Cold drops form snow. The rain power stays calm and the storm power brings lightning.'
+  'Meteor and volcanic blasts transfer displaced water, ice, snow and steam to the atmosphere. Burning fuel and displaced smoke feed airborne soot. Crushed ground contributes dust and minerals. Lightning also preserves the smoke and steam it displaces.'
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
   'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Walkers check their footing again after the terrain moves on their turn. Fish can return to water during a brief stranding.'
@@ -103,5 +104,5 @@ verify :
   :4 6221105 0 720 1355450; :4 6221105 1 720 3106006; :4 6221105 2 720 212841
   :4 20261222 0 720 1673218; :4 20261222 1 720 3187757; :4 20261222 2 720 334681
   :4 neg 123456789 0 720 1611727; :4 neg 123456789 1 720 3197932; :4 neg 123456789 2 720 240788
-  :4 6221105 3 720 428453; :4 6221105 4 960 2047
+  :4 6221105 3 720 428269; :4 6221105 4 960 2047
 )
