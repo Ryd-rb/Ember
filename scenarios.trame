@@ -4340,7 +4340,10 @@ decls :
       return code
     return measuredSteps s g q
   fn weatherSuite i s:m g:m q:m ::
-    let code :4 floodBeds s g q
+    let code :4 slopingPool s g q
+    if ne code 0 ::
+      return code
+    set code :4 floodBeds s g q
     if ne code 0 ::
       return code
     set code :4 forestFlood s g q

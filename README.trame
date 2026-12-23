@@ -56,7 +56,7 @@ notes :
   'Painting water onto lava spends the drop just like a flowing contact. When there is room, steam rises from the hot rock. Under a cap it joins the local air parcel. A blast that already counted the water cannot create a second steam unit.'
   'Cooling and vegetation observations come from the Hawaiian Volcano Observatory. See https://www.usgs.gov/observatories/hvo/news/volcano-watch-how-do-lava-flows-cool-and-how-long-does-it-take and https://www.usgs.gov/observatories/hvo/news/volcano-watch-molten-lava-plus-vegetation-can-create-hazardous-explosions.'
   'Ice contact and wet sediment behavior draw on https://doi.org/10.1130/G34305.1 and https://doi.org/10.1007/s00445-016-1086-4. Cooling time is compressed. Heat is shared within each eight-cell tile and the game omits gas chemistry and industrial or geological hazard prediction.'
-  'Falling water accelerates across open cells and deflects on impact. hydraulics.trame equalizes pressure through connected water, searching 384 cells per inlet, or up to 1536 in narrow passages. Water can jet out of a pressurized opening. The queue checks the highest exposed part of each waiting tile. On a broad pool, water follows a connected surface up to 160 cells in each direction without cutting through corners.'
+  'Falling water accelerates across open cells and deflects on impact. hydraulics.trame equalizes pressure through connected water, searching 384 cells per inlet, or up to 1536 in narrow passages. Water can jet out of a pressurized opening. The queue checks the highest exposed part of each waiting tile. On broad pools, pressure traces up to 160 columns in each direction along the connected surface. It can draw from a higher part of that shore when a low spot opens. Every step needs a continuous path of water, even on a diagonal slope.'
   'hydrology.trame stores pore water in the high bit of each sand or soil cell. Sand takes in and releases water faster than loam, while clay retains it longer. Wet grains darken, carry water as they move and dry through evaporation or root uptake. Below sea level new sediment starts saturated.'
   'pockets.trame cuts rounded lenses with varying tilt, width, curvature and thickness. It checks the entire rock shell before opening a chamber. Trapped water sits above the deeper magma pockets. A shared distance from the center sets the free surface of each pool.'
   'rubble.trame checks nearby connected solids after a support is cut. God mode also checks the support of new solids and trees. Submerged ice and timber displace water as they rise. When the water drains, they fall again. Rock resting on loose timber or ice carries it down. A beam fixed to solid ground supports the rock. Falling debris displaces water and gases. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
@@ -103,7 +103,7 @@ notes :
   'powers.trame defines the nine Sandbox events. orbit.trame, hands.trame and interface.trame control the camera, input and tool layout.'
   'Checking a build'
   'Use --check for the finite laws in laws.trame and gameplay scenarios in checks.trame and scenarios.trame. Build verification also compares installed code with the source replay.'
-  'The wide basin check pours 1176 cells into a 193-cell channel, verifies every column is full beneath its surface and bounds the spread in squared radius to 8260, about 1.25 cells at the test radius.'
+  'The wide basin check pours 1176 cells into a 193-cell channel, verifies every column is full beneath its surface and bounds the spread in squared radius to 8260, about 1.25 cells at the test radius. A second check draws warm water from a submerged trunk into a distant patch of grass in a sloping basin. It verifies the original trunk, water heat, volume and the seal above a step in the bed.'
   'For timing and diagnostics, run ./Ember.exe --profile 720 --seed 6221105 --case 0 | Out-String. Each verify row gives the seed, case, steps and expected sum.'
   'Cases 0 to 3 sum active tiles. They mix materials, stress ten simultaneous pours, leave the world alone, or orbit at three scales while using every power. Case 4 reports the activity mask. A sum of 2047 covers rain, lightning, births, hunts, fishing, huts, fires, sprouts, meetings, tree growth and wildlife births.'
   'Case 5 counts living humans, land animals, birds and marine animals with weights of 1, 400, 80000 and 10400000 respectively.'
@@ -143,8 +143,8 @@ entry main
 sources :33 main planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids paths commerce powers hands interface checks waterChecks commerceChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1751040; :4 6221105 1 720 3615771; :4 6221105 2 720 498097
-  :4 20261222 0 720 2314366; :4 20261222 1 720 3886038; :4 20261222 2 720 868121
-  :4 neg 123456789 0 720 2108082; :4 neg 123456789 1 720 3813695; :4 neg 123456789 2 720 631140
-  :4 6221105 3 720 731107; :4 6221105 4 960 2047
+  :4 6221105 0 720 1747027; :4 6221105 1 720 3610780; :4 6221105 2 720 498277
+  :4 20261222 0 720 2316481; :4 20261222 1 720 3879095; :4 20261222 2 720 866847
+  :4 neg 123456789 0 720 2106740; :4 neg 123456789 1 720 3817151; :4 neg 123456789 2 720 630961
+  :4 6221105 3 720 731410; :4 6221105 4 960 2047
 )

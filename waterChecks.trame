@@ -849,6 +849,56 @@ decls :
     if ne g.WetLive 0 ::
       return 1820
     return 0
+  fn slopingPool i s:m g:m q:m ::
+    blank s g q 902
+    let origin index 6496 1696; let mass 0; let heat or Water 112
+    for u neg 48 49 ::
+      for v neg 48 49 ::
+        let side add u v; let h sub u v
+        if and le abs side 82 and ge h neg 16 le h 4 ::
+          if or gt abs side 80 lt h neg 14 ::
+            write g index add 6496 u add 1696 v Rock
+        if and le abs side 80 and ge h neg 14 le h 4 ::
+          let p index add 6496 u add 1696 v
+          let top select lt side neg 40 1 select gt side 30 neg 2 0
+          if and eq h 1 lt side neg 40 ::
+            write g p LivingWood
+          if and eq h neg 1 gt side 30 ::
+            write g p Grass
+          if le h top ::
+            write g p select eq h 1 heat Water
+            set mass add mass 1
+    let pending add origin 1
+    stampCell g q 0 pending Air
+    if inv :4 moved q 0 pending ::
+      return 1861
+    if inv :6 equalize g q 0 origin 71 ::
+      return 1855
+    let inlet q.Forebay
+    if or ne read g pending Air or eq inlet origin ne read g inlet LivingWood ::
+      return 1856
+    let left 0; let landed 0
+    for u neg 48 49 ::
+      for v neg 48 49 ::
+        let p index add 6496 u add 1696 v
+        if eq material g p Water ::
+          set left add left 1
+          if and gt add u v 30 eq read g p heat ::
+            if ne :3 understory g p Grass ::
+              return 1857
+            set landed add landed 1
+    if or ne landed 1 ne mass left ::
+      return 1858
+    let start index C 610; let deep add start mul S 2
+    write g start Water; write g add start S Water
+    write g deep Rock; write g add deep 1 Water
+    let limit :2 potential start
+    if ne :8 rim g q BankSize start 2 0 limit 0 ::
+      return 1859
+    write g deep Water
+    if ne :8 rim g q BankSize start 2 0 limit add add start S 1 ::
+      return 1860
+    return 0
 entry 'wetBasin'
 name waterChecks
 )
