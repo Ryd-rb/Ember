@@ -430,8 +430,8 @@ decls :
     for rise 0 4 ::
       let top ++ h rise; let pos polar b top; let k material g pos
       if or eq k Water eq k Air ::
-        let below material g polar b -- top 1
-        let valid or eq below Water or eq below Ice or :2 soil below eq below Wood
+        let d nadir pos
+        let valid or eq material g neighbor pos d Water stands g pos d
         if or eq k Water valid ::
           put s ++ id 1 b; put s ++ id 2 top; put s ++ id 12 pos
           put s face select lt arc b here 0 neg 1 1
@@ -439,20 +439,27 @@ decls :
       if or eq k Ice ne and Hot :2 bits k 0 ::
         return -
     return -
+  fn dryFeet v s:m id ::
+    let bio dossier id; let job ++ id 7
+    put s ++ bio 14 0; put s ++ bio 15 0
+    if eq s.job Swim ::
+      put s job Walk
+    ret
   fn swim b s:m g:r id ::
     let bio dossier id; let lungs ++ bio 14; let fatigue ++ bio 15
-    let a get s ++ id 1; let h get s ++ id 2; let here material g get s ++ id 12
-    if and eq here Water :3 ford g get s ++ id 12 ::
-      put s fatigue 0; put s lungs 0; return -
+    let a get s ++ id 1; let h get s ++ id 2; let pos get s ++ id 12
+    let here material g pos; let d nadir pos
+    if and eq here Water :3 ford g pos ::
+      dryFeet s id; return -
     if ne here Water ::
       if eq s.fatigue 0 ::
         return -
-      if or ne here Air ne material g polar a -- h 1 Water ::
-        put s fatigue 0; put s lungs 0; return -
+      if or ne here Air ne material g neighbor pos d Water ::
+        dryFeet s id; return -
     let young lt get s ++ id 4 Adult
     let head material g polar a ++ h select young 3 5
     let tired gt s.fatigue select young 380 720
-    let ceiling material g polar a ++ h 1
+    let up neighbor pos ++ d 4; let ceiling material g up
     let trapped or tired or eq head Water or eq head Ice or eq ceiling Ice :2 soil ceiling
     put s lungs select trapped ++ s.lungs 1 max 0 -- s.lungs 4
     if ge s.lungs select young 64 96 ::
@@ -464,9 +471,10 @@ decls :
     put s fatigue ++ s.fatigue 1
     put s ++ id 7 Swim; put s ++ id 8 0
     let gait ++ id 11; put s gait and ++ s.gait 1 31
-    let up polar a ++ h 1
     if and inv tired eq ceiling Water ::
-      put s ++ id 12 up; put s ++ id 2 ++ h 1; return +
+      let high ++ h 1; let same eq up polar a high
+      put s ++ id 12 up; put s ++ id 2 select same high radial up
+      put s ++ id 1 select same a :2 bearing up; return +
     let town get s ++ id 6
     let refuge select eq s.id People s.town get s ++ town 1
     let direction select lt arc refuge a 0 neg 1 1
@@ -479,7 +487,7 @@ decls :
         if lt j nearest ::
           let shore and ++ a ** sign << j 1 32767
           let top polar shore ++ h 1
-          if and eq material g top Air hard material g polar shore -- h 1 ::
+          if and eq material g top Air stands g top nadir top ::
             set nearest j; set direction sign
     let next and ++ a << direction 1 32767
     if inv paddle s g id next h ::
@@ -502,9 +510,9 @@ decls :
       if or le radial p 4 ne and Hot :2 bits k 0 ::
         perish s id; return +
       if or and eq k Water inv sinking stands g p dir ::
-        put s speed 0; put s pos p; put s high radial p
+        put s speed 0; put s pos p; put s high radial p; put s ++ id 1 :2 bearing p
         return +
-    put s pos p; put s high radial p; return +
+    put s pos p; put s high radial p; put s ++ id 1 :2 bearing p; return +
   fn stranded b s:m g:r id wet:b ::
     let strain ++ dossier id 15
     if wet ::
@@ -537,8 +545,8 @@ decls :
     if eq here Water ::
       let d nadir s.pos
       let free ne and Breath :2 bits material g neighbor s.pos d 0
-      if and free eq material g neighbor s.pos ++ d 4 Air ::
-        return fall s g id
+      if and free ne and Breath :2 bits material g neighbor s.pos ++ d 4 0 ::
+        dryFeet s id; return fall s g id
     if swim s g id ::
       put s ++ dossier id 11 0; return +
     return fall s g id

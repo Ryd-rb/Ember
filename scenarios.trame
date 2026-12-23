@@ -2748,6 +2748,35 @@ decls :
       return 996
     put q Headers 0
     return 0
+  fn shoreChecks i s:m g:m q:m ::
+    blank s g q 6221105
+    let a 1505; let h 3312
+    let p polar a h; let d :2 nadir p
+    let below :3 neighbor p d; let beside polar a sub h 1
+    let home village 0; let sailor animal 22; let bio :2 dossier sailor
+    if or ne p index 5039 921 eq below beside ::
+      return 997
+    write g beside Water; write g :3 neighbor below d Rock
+    spawn s sailor People a h home 550 17
+    put s add sailor 7 Swim; put s add bio 15 373
+    if inv :6 footing s g sailor People a ::
+      return 998
+    if or ne get s add sailor 12 below or ne get s add bio 15 0 eq get s add sailor 7 Swim ::
+      return 999
+    if or :4 airborne s g sailor ne material g beside Water ::
+      return 1000
+    write g :3 neighbor below d Air
+    if :6 paddle s g sailor a h ::
+      return 1001
+    write g below Water
+    if inv :6 paddle s g sailor a h ::
+      return 1002
+    put s add bio 15 17; write g below Air
+    if :4 swim s g sailor ::
+      return 1003
+    if ne get s add bio 15 0 ::
+      return 1004
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2848,7 +2877,10 @@ decls :
     set code anchorTests s g q
     if ne code 0 ::
       return code
-    return flowChecks s g q
+    set code flowChecks s g q
+    if ne code 0 ::
+      return code
+    return shoreChecks s g q
 entry 'validate'
 name scenarios
 )
