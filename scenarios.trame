@@ -2465,6 +2465,64 @@ decls :
     if or ne material g support Grass ne read g leaf or Smoke 128 ::
       return 934
     return 0
+  fn tideland i s:m g:m q:m ::
+    blank s g q 519
+    for i 0 Actors ::
+      put s animal i 0; put s add AirTime i 0
+    put s Suspended 0; put s Adrift 0; put s Longest 0
+    let a 0; let h 3200; let p polar a h
+    let base add p S; let deep add base S; let shelf add p 1
+    let crab animal Marine; let home village 0
+    put s Heights sub h 1
+    if :7 habitat s g crab Crab a 33 ::
+      return 935
+    for j neg 5 5 ::
+      write g add p mul S j Water
+    write g base Rock
+    if inv :7 habitat s g crab Crab a 33 ::
+      return 936
+    if or ne get s add crab 12 p :4 airborne s g crab ::
+      return 937
+    write g base Water; write g deep Soil
+    if inv :4 airborne s g crab ::
+      return 938
+    behave s g q 0 crab 6
+    if or ne get s add crab 12 base :4 airborne s g crab ::
+      return 939
+    write g add shelf S Rock; write g shelf Water
+    migrate s g crab Crab a 12 1
+    if or ne get s add crab 12 shelf :4 airborne s g crab ::
+      return 940
+    if ne :5 seabed g sub p mul 4 S 1 1 0 ::
+      return 941
+    migrate s g crab Crab 1 20 1
+    migrate s g crab Crab 2 20 1
+    if or ne get s add crab 12 shelf ne get s add crab 3 neg 1 ::
+      return 942
+    put s crab 0
+    let man animal 0; let bio :2 dossier man
+    spawn s man People 0 h home 370 10
+    write g sub p S Air; write g base Air
+    if inv :6 footing s g man People a ::
+      return 943
+    if or ne get s add man 12 base eq get s add man 7 Swim ::
+      return 944
+    write g deep Air; put s add man 7 Walk; put s add bio 11 0
+    put s Tick 1
+    for j 0 3 ::
+      let trial :3 supportAudit s g
+    if or ne s.Suspended 1 or ne s.Longest 3 ne s.Adrift 1 ::
+      return 945
+    put s add man 7 Climb
+    if :4 airborne s g man ::
+      return 946
+    put s add man 7 Walk
+    if inv :4 fall s g man ::
+      return 947
+    if :4 airborne s g man ::
+      return 948
+    put s man 0
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2553,7 +2611,10 @@ decls :
     set code airChecks s g q
     if ne code 0 ::
       return code
-    return buoyancy s g q
+    set code buoyancy s g q
+    if ne code 0 ::
+      return code
+    return tideland s g q
 entry 'validate'
 name scenarios
 )

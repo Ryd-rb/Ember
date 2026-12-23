@@ -1,6 +1,10 @@
 !k2 uses active:1 bank:1 findTouch:2 index:2 kind:1 planting_site:3 times:2 whole:1 yes:2 read:2
 (
 const (
+Longest 138
+Suspended 139
+Adrift 140
+AirTime 126976
 )
 decls :
   fn pourAt v s:r g:m q:m x y r k ::
@@ -12,6 +16,40 @@ decls :
       let k select :3 flag 580 :2 bits i Lava select :3 flag 146 :2 bits i Sand Water
       pourAt s g q x y 28 k
     ret
+  fn airborne b s:r g:r id ::
+    let k s.id
+    if or eq k 0 or and ge k Gull le k Tuna or eq k Wisp eq k Bat ::
+      return -
+    let bio :2 dossier id; let job get s add id 7
+    if ne get s add bio 11 0 ::
+      return -
+    if eq k People ::
+      let den get s add bio 6
+      if or eq job Climb and ne den 0 or ne get s add den Captain 0 eq get s add den Evacuation 2 ::
+        return -
+    if eq k Goblin ::
+      let trip get s add id 15
+      if or eq trip Climbing eq trip Descending ::
+        return -
+    let p get s add id 12; let d :2 nadir p; let here kind read g p
+    if or :2 hard here :4 stands g p d ::
+      return -
+    let wet eq kind read g :3 neighbor p d Water
+    return inv and ne k Crab or eq here Water and wet ne get s add bio 15 0
+  fn supportAudit i s:m g:r ::
+    for j 0 160 ::
+      let i ++ << j 3 and -- s.Tick 1 7; let id :2 animal i
+      let counter ++ AirTime i
+      otherwise airborne s g id ::
+        put s counter min 1023 ++ s.counter 1
+        put s Longest max s.Longest s.counter
+        if eq s.counter 3 ::
+          let group select eq s.id People 0 select eq s.id Goblin 1 select lt s.id Gull 2 select eq s.id Crab 3 4
+          put s Adrift or s.Adrift bits group
+          put s Suspended min 65535 ++ s.Suspended 1
+      ::
+        put s counter 0
+    return ++ s.Suspended ++ << s.Longest 16 << s.Adrift 26
   fn observatory i s:r mode ::
     let value 0
     if eq mode 4 ::
@@ -19,6 +57,11 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 16 ::
+      for j 0 4 ::
+        let cap select eq j 3 127 255
+        set value or value << min cap get s ++ LostAtSea j << j 3
+      return value
     if eq mode 15 ::
       let dry ++ min 1023 div s.Exhaled 1000 << min 1023 div s.Fixed 1000 10
       return ++ dry ++ << min 63 s.Settled 20 << min 31 s.Suffocated 26
@@ -85,8 +128,13 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 15 ::
-      let delta sub observatory s mode s.Sample
+    if and ge mode 4 le mode 17 ::
+      let level 0
+      otherwise eq mode 17 ::
+        set level supportAudit s g
+      ::
+        set level observatory s mode
+      let delta sub level s.Sample
       put s Sample add s.Sample delta; return delta
     return s.Active
   fn at i g:r x y ::

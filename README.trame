@@ -54,6 +54,7 @@ notes :
   'Warm, moist updrafts accumulate charge. A thunderstorm discharges as it breaks and can flash again while heavy clouds remain.'
   'About one burned fuel cell in sixteen leaves solid ash. A further 32 suspended soot units can settle as a single ash cell.'
   'Surface animals walk on the live cells under their feet. Gravity checks each cell along a fall. Fish can return to water during a brief stranding.'
+  'Crabs follow the actual seabed and sink when it gives way. A single falling raindrop cannot carry a land animal. Fish and kelp keep their own positions in the water.'
   'Humans and goblins swim up for air and paddle for land. Trapped or exhausted swimmers can drown. Children tire sooner.'
   'Kelp grows on a separate layer so water can flow through it. Detached kelp rises and follows the wave slope until it can root again. Its fronds fade over about 26 seconds out of water and can recover when submerged again.'
   'At 120 ticks per second a day lasts 72 seconds and a season lasts two days. The calendar drives sunlight, ice, crops, foliage and wildlife breeding.'
@@ -85,6 +86,8 @@ notes :
   'Case 13 packs palisades, towers, parties, threats repelled, shots and a delay at a wall into 5, 5, 7, 7, 6 and 1 bits, low to high.'
   'Case 14 counts swimming episodes in the low 16 bits and drownings in the high 15 bits.'
   'Case 15 counts thousands of oxygen units consumed, thousands released by plants, settled soot and suffocations in 10, 10, 6 and 5 bits.'
+  'Case 16 breaks down drownings by humans, goblins, land animals and cave wildlife in four bytes from low to high. The last byte caps at 127.'
+  'Case 17 looks for unsupported walkers over three consecutive turns. It packs incident count, longest gap and affected groups into 16, 10 and 5 bits. The group bits cover humans, goblins, land animals, crabs and cave wildlife.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 

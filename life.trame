@@ -3,6 +3,7 @@
   neighbor:2 nadir:1 hard:1 stands:3 foothold:4
 (
 const (
+LostAtSea 134
 )
 decls :
   fn spawn v s:m id species a h house age r ::
@@ -23,6 +24,19 @@ decls :
       if le elevation s b -- Sea 10 ::
         return b
     return neg 1
+  fn seabed i g:r p lift depth ::
+    let d nadir p
+    for j 0 lift ::
+      let k material g p
+      if or hard k eq k Wood ::
+        set p neighbor p ++ d 4
+    for j 0 ++ depth 1 ::
+      if ne material g p Water ::
+        return 0
+      if stands g p d ::
+        return p
+      set p neighbor p d
+    return 0
   fn habitat b s:m g:r id species a r ::
     let h elevation s a; let water ge species Minnow
     let bird and ge species Gull le species Heron
@@ -31,8 +45,14 @@ decls :
     let high ++ h 1
     if bird ::
       set high ++ max Sea h ++ 31 and >>> r 6 63
+    if eq species Crab ::
+      let p seabed g polar a ++ h 2 4 12
+      if eq p 0 ::
+        return -
+      spawn s id species a radial p 0 ++ 260 and r 255 r
+      plantFeet s id p; return +
     if water ::
-      set high select eq species Crab ++ h 3 ++ h max 3 */ -- Sea h ++ 2 and r 7 11
+      set high ++ h max 3 */ -- Sea h ++ 2 and r 7 11
       if ne material g polar a high Water ::
         return -
     if and inv bird and inv water lt h ++ Sea 2 ::
@@ -425,6 +445,8 @@ decls :
     let trapped or tired or eq head Water or eq head Ice or eq ceiling Ice :2 soil ceiling
     put s lungs select trapped ++ s.lungs 1 max 0 -- s.lungs 4
     if ge s.lungs select young 64 96 ::
+      let lost ++ LostAtSea select eq s.id People 0 select eq s.id Goblin 1 select lt s.id Gull 2 3
+      put s lost ++ s.lost 1
       put s Drowned ++ s.Drowned 1; perish s id; return +
     if eq s.fatigue 0 ::
       put s Swimmers ++ s.Swimmers 1
@@ -474,7 +496,10 @@ decls :
   fn stranded b s:m g:r id wet:b ::
     let strain ++ dossier id 15
     if wet ::
-      put s strain 0; put s ++ dossier id 11 0; return -
+      put s strain 0
+      if eq s.id Crab ::
+        return fall s g id
+      put s ++ dossier id 11 0; return -
     put s strain ++ s.strain 1
     if gt s.strain select eq s.id Crab 310 64 ::
       perish s id; return +
@@ -497,6 +522,11 @@ decls :
       return -
     if and ge k Minnow le k Crab ::
       return stranded s g id eq here Water
+    if eq here Water ::
+      let d nadir s.pos
+      let free ne and Breath :2 bits material g neighbor s.pos d 0
+      if and free eq material g neighbor s.pos ++ d 4 Air ::
+        return fall s g id
     if swim s g id ::
       put s ++ dossier id 11 0; return +
     return fall s g id
@@ -512,11 +542,18 @@ decls :
       let base ++ max Sea h ++ 38 and >>> get s ++ id 10 5 31
       set next ++ s.height clamp -- base s.height neg 2 4
       set next max next ++ max h Sea 3
-    if marine ::
-      set next select eq k Crab ++ h 3 clamp ++ s.height -- and r 3 1 ++ h 3 -- Sea 2
-      if ne material g polar b next Water ::
-        put s face neg direction; ret
     let pos polar b next
+    if marine ::
+      otherwise eq k Crab ::
+        set pos seabed g polar b s.height 2 3
+        if eq pos 0 ::
+          put s face neg direction; ret
+        set next radial pos
+      ::
+        set next clamp ++ s.height -- and r 3 1 ++ h 3 -- Sea 2
+        set pos polar b next
+        if ne material g pos Water ::
+          put s face neg direction; ret
     if and inv marine inv bird ::
       set pos foothold g polar b s.height 5 6
       if eq pos 0 ::

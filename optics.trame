@@ -602,7 +602,7 @@ decls :
       return select eq v height sheen mix v3 .108 .284 .316 sheen .32
     return vec3 zero
   fn imp f3 p:f2 job stance gait:f32 tick:f32 tint:f32 ::
-    let x round p.x; let y round p.y; let u abs x
+    let x round p.x; let y floor p.y; let u abs x
     let leaf mix v3 .528 .691 .257 v3 .184 .603 .411 tint
     let tunic select lt tint .5 v3 .598 .232 .125 v3 .323 .242 .48
     let steel v3 .623 .623 .705; let hide v3 .253 .126 .142
@@ -736,7 +736,7 @@ decls :
     if and ge k 5 le k 7 ::
       set shade bird add v v2 zero bob k sin mul tick select eq k 7 6.7 12.5
     if and ge k 8 le k 10 ::
-      set shade marine add v v2 zero bob k sin mul tick 14.3
+      set shade marine add v v2 zero select eq k 10 zero bob k sin mul tick 14.3
     if eq k 15 ::
       set shade imp v get state ++ a 7 get state ++ a 15 gait tick tint
       return vec4 shade step .01 length shade
