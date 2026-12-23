@@ -146,7 +146,12 @@ Goblins 1024
 Actors 1280
 Houses 94208
 Careers 98304
-Records 131072
+HeatMap 262144
+Records 524288
+Crusted 145
+Quenched 146
+Fumaroles 147
+Bursts 148
 Botany 14336
 Plants 2048
 Heights 32768

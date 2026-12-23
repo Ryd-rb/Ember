@@ -59,11 +59,11 @@ decls :
       return result
     let t index C 640
     write g add t 3 Water
-    radiate g q 0 t 0 940 0
+    radiate s g q 0 t 0 940 0
     if ne read g add t 3 or Water 48 ::
       return 304
     for j 0 4 ::
-      radiate g q 0 t 0 940 0
+      radiate s g q 0 t 0 940 0
     if ne material g add t 3 Steam ::
       return 305
     let z ++ :3 ambient s add t 3 Vapour; let vapor s.z; let soot get s add z 1
@@ -75,13 +75,13 @@ decls :
       return 307
     if ne get s add z 1 add soot 1 ::
       return 308
-    write g add t 1 Ice; radiate g q 0 t 0 1000 0
+    write g add t 1 Ice; radiate s g q 0 t 0 1000 0
     if ne material g add t 1 Water ::
       return 309
-    write g add t 1 Rock; write g add t 2 Water; radiate g q 0 t 0 1000 0
+    write g add t 1 Rock; write g add t 2 Water; radiate s g q 0 t 0 1000 0
     if ne read g add t 2 Water ::
       return 310
-    let a index 2 2; radiate g q 0 a 4 1200 0
+    let a index 2 2; radiate s g q 0 a 4 1200 0
     if :8 spill g q 0 a 2 4 4 ::
       return 311
     for i 0 8193 ::
@@ -3630,7 +3630,10 @@ decls :
     set code :4 rainGarden s g q
     if ne code 0 ::
       return code
-    return :4 wetBasin s g q
+    set code :4 wetBasin s g q
+    if ne code 0 ::
+      return code
+    return :4 lavaContact s g q
 entry 'validate'
 name scenarios
 )

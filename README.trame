@@ -46,10 +46,14 @@ notes :
   'Smoke and steam occupy cells while they move, then transfer to the regional atmosphere or settle on surfaces. The gas mix, humidity and airborne soot share air parcels. Clouds keep separate amounts of water and soot. Rain transfers cloud water back to the map.'
   'Plant records track growth. Trees, meadow stems and crops occupy cells. Kelp lives in plant records and holds a reference to its seabed cell. Water flows through a frond and keeps its temperature.'
   'Creatures have a separate list of positions, life histories and jobs. Buildings keep household data and construction points attached to timber, thatch or stone cells. Drawn details such as roof patterns, ropes, carried gear and the hoist platform do not obstruct water.'
-  'A tick updates weather, plants and creatures, moves loose matter, relieves water pressure and checks for collapse. Walkers finish their turn on the resulting terrain. An 18.75 MiB work queue tracks active tiles, movement flags, momentum, pressure and support checks. World state occupies another 512 KiB.'
+  'A tick updates weather, plants and creatures, moves loose matter, relieves water pressure and checks for collapse. Walkers finish their turn on the resulting terrain. An 18.75 MiB work queue tracks active tiles, movement flags, momentum, pressure and support checks. The 2 MiB world state includes a 1 MiB field for heat left in stone.'
   'The height map guides terrain generation, weather and long trips. Walking, swimming, collision and support queries check material cells. The renderer draws terrain and adds fronds, structures, creatures, clouds and controls in separate passes.'
   'Water, terrain and atmosphere'
   'matter.trame wakes neighboring tiles and marks moved cells. The budget of 8192 tiles per tick defers excess work. Sand sinks, water spreads downhill and hot material radiates heat.'
+  'Hot basaltic lava runs downhill more easily than cooling lava. Exposed margins harden first. A crust insulates its interior. Hot basalt can boil rain, melt ice, char trees and ignite thatch while the ground cools.'
+  'An isolated drop on a supplied flow spends some of its heat. A submerged edge quenches rapidly. Wet sediment beneath a flow can vent steam and eject a plug of molten rock. An isolated melt cell plus a water cell leaves solid rock and steam.'
+  'Cooling and vegetation observations come from the Hawaiian Volcano Observatory. See https://www.usgs.gov/observatories/hvo/news/volcano-watch-how-do-lava-flows-cool-and-how-long-does-it-take and https://www.usgs.gov/observatories/hvo/news/volcano-watch-molten-lava-plus-vegetation-can-create-hazardous-explosions.'
+  'Ice contact and wet sediment behavior draw on https://doi.org/10.1130/G34305.1 and https://doi.org/10.1007/s00445-016-1086-4. Cooling time is compressed. Heat is shared within each eight-cell tile and the game omits gas chemistry and industrial or geological hazard prediction.'
   'Falling water accelerates across open cells and deflects on impact. hydraulics.trame equalizes pressure through connected water, searching 384 cells per inlet, or up to 1536 in narrow passages. Water can jet out of a pressurized opening. The queue checks the highest exposed part of each waiting tile. On a broad pool, water follows a connected surface up to 160 cells in each direction without cutting through corners.'
   'hydrology.trame stores pore water in the high bit of each sand or soil cell. Sand takes in and releases water faster than loam, while clay retains it longer. Wet grains darken, carry water as they move and dry through evaporation or root uptake. Below sea level new sediment starts saturated.'
   'rubble.trame checks nearby connected solids after a support is cut. God mode also checks the support of new solids and trees. Submerged ice and timber displace water as they rise. When the water drains, they fall again. Rock resting on loose timber or ice carries it down. A beam fixed to solid ground supports the rock. Falling debris displaces water and gases. Components of 4096 cells or a solid column 80 cells deep are treated as bedrock.'
@@ -101,6 +105,7 @@ notes :
   'Case 16 breaks down drownings by humans, goblins, land animals and cave wildlife in four bytes from low to high. The last byte caps at 127.'
   'Case 17 looks for unsupported walkers over three consecutive turns. It packs incident count, longest gap and affected groups into 16, 10 and 5 bits. The check recognizes miners only when a live hatch, worker, cable length and shaft position agree. The group bits cover humans, goblins, land animals, crabs and cave wildlife.'
   'Case 18 counts absorption, underground transfers, springs and moisture returned to the air in 10, 10, 5 and 6 bits.'
+  'Case 19 counts hardened cells, quenches, steam vents and bursts of molten rock in 10, 10, 6 and 5 bits.'
   'Use --probe 720 --workload --case 3 --validation to exercise the Vulkan passes and the camera path with validation enabled.'
   'This development build has no complete machine-code proof or release certification.'
 
@@ -111,8 +116,8 @@ entry main
 sources :28 main planet orbit crust atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart life depths underfolk raids powers hands interface checks waterChecks scenarios laws optics
 
 verify :
-  :4 6221105 0 720 1366360; :4 6221105 1 720 3113084; :4 6221105 2 720 215316
-  :4 20261222 0 720 1679128; :4 20261222 1 720 3195944; :4 20261222 2 720 333221
-  :4 neg 123456789 0 720 1623882; :4 neg 123456789 1 720 3220794; :4 neg 123456789 2 720 248188
-  :4 6221105 3 720 433343; :4 6221105 4 960 2047
+  :4 6221105 0 720 1489741; :4 6221105 1 720 3300896; :4 6221105 2 720 214878
+  :4 20261222 0 720 1793566; :4 20261222 1 720 3384580; :4 20261222 2 720 327028
+  :4 neg 123456789 0 720 1732800; :4 neg 123456789 1 720 3402516; :4 neg 123456789 2 720 248188
+  :4 6221105 3 720 435309; :4 6221105 4 960 2047
 )

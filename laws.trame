@@ -150,6 +150,14 @@ decls :
     if ne eq i 9 eq a Air ::
       return -
     return eq eq i j eq a b
+  fn lavaLaw b a b ::
+    let v or Lava mul add 1 a 16
+    let other or Lava mul add 1 b 16
+    if ne lt a b lt :3 warmth Lava v :3 warmth Lava other ::
+      return -
+    if and lt a b lt :2 mobility v :2 mobility other ::
+      return -
+    return and ne v MoltenAlloy ge :3 warmth Lava v 997
 entry 'addressLaw'
 name laws
 )

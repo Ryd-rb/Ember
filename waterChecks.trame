@@ -124,6 +124,131 @@ decls :
     if or ne mass 196 or ne soil 49 ne s.Absorbed absorbed ::
       return 1181
     return 0
+  fn lavaContact i s:m g:m q:m ::
+    blank s g q 631
+    let hot or Lava 240; let cooler or Lava 80
+    let p index C 672; let t :2 block p; let w sub p 1
+    write g p hot; write g add p 1 cooler; write g w Water
+    let old s.Quenched
+    if inv :8 reaction s g q 0 p hot 0 ::
+      return 1185
+    if or ne read g p sub hot 80 ne material g w Steam ::
+      return 1186
+    write g w Water; write g sub w S Water; write g sub w 1 Water
+    if inv :8 reaction s g q 0 p read g p 0 ::
+      return 1187
+    if or ne material g w Steam ne read g p or Rock mul Basalt 16 ::
+      return 1188
+    if or ne s.Quenched add old 2 ne read g add p 1 cooler ::
+      return 1189
+    let level :3 heatAt s t
+    if ne level 126 ::
+      return 1190
+    write g sub p S Water
+    linger s g q 0 t p 1 level
+    if ne :3 heatAt s t level ::
+      return 1191
+    linger s g q 0 t p 0 level
+    if or ge :3 heatAt s t level le read g sub p S Water ::
+      return 1192
+    write g sub p S Air; linger s g q 0 t p 0 42
+    if ne :3 heatAt s t 41 ::
+      return 1193
+    linger s g q 0 t p 0 1
+    if ne :3 heatAt s t 0 ::
+      return 1194
+    let core index add C 32 704
+    for i 0 4 ::
+      write g :3 neighbor core mul i 2 hot
+    write g core hot
+    if :8 reaction s g q 0 core hot 0 ::
+      return 1195
+    if ne read g core hot ::
+      return 1196
+    write g core MoltenAlloy
+    if :8 reaction s g q 0 core MoltenAlloy 0 ::
+      return 1197
+    write g core hot; write g add core 1 Air
+    if :8 reaction s g q 0 core hot 512 ::
+      return 1198
+    for j 1 4 ::
+      write g :3 neighbor core mul j 2 Air
+    if inv :8 reaction s g q 0 core hot 512 ::
+      return 1199
+    if ne read g core sub hot 16 ::
+      return 1200
+    write g core or Lava 16
+    if inv :8 reaction s g q 0 core read g core 0 ::
+      return 1201
+    if or ne material g core Rock lt :3 heatAt s :2 block core 200 ::
+      return 1202
+    let source index C 690; let clay or Soil 160
+    let air :3 ambient s source; let water add air Vapour
+    write g source clay; conduction s g q 0 source 0 98
+    if ne read g source clay ::
+      return 1203
+    conduction s g q 0 source 0 1140
+    if or ne read g source or Soil 32 ne material g sub source S Steam ::
+      return 1204
+    write g source clay; write g sub source S hot
+    let lid sub source mul S 2
+    write g lid cooler; let bursts s.Bursts
+    conduction s g q 0 source 0 1140
+    if or ne read g source or Soil 32 ne material g lid Steam ::
+      return 1205
+    if or ne read g sub lid mul S 2 cooler ne s.Bursts add bursts 1 ::
+      return 1206
+    write g source clay; write g lid cooler
+    let blocked sub lid mul S 2; write g blocked Rock
+    ventPore s g q 0 source 0
+    if or ne read g blocked Rock ne read g lid cooler ::
+      return 1217
+    if or ne material g sub lid S Steam ne s.Bursts add bursts 1 ::
+      return 1218
+    let before s.water
+    write g source clay; write g sub source S Rock
+    ventPore s g q 0 source 0
+    if ne s.water add before 1 ::
+      return 1207
+    for j 0 6 ::
+      write g sub source mul S j hot
+    write g source clay; ventPore s g q 0 source 4
+    if ne s.water add before 2 ::
+      return 1208
+    let edge index C 2; write g edge clay; ventPore s g q 0 edge 0
+    if :2 damp read g edge ::
+      return 1209
+    write g source Wood; conduction s g q 0 source 7 1100
+    if ne material g source Wood ::
+      return 1210
+    conduction s g q 0 source 0 1100
+    if ne material g source Fire ::
+      return 1211
+    write g source Thatch; put s add air Oxygen 0
+    conduction s g q 0 source 0 1100
+    if ne material g source Smoke ::
+      return 1212
+    write g source Ice; conduction s g q 0 source 1 1100
+    if ne material g source Ice ::
+      return 1213
+    conduction s g q 0 source 0 1100
+    if ne read g source Water ::
+      return 1214
+    for j 0 4 ::
+      conduction s g q 0 source 0 1100
+    if ne material g source Steam ::
+      return 1215
+    write g source Water; conduction s g q 0 source 0 16
+    radiate s g q 0 sub source 1 0 184 0
+    if ne read g source Water ::
+      return 1219
+    write g source Grass; radiate s g q 0 sub source 1 0 984 0
+    if ne material g source Smoke ::
+      return 1220
+    write g source or Rock mul Granite 16; conduction s g q 0 source 0 1100
+    if ne read g source or Rock mul Granite 16 ::
+      return 1216
+    return 0
 entry 'wetBasin'
 name waterChecks
 )

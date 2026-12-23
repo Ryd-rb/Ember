@@ -1,6 +1,6 @@
 !g2 (
 bindings ::
-  words view 32; words cells 16777216; words shapes 16384; words state 131072
+  words view 32; words cells 16777216; words shapes 16384; words state 524288
   image stars; image field; image chart; image letters
 decls :
   fn screen f4 index item ::
@@ -109,12 +109,19 @@ decls :
     let a add .5 windZone pos
     let n int a
     return mix opacityAt n r opacityAt ++ n 1 r fract a
+  fn substrateHeat f32 p:f2 ::
+    let x >>> int p.x 3; let y >>> int p.y 3
+    let tile ++ x << y 10
+    let bits get state ++ 262144 >>> tile 2
+    return div float and >>> bits << and tile 3 3 255 f255
   fn light f4 sv:f2 item ::
     let start mul floor sv f8; let sum vec4 zero
     for j 0 2 ::
       for i 0 2 ::
         let v at add start add f2 mul f4 v2 float i float j; let k kind v
         let hot select or eq k 4 eq k 5 one zero
+        if eq v 19 ::
+          set hot mul .67 smooth .22 .89 substrateHeat start
         let open select or eq k 0 or eq k 8 eq k 10 one zero
         let wet select eq k 2 one zero
         let opacity select or eq k 8 eq k 10 mul float >>> v 4 .065 zero
@@ -252,12 +259,20 @@ decls :
       if and eq v 195 and lt r f3120 gt edge .44 ::
         return mix v3 .296 .607 .839 v3 .772 one .959 grain
       let col geology p r grain >>> v 4 sun facing shade farRock detail; set col add col mul v3 .04 .087 .134 local.z
+      if eq v 19 ::
+        let level substrateHeat add floor pos f4096
+        let cracks smooth .49 .83 add mul grain .49 mul noise mul p .32 .51
+        let cinder mul smooth .33 .95 level add .38 mul cracks .77
+        set col add col mul v3 .94 .207 .037 cinder
       let emission add .71 mul .28 noise sub mul p .065 mul time .13
       return add col add mul glow emission near
     if eq k 4 ::
       if eq v 4 ::
         return alloy p r time grain 0
-      return magma p r time grain edge
+      let melt magma p r time grain edge
+      let crust mix v3 .165 .104 .135 v3 .293 .159 .131 grain
+      let seam mul .48 smooth .38 .93 noise mul p .19
+      return mix crust melt sat add seam smooth .06 .74 t
     if eq k 5 ::
       let plume noise sub mul pos .136 mul normal mul time 5.2
       let fuel select ne and v 128 0 min div life f15 .92 div life f7

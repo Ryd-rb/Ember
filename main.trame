@@ -54,14 +54,14 @@ loop ::
   draw vapor storm display 6 128 blend always
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
 memory ::
-  events input; words state 131072; words touches 96; words cells 16777216; words queue 4916272
+  events input; words state 524288; words touches 96; words cells 16777216; words queue 4916272
   words view 32; words shapes 16384; metrics type; words trial 6160
 name Ember
 proofs ::
   addressLaw 1024 1024; downLaw 1021 1021 2; orbitLaw 4194304; stickLaw 65536 2; timeLaw 50001 2 4
   stampLaw 64 64; packingLaw 16 32 64; materialsLaw 16 9 32 32; paletteLaw 10 10
   depthLaw 1500 9 3; compassLaw 64
-  coreLaw 2000 33
+  coreLaw 2000 33; lavaLaw 15 15
 state :4 state touches cells queue
 title 'Ember  •  Trame'
 )

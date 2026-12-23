@@ -95,7 +95,7 @@ decls :
     let x col p; let y row p
     blast s g q bank x y 4 Fire r
     for i 0 8 ::
-      radiate g q bank p i 1210 0
+      radiate s g q bank p i 1210 0
     ret
   fn rainfallRate i moisture dust storm ::
     if le moisture 0 ::

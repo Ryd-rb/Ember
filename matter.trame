@@ -30,10 +30,38 @@ decls :
     if eq k Steam ::
       put s ++ d DewPoint p
     put s a ++ s.a 1; ret
-  fn quench v g:m q:m bank hot wet k r ::
+  fn heatAt i s:r t ::
+    let word get s ++ HeatMap >>> t 2
+    return and >>> word << and t 3 3 255
+  fn heatBed v s:m q:m bank t energy ::
+    let i ++ HeatMap >>> t 2; let shift << and t 3 3
+    put s i or and s.i inv << 255 shift << energy shift
+    if gt energy 0 ::
+      schedule q bank t
+    ret
+  fn freezeMelt v s:m g:m q:m bank p energy ::
+    let k select eq read g p MoltenAlloy Metal or Rock << Basalt 4
+    place g q bank p k; loosen q p
+    let t block p; heatBed s q bank t max energy heatAt s t
+    put s Crusted ++ s.Crusted 1; ret
+  fn meltNeighbors i g:r p ::
+    let n 0
+    for i 0 4 ::
+      set n ++ n select eq material g neighbor p << i 1 Lava 1 0
+    return n
+  fn quench v s:m g:m q:m bank hot wet k r ::
     otherwise eq k Lava ::
-      let cooled select eq read g hot MoltenAlloy Metal or Rock << Basalt 4
-      place g q bank hot cooled; place g q bank wet cell Steam r
+      let v read g hot
+      let fed gt meltNeighbors g hot 0
+      let bath 0
+      for j 0 4 ::
+        set bath ++ bath select eq material g neighbor wet << j 1 Water 1 0
+      otherwise and fed and gt >>> v 4 5 lt bath 2 ::
+        place g q bank hot -- v 80
+      ::
+        freezeMelt s g q bank hot select ge bath 2 126 197
+      place g q bank wet cell Steam r
+      put s Quenched ++ s.Quenched 1
     ::
       place g q bank hot cell Smoke r; place g q bank wet read g wet
     ret
@@ -41,9 +69,9 @@ decls :
     if eq v MoltenAlloy ::
       return 4470
     if eq k Lava ::
-      return ++ 710 ** 37 >>> v 4
+      return ++ 985 ** 12 >>> v 4
     return ++ 330 ** 68 and >>> v 4 7
-  fn radiate v g:m q:m bank p dir temperature r ::
+  fn radiate v s:m g:m q:m bank p dir temperature r ::
     for i 1 9 ::
       set p neighbor p dir
       if inv inside col p row p ::
@@ -52,6 +80,8 @@ decls :
       if le flux 0 ::
         ret
       if eq k Water ::
+        if le flux 100 ::
+          ret
         let level ++ >>> v 4 ++ 1 >>> flux 8
         place g q bank p select ge level 14 cell Steam r or Water << level 4; ret
       if or eq k Ice eq k Snow ::
@@ -59,33 +89,106 @@ decls :
       if ne and Fuel :2 bits k 0 ::
         let chance select eq k Wood 15 7
         if and gt flux 205 eq and r chance 0 ::
-          place g q bank p :3 heat k r
+          let lit :3 ignition s p
+          place g q bank p select lit :3 heat k r cell Smoke r
         ret
       if eq and Breath :2 bits k 0 ::
         ret
     ret
-  fn reaction b g:m q:m bank p v r ::
+  fn ventPore v s:m g:m q:m bank p r ::
+    let dir ++ :2 nadir p 4; let u neighbor p dir; let layer 0
+    place g q bank p and read g p 127
+    put s Fumaroles ++ s.Fumaroles 1
+    for j 0 5 ::
+      if inv inside col u row u ::
+        addCloud s p Steam; ret
+      let k material g u
+      if eq k Air ::
+        if ge layer 2 ::
+          let plume neighbor u dir
+          if and inside col plume row plume eq material g plume Air ::
+            let neck neighbor u ++ dir 4
+            place g q bank plume read g neck; place g q bank neck cell Steam r
+            put s Bursts ++ s.Bursts 1; ret
+        place g q bank u cell Steam r; ret
+      if ne k Lava ::
+        addCloud s p Steam; ret
+      set u neighbor u dir; set layer ++ layer 1
+    addCloud s p Steam; ret
+  fn conduction v s:m g:m q:m bank p r temp ::
+    let v read g p; let k kind v
+    if :2 damp v ::
+      if gt temp 130 ::
+        ventPore s g q bank p r
+      ret
+    if ne and Fuel :2 bits k 0 ::
+      let delay select eq k Wood 31 select eq k Thatch 7 3
+      if and gt temp 365 eq and r delay 0 ::
+        let lit :3 ignition s p
+        place g q bank p select lit :3 heat k r cell Smoke r
+      ret
+    if or eq k Ice eq k Snow ::
+      let delay select eq k Ice 7 1
+      if eq and r delay 0 ::
+        place g q bank p Water
+      ret
+    if and eq k Water gt temp 100 ::
+      let heat ++ >>> v 4 ++ 1 >>> temp 8
+      place g q bank p select ge heat 14 cell Steam r or Water << heat 4
+    ret
+  fn linger v s:m g:m q:m bank t start tick level ::
+    if ne and tick 7 0 ::
+      schedule q bank t; ret
+    let loss 1
+    for j 0 8 ::
+      let i and ++ tick j 63
+      let p ++ start index and i 7 >>> i 3
+      if eq read g p or Rock << Basalt 4 ::
+        let r hash p tick s.Seed
+        let up ++ :2 nadir p 4
+        let top neighbor p up
+        if eq material g top Water ::
+          set loss ++ loss 3
+        conduction s g q bank top r ** level 4
+        if gt level 96 ::
+          radiate s g q bank p and >>> r 6 7 ** level 4 r
+    heatBed s q bank t max 0 -- level loss; ret
+  fn mobility i v ::
+    let heat >>> v 4
+    return select eq v MoltenAlloy 3 select ge heat 12 1 select ge heat 7 3 select ge heat 4 7 15
+  fn reaction b s:m g:m q:m bank p v r ::
     let k kind v
-    let e material g ++ p 1; let s material g ++ p S
+    let e material g ++ p 1; let south material g ++ p S
     let w material g -- p 1; let n material g -- p S
-    let wet select eq e Water ++ p 1 select eq s Water ++ p S select eq w Water -- p 1 select eq n Water -- p S 0
+    let wet select eq e Water ++ p 1 select eq south Water ++ p S select eq w Water -- p 1 select eq n Water -- p S 0
     if ne wet 0 ::
-      quench g q bank p wet k r; return +
-    let air ne and Breath :5 bits e s w n 0
+      quench s g q bank p wet k r; return +
+    let air ne and Breath :5 bits e south w n 0
     let temp warmth k v
     if eq and r 3 0 ::
-      radiate g q bank p and >>> r 3 7 temp >>> r 12
-    if eq k Lava ::
+      radiate s g q bank p and >>> r 3 7 temp >>> r 12
+    if ne k Lava ::
+      return -
+    if eq v MoltenAlloy ::
       if air ::
         schedule q bank block p
-        if eq and >>> r 6 127 0 ::
-          if eq v MoltenAlloy ::
-            if gt :2 radial p ++ OuterCore 96 ::
-              place g q bank p Metal; return +
-            return -
-          let crust select le v 31 or Rock << Basalt 4 -- v 16
-          place g q bank p crust; return +
+        if and eq and >>> r 6 127 0 gt :2 radial p ++ OuterCore 96 ::
+          freezeMelt s g q bank p 241; return +
       return -
+    let fed meltNeighbors g p
+    if eq fed 4 ::
+      return -
+    let target neighbor p << and >>> r 10 3 1
+    conduction s g q bank target >>> r 12 temp
+    schedule q bank block p
+    let sheltered or gt fed 1 gt heatAt s block p 90
+    let loss select air select sheltered 127 31 select sheltered 511 127
+    if eq and >>> r 4 loss 0 ::
+      otherwise le v 31 ::
+        freezeMelt s g q bank p 244
+      ::
+        place g q bank p -- v 16
+      return +
     return -
   fn notice v s:m p k ::
     let h :2 radial p
@@ -336,7 +439,7 @@ decls :
       if ne and r 3 0 ::
         ret
     if or eq k Fire eq k Lava ::
-      if reaction g q bank p v r ::
+      if reaction s g q bank p v r ::
         ret
     if gas ::
       set down ++ down 4
@@ -353,7 +456,7 @@ decls :
       let u and read g -- p S 14; let bottom and read g ++ p S 14
       let hot select eq e Lava ++ p 1 select eq bottom Lava ++ p S select eq w Lava -- p 1 select eq u Lava -- p S 0
       if ne hot 0 ::
-        quench g q bank hot p material g hot r; ret
+        quench s g q bank hot p material g hot r; ret
       if gt v 15 ::
         schedule q bank block p
         if eq and r 127 0 ::
@@ -361,7 +464,7 @@ decls :
       set flow incoming q p tick
       if fountain g q bank p v flow tick ::
         ret
-    let slow and eq k Lava ne and >>> r 10 3 0
+    let slow and eq k Lava ne and >>> r 10 mobility v 0
     if and inv gas gt max abs a abs b 1 ::
       let dest neighbor p down
       if eq read g dest Air ::
@@ -393,7 +496,7 @@ decls :
     if slide g q bank p -- down d k gas slow ::
       ret
     if and inv gas inv slow ::
-      let range select eq k Lava 3 24
+      let range select eq k Lava ++ 1 >>> v 6 24
       let normal direction a b gt ** 5 min abs a abs b ** 2 max abs a abs b
       if spill g q bank p normal ++ normal d range ::
         ret
@@ -424,6 +527,9 @@ decls :
             ::
               set active ++ active 1
               let start index << and tileID 1023 3 << >>> tileID 10 3
+              let heat heatAt s tileID
+              if gt heat 0 ::
+                linger s g q next tileID start tick heat
               for group 0 16 ::
                 let part xor group >>> mask 2; let packed get g ++ << tileID 4 part
                 if ne packed 0 ::
