@@ -787,6 +787,8 @@ decls :
     let p get state ++ d select forge 13 16
     if or eq p 0 gt fixed 6 f4 ::
       return v4 f-2 f-2 zero one
+    if and ne and item 1 0 ne kind at add unpack p f4096 6 ::
+      return v4 f-2 f-2 zero one
     let h float get state ++ d 17
     return quad index sitePoint item select forge f15 add f14 mul h .5
   fn workshop f4 sv:f2 item ::

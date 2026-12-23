@@ -10,6 +10,7 @@ Cable 35
 Hoist 36
 Prospects 37
 Tailings 38
+Firebed 96
 IngotTime 39
 Pick 22
 Hammer 23
@@ -116,6 +117,10 @@ decls :
       let p polar a ++ radial floor 2
       if ne material g p Air ::
         return -
+      let base :3 neighbor floor ++ :2 nadir floor 4
+      if and ne base p ne material g base Air ::
+        return -
+      place g q bank base or Rock << Basalt 4
       place g q bank p or Rock << Basalt 4
       put s anvil p; put s rock -- s.rock 4
     if or gt s.time 0 or eq s.iron 0 eq s.wood 0 ::
@@ -195,7 +200,11 @@ decls :
   fn foundry v s:m g:r house ::
     let d storehouse house; let hot ++ d ForgeTime; let anvil ++ d Furnace
     put s hot max 0 -- s.hot 1
-    if ne material g s.anvil Rock ::
+    let entry ++ d DigSite
+    if and ne s.entry 0 and gt get s ++ d DigDepth 0 eq get s ++ d Digger 0 ::
+      if ne material g s.entry Wood ::
+        put s entry 0; put s ++ d DigDepth 0
+    if ne read g s.anvil or Rock << Basalt 4 ::
       put s anvil 0; put s hot 0
     ret
 entry 'foundry'

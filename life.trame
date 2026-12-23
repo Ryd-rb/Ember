@@ -151,7 +151,20 @@ decls :
     if ne material g pos Air ::
       return -
     place g q bank pos :3 heat Wood r; put s ++ house 5 240; put s ++ house 14 pos
+    put s ++ storehouse house Firebed p
     put s Fires ++ s.Fires 1; return +
+  fn tendPit v s:m g:m q:m bank house ::
+    let spot ++ house 14
+    if eq s.spot 0 ::
+      ret
+    let bed ++ storehouse house Firebed
+    let k material g s.bed
+    if or :2 soil k eq k Ice ::
+      ret
+    let p s.spot; let fuel :3 read g p
+    if eq and fuel 15 Fire ::
+      place g q bank p and fuel 127
+    put s spot 0; put s bed 0; put s ++ house 5 0; ret
   fn field v s:m g:m q:m bank house ::
     let plot ++ house 13; let sprig ++ house 6; let stage ++ house 15
     let a s.plot
@@ -161,22 +174,20 @@ decls :
     if or ge s.stage 4 or lt :3 daylight s a 0 lt :4 temperature s a get s ++ house 1 1 ::
       ret
     let base surface s g a
-    let ground select eq base 0 0 radial base; let p polar a ++ ++ ground 2 s.stage
-    if eq p s.sprig ::
-      set p polar a ++ ++ ground 3 s.stage
-    if or or eq base 0 lt ground Sea ne material g p Air ::
+    let last select eq s.stage 0 base s.sprig
+    let p select eq last 0 0 neighbor last ++ nadir last 4
+    if or eq base 0 or lt radial base Sea ne material g p Air ::
       put s plot and ++ s.house -- and hash house s.Tick s.Seed 63 32 32767
       put s sprig 0; put s stage 0; ret
     place g q bank p or Grass << ++ 8 s.stage 4
     put s sprig p; put s stage ++ s.stage 1; ret
   fn reap v s:m g:m q:m bank id house ::
-    let plot ++ house 13; let sprig ++ house 6; let stage ++ house 15
-    let stores ++ house 2; let base radial s.sprig
-    let crop 0
-    for i neg 1 5 ::
-      let p polar s.plot -- base i
+    let sprig ++ house 6; let stage ++ house 15
+    let stores ++ house 2; let p s.sprig; let crop 0
+    for i 0 s.stage ::
       if eq material g p Grass ::
         place g q bank p Air; set crop ++ crop 1
+      set p neighbor p nadir p
     put s stores min 64 ++ s.stores ** crop 2
     let straw ++ storehouse house Sticks; put s straw min 64 ++ s.straw >>> crop 1
     put s sprig 0; put s stage 0; occupy s id Harvest 16; ret
@@ -639,7 +650,7 @@ decls :
           upkeep s g q bank id
     let town village and s.Tick 15
     if gt get s ++ town 9 0 ::
-      foundry s g town; surveyPlot s g q bank town; standWatch s g town
+      tendPit s g q bank town; foundry s g town; surveyPlot s g q bank town; standWatch s g town
       splitLogs s g q bank town
       if eq and s.Tick 112 0 ::
         commons s g q bank town

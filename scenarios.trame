@@ -944,7 +944,7 @@ decls :
     if or ne s.soot 0 ne material g cloud Ash ::
       return 583
     let sap herb 1; let oak polar a add h 4; write g oak Wood
-    remember s sap Sapling a oak 4 325
+    write g add oak S Soil; remember s sap Sapling a oak 4 325
     put s add z 6 3; put s z 10; put s Season 0; tend s g q 0 sap 0
     if or ne get s add z 6 2 ne get s add sap 4 6 ::
       return 584
@@ -2574,6 +2574,68 @@ decls :
     if or ne s.Rainfall count or ne s.SmokeFilm 2 ne material g block Rock ::
       return 958
     return 0
+  fn anchorTests i s:m g:m q:m ::
+    blank s g q 947
+    let house village 0; let d :2 storehouse house
+    for i 0 256 ::
+      put s add d i 0
+    put s house 32754; let p polar 0 3350; put s Heights 3350
+    write g p Soil
+    let spot add house 14; let bed add d Firebed
+    if inv :7 hearth s g q 0 house 510 ::
+      return 959
+    let pit s.spot
+    tendPit s g q 0 house
+    if or ne s.bed p ne s.spot pit ::
+      return 960
+    place g q 0 p Air; tendPit s g q 0 house
+    if or ne s.spot 0 or ne s.bed 0 ne and read g pit 128 0 ::
+      return 961
+    write g p Soil; write g pit Air
+    if inv :7 hearth s g q 0 house 40 ::
+      return 962
+    place g q 0 pit Smoke; place g q 0 p Air
+    tendPit s g q 0 house
+    if or ne s.spot 0 ne material g pit Smoke ::
+      return 963
+    let plant herb 17; let tip sub p S
+    write g pit Air; write g p Soil
+    if inv :9 sprout s g q 0 plant Meadow 0 35 ::
+      return 964
+    flourish s g q 0 plant; let top get s add plant 6
+    if or eq tip top or ne material g top Grass gt :3 distanceTo tip top 1 ::
+      return 965
+    place g q 0 p Air; tend s g q 0 plant 4
+    if or ne s.plant 0 eq q.Loads 0 ::
+      return 966
+    let hatch add d DigSite
+    put s hatch tip; put s add d DigDepth 8
+    write g tip Wood; foundry s g house
+    if ne s.hatch tip ::
+      return 967
+    place g q 0 tip Air; foundry s g house
+    if or ne s.hatch 0 ne get s add d DigDepth 0 ::
+      return 968
+    put s house 6; put s add d Stonework 15; put s add d MetalOre 4; put s add house 3 3
+    write g p Rock; write g tip Water; write g pit Air
+    if :7 forge s g q 0 house d ::
+      return 969
+    write g tip Air
+    if inv :7 forge s g q 0 house d ::
+      return 970
+    if or ne material g tip Rock ne material g pit Rock ::
+      return 971
+    put s add house 13 0; put s add house 6 0; put s add house 15 0
+    put s Calendar 0; put s Solar 0; put s add house 1 3350
+    write g p Soil; write g tip Air; write g pit Air
+    field s g q 0 house; field s g q 0 house
+    if or ne material g tip Grass ne material g pit Grass ::
+      return 972
+    let food add house 2; let before s.food
+    write g tip Ash; reap s g q 0 animal 0 house
+    if or ne s.food add before 2 or ne material g tip Ash ne material g pit Air ::
+      return 973
+    return 0
   fn validate i s:m t:m v:m g:m q:m e:m d:m m:r ::
     let code :9 verify s t v g q e d m
     if ne code 0 ::
@@ -2668,7 +2730,10 @@ decls :
     set code tideland s g q
     if ne code 0 ::
       return code
-    return ventChecks s g q
+    set code ventChecks s g q
+    if ne code 0 ::
+      return code
+    return anchorTests s g q
 entry 'validate'
 name scenarios
 )

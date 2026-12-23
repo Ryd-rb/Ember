@@ -13,7 +13,7 @@ decls :
   fn remember v s:m id species a p age seed ::
     put s id species; put s ++ id 1 a; put s ++ id 2 radial p
     put s ++ id 3 p; put s ++ id 4 age; put s ++ id 5 seed
-    put s ++ id 6 0; put s ++ id 7 0; ret
+    put s ++ id 6 select eq species Meadow p 0; put s ++ id 7 0; ret
   fn sprout b s:m g:m q:m bank id species a seed ::
     let p surface s g a
     if eq p 0 ::
@@ -34,7 +34,7 @@ decls :
       put s ++ id 6 p
     put s Sprouts ++ s.Sprouts 1; return +
   fn flourish v s:m g:m q:m bank id ::
-    let species s.id; let a get s ++ id 1; let h get s ++ id 2; let seed get s ++ id 5
+    let species s.id; let seed get s ++ id 5
     let step ++ id 4; let age min 48 ++ s.step 1; put s step age
     if eq species Sapling ::
       if or eq age 10 eq age 32 ::
@@ -44,10 +44,13 @@ decls :
       ret
     if eq species Algae ::
       ret
-    let height min age ++ 2 and seed 3
-    let p polar ++ a >> :2 sinq ++ ** height 91 seed 9 ++ h height
+    let tip ++ id 6
+    if or gt age ++ 2 and seed 3 ne material g s.tip Grass ::
+      ret
+    let bend -- rem abs >> :2 sinq ++ ** age 91 seed 5 3 1
+    let p :3 neighbor s.tip ++ ++ :2 nadir s.tip 4 bend
     if eq material g p Air ::
-      place g q bank p cell Grass seed
+      place g q bank p cell Grass seed; put s tip p
     ret
   fn scatter b s:m g:m q:m bank id r ::
     let distance ++ select eq s.id Sapling 52 5 and r 63
@@ -66,6 +69,13 @@ decls :
       if ge s.stress 12 ::
         put s id 0
     return -
+  fn anchored b g:r p ::
+    let d :2 nadir p
+    for j neg 1 2 ::
+      let k material g :3 neighbor p ++ d j
+      if or :2 soil k eq k Ice ::
+        return +
+    return -
   fn tend v s:m g:m q:m bank id r ::
     let species s.id
     if eq species 0 ::
@@ -78,6 +88,8 @@ decls :
     ::
       if ne k select eq species Sapling Wood Grass ::
         put s id 0; ret
+      if inv anchored g p ::
+        put s id 0; loosen q p; ret
       let a get s ++ id 1; let water get s zone a
       leafGas s a -
       let minerals ++ zone a 6
