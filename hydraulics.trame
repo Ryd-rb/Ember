@@ -15,22 +15,22 @@ decls :
   fn rim i g:r q:m bank p down side limit ::
     let up ++ down 4; let best 0; let high potential q.Forebay
     for j 0 160 ::
-      let across neighbor p side; let edge p
+      let across neighbor p side; let edge p; let v :3 read g across
       for drop 0 2 ::
-        if ne material g across Water ::
-          if inv outletRoom g across ::
+        if ne and v 15 Water ::
+          if inv :4 acceptsWater g across v ::
             return best
           set edge neighbor edge down
           if ne material g edge Water ::
             return best
-          set across neighbor across down
-      if ne material g across Water ::
+          set across neighbor across down; set v :3 read g across
+      if ne and v 15 Water ::
         return best
-      let above neighbor across up
+      let above neighbor across up; let sky :3 read g above
       for lift 0 2 ::
-        if eq material g above Water ::
-          set across above; set above neighbor across up
-      if inv outletRoom g above ::
+        if eq and sky 15 Water ::
+          set across above; set above neighbor across up; set sky :3 read g above
+      if inv :4 acceptsWater g above sky ::
         return best
       let head potential above
       if and lt head limit inside col above row above ::
@@ -55,16 +55,17 @@ decls :
         set capacity select and le -- count first 7 le exposed 8 Conduit Volume
       for i 0 4 ::
         let dest neighbor point << i 1
-        let v :3 read g dest; let k and v 15
-        otherwise eq k Water ::
-          if and lt count capacity inv tagged q dest ::
-            channel q count dest; set count ++ count 1
-        ::
-          if :4 acceptsWater g dest v ::
-            set exposed ++ exposed 1; let energy potential dest
-            if and lt energy low inside col dest row dest ::
-              if inv moved q bank dest ::
-                set low energy; set outlet dest; put q Outflow << i 1
+        if inv tagged q dest ::
+          let v :3 read g dest; let k and v 15
+          otherwise eq k Water ::
+            if lt count capacity ::
+              channel q count dest; set count ++ count 1
+          ::
+            if :4 acceptsWater g dest v ::
+              set exposed ++ exposed 1; let energy potential dest
+              if and lt energy low inside col dest row dest ::
+                if inv moved q bank dest ::
+                  set low energy; set outlet dest; put q Outflow << i 1
     for i 0 count ::
       unset q Seen get q ++ Stack i
     if and eq outlet 0 and ge count Volume ge exposed 12 ::

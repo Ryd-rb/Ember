@@ -37,8 +37,8 @@ decls :
       if ne plant 0 ::
         return or plant << v 8
     return v
-  fn collect v g:r q:m i p ::
-    raiseBit q Seen p; put q ++ Stack i p; put q ++ Values i structure g p; ret
+  fn collect v q:m i p pair ::
+    raiseBit q Seen p; put q ++ Stack i p; put q ++ Values i pair; ret
   fn substrate b g:r p dir ::
     for i 0 80 ::
       set p neighbor p dir
@@ -46,7 +46,7 @@ decls :
         return -
     return +
   fn cluster i g:r q:m bank seed start dir ::
-    collect g q start seed
+    collect q start seed structure g seed
     let end ++ start 1; let loaded -
     let wet -; let covered +; put q ShiftDirection dir
     for i start Limit ::
@@ -72,13 +72,13 @@ decls :
         let d neighbor p j
         if inv inside col d row d ::
           return neg end
-        let k and structure g d 15; let bit :2 bits k
+        let pair structure g d; let k and pair 15; let bit :2 bits k
         let ahead and eq j dir ne and Bound bit 0
         otherwise or ahead ne and mask bit 0 ::
           if inv tagged q d ::
             if ge end Limit ::
               return neg end
-            collect g q end d; set end ++ end 1
+            collect q end d pair; set end ++ end 1
         ::
           if and eq j and ++ dir 4 7 ne k Water ::
             set covered -

@@ -228,7 +228,9 @@ decls :
         if and eq and >>> r 6 127 0 gt :2 radial p ++ OuterCore 96 ::
           freezeMelt s g q bank p 241; return +
       return -
-    let fed meltNeighbors g p
+    let horizontal ++ select eq e Lava 1 0 select eq w Lava 1 0
+    let vertical ++ select eq n Lava 1 0 select eq south Lava 1 0
+    let fed ++ horizontal vertical
     if eq fed 4 ::
       return -
     let target neighbor p << and >>> r 10 3 1
@@ -309,11 +311,12 @@ decls :
     if inv permeable v ::
       return -
     return wetSpace g p
-  fn waterGap b g:r p ::
-    let v read g p
+  fn gapFor b g:r p v ::
     if eq v Air ::
       return +
     return floodable g p v
+  fn waterGap b g:r p ::
+    return gapFor g p read g p
   fn acceptsWater b g:r p v ::
     if ne and Breath :2 bits kind v 0 ::
       return +
@@ -448,7 +451,7 @@ decls :
       return -
     let other read g dest; let t kind other
     if ne t Air ::
-      if gas ::
+      if or gas eq k t ::
         return -
       let loose or ne and Breath :2 bits t 0 and eq t Fire eq and other 128 0
       if inv and eq k Water floodable g dest other ::
@@ -533,14 +536,15 @@ decls :
       if fountain g q bank p v flow tick ::
         ret
     let slow and eq k Lava ne and >>> r 10 mobility v 0
+    let same -
     if and inv gas gt max abs a abs b 1 ::
-      let dest neighbor p down
+      let dest neighbor p down; let face read g dest; set same eq kind face k
       otherwise eq k Water ::
-        if waterGap g dest ::
+        if gapFor g dest face ::
           if flowCorner g p down + ::
             rapid g q bank p v dest down tick flow; ret
       ::
-        if eq read g dest Air ::
+        if eq face Air ::
           if flowCorner g p down - ::
             if slow ::
               schedule q bank block p; ret
@@ -549,8 +553,9 @@ decls :
       if impact g q bank p v down side tick flow ::
         ret
     let lead select and gas eq and >>> r 16 3 0 ++ down side down
-    if slide g q bank p lead k gas slow ::
-      ret
+    if inv same ::
+      if slide g q bank p lead k gas slow ::
+        ret
     if slide g q bank p select eq lead down ++ down side down k gas slow ::
       ret
     if slide g q bank p -- down side k gas slow ::
