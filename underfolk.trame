@@ -56,7 +56,7 @@ decls :
     ret
   fn blockAt i s:r den j ::
     let side select eq and j 1 0 neg 1 1
-    let gap min 24 >>> s.den 2
+    let gap ++ 22 rem and get s ++ den 8 32767 3
     return ** side ++ >>> gap 1 ** gap >>> j 1
   fn blueprint i s:r den ::
     let works get s ++ den Works
@@ -64,6 +64,18 @@ decls :
       if eq and works :2 bits j 0 ::
         return j
     return 8
+  fn hallRow v s:m g:m q:m bank den j ::
+    let here site den j; let x blockAt s den j
+    for i 3 8 ::
+      let other site den i
+      if and ne s.other 0 ne i j ::
+        let gap -- blockAt s den i x
+        if le abs gap 25 ::
+          let left select gt gap 0 here other; let right select gt gap 0 other here
+          let src get s ++ left 5; let dst get s ++ right 5
+          if :7 roofBeam g q bank src dst get s ++ here 1 ::
+            put s ++ left 7 dst
+    ret
   fn raiseHall b s:m g:m q:m bank den j ::
     let rock ++ den Rubble; let steel ++ den Bricks
     let price select eq j 0 3 4
@@ -93,6 +105,7 @@ decls :
           if eq material g stake Air ::
             place g q bank stake :3 cell Wood ++ seed h
         place g q bank crest Thatch
+      put s ++ lot 7 0; hallRow s g q bank den j
     let works ++ den Works; put s works or s.works bits j
     put s rock -- s.rock price
     if ge j 3 ::
@@ -107,11 +120,19 @@ decls :
     for j 0 8 ::
       let lot site den j
       if ne s.lot 0 ::
+        let link ++ lot 7
+        if ne s.link 0 ::
+          if inv :5 hasBeam g get s ++ lot 5 s.link - ::
+            put s link 0
         let burnt ge get s ++ lot 6 14
         if or burnt ne read g s.lot get s ++ lot 3 ::
           if burnt ::
             put s Ruins ++ s.Ruins 1
-          put s lot 0; put s works and s.works inv :2 bits j
+          put s lot 0; put s link 0; put s works and s.works inv :2 bits j
+          for i 3 8 ::
+            let end ++ site den i 7
+            if eq s.end get s ++ lot 5 ::
+              put s end 0
           put s Castles -- s.Castles 1
           if eq j 0 ::
             put s Forges -- s.Forges 1

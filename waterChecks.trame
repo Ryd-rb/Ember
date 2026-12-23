@@ -486,6 +486,76 @@ decls :
     if ne :4 nativeRange s Crab 70 Tundra ::
       return 1334
     return 0
+  fn neighborhood i s:m g:m q:m ::
+    blank s g q 703
+    for i Villages add Villages 256 ::
+      put s i 0
+    for i Houses add Houses 4096 ::
+      put s i 0
+    let house village 0; let other village 1; let lot :3 lodge other 0
+    put s house 480; put s other 32719; put s add other 4 1
+    put s lot polar 32763 3370; put s add lot 1 32763
+    if :4 freePlot s house 5 ::
+      return 1335
+    if inv :4 freePlot s house 44 ::
+      return 1336
+    put s lot 0; put s add other 4 0; put s house 0; put s add house 3 19
+    for j neg 92 94 ::
+      let a and j 32767
+      put s add Heights a 3350
+      for h 3348 3351 ::
+        write g polar a h Soil
+    let l :3 lodge house 0; let far :3 lodge house 2
+    put s add house 9 8
+    for j 0 3 ::
+      if inv :7 cottage s g q 0 house j ::
+        return 1337
+    let end get s add l 10; let start get s add far 11
+    if or ne end get s add far 8 inv :5 hasBeam g start end - ::
+      return 1338
+    if or :5 hasBeam g start start - :5 hasBeam g start add start 31 + ::
+      return 1339
+    let dist abs sub :2 col end :2 col start
+    let gap :5 beamPos start end div dist 2 dist
+    write g gap Water
+    if :7 roofBeam g q 0 start end 6 ::
+      return 1340
+    upkeep s g q 0 house
+    joinRow s g q 0 house far
+    if or ne material g gap Water ne get s add far 8 0 ::
+      return 1341
+    write g gap Air
+    joinRow s g q 0 house far
+    if ne get s add far 8 end ::
+      return 1342
+    write g s.l Air; upkeep s g q 0 house
+    if or ne get s add far 8 0 eq s.far 0 ::
+      return 1343
+    let den Deep
+    for i 0 256 ::
+      put s add den i 0
+    put s den 120; put s add den 12 polar 0 2750
+    put s add den Rubble 50; put s add den Bricks 8
+    for j neg 90 91 ::
+      write g :5 paving s den j 0 Rock
+    for i 3 8 ::
+      if inv :7 raiseHall s g q 0 den i ::
+        return 1344
+    let home :3 site den 3; let next :3 site den 5
+    let left get s add home 5; let right get s add next 5
+    if or ne get s add home 7 right lt abs sub :2 col left :2 col right 22 ::
+      return 1345
+    write g add left 10 Water; maintain s g den
+    hallRow s g q 0 den 3
+    if ne get s add home 7 0 ::
+      return 1346
+    write g add left 10 Wood; hallRow s g q 0 den 3
+    if ne get s add home 7 right ::
+      return 1347
+    write g s.next Air; maintain s g den
+    if or ne get s add home 7 0 eq s.home 0 ::
+      return 1348
+    return 0
 entry 'wetBasin'
 name waterChecks
 )

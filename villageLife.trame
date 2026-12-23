@@ -157,14 +157,59 @@ decls :
           let p ++ spare j; put s ++ need j s.p; put s p 0
       put s delay 0
     ret
-  fn freePlot b s:r house a ::
-    if lt abs arc a ++ s.house 14 23 ::
+  fn clearRow b s:r town a ::
+    if lt abs arc a ++ s.town 14 23 ::
       return -
     for j 0 Lots ::
-      let l lodge house j
+      let l lodge town j
       if and ne s.l 0 lt abs arc a get s ++ l 1 34 ::
         return -
     return +
+  fn freePlot b s:r house a ::
+    if inv clearRow s house a ::
+      return -
+    for i 0 Towns ::
+      let town village i
+      if and ne town house and gt get s ++ town 4 0 lt abs arc a s.town 460 ::
+        if inv clearRow s town a ::
+          return -
+    return +
+  fn beamPos i a b j dist ::
+    let x ++ col a */ -- col b col a j dist
+    let y ++ row a */ -- row b row a j dist
+    return :3 index x y
+  fn hasBeam b g:r a b erect:b ::
+    let dist max abs -- col a col b abs -- row a row b
+    if or gt dist 30 lt dist 2 ::
+      return -
+    for j 0 ++ dist 1 ::
+      let p beamPos a b j dist; let k material g p
+      let inner and gt j 0 lt j dist
+      let good or eq k Wood eq k Thatch
+      if inv or good and inner and erect eq k Air ::
+        return -
+    return +
+  fn roofBeam b g:m q:m bank a b seed ::
+    if inv hasBeam g a b + ::
+      return -
+    let dist max abs -- col a col b abs -- row a row b
+    for j 1 dist ::
+      let p beamPos a b j dist
+      if eq material g p Air ::
+        place g q bank p :3 cell Wood ++ seed j
+    return +
+  fn joinRow v s:m g:m q:m bank house l ::
+    let a get s ++ l 1; let h get s ++ l 6
+    for j 0 Lots ::
+      let other lodge house j
+      if and ne s.other 0 ne l other ::
+        let delta arc get s ++ other 1 a
+        if and le abs delta 45 le abs -- h get s ++ other 6 4 ::
+          let left select gt delta 0 l other; let right select gt delta 0 other l
+          let src get s ++ left 11; let dst get s ++ right 10
+          if roofBeam g q bank src dst get s ++ l 2 ::
+            put s ++ left 8 dst
+    ret
   fn salvage v s:m town value ::
     let d storehouse town; let k and value 15
     if :2 damp value ::
@@ -232,7 +277,8 @@ decls :
       let tile polar ++ a j ++ h 12
       if eq material g tile Air ::
         place g q bank tile or Thatch << and r 15 4
-    put s ++ l 12 0; put s ++ l 14 0; put s ++ l 15 crown
+    put s ++ l 12 0; put s ++ l 13 0; put s ++ l 14 0; put s ++ l 15 crown
+    joinRow s g q bank house l
     let count ++ house 4; put s count ++ s.count 1
     let timber ++ house 3; put s timber -- s.timber 3; put s Huts ++ s.Huts 1; return +
   fn clearable b k ::
@@ -252,6 +298,10 @@ decls :
         let d storehouse house; let alarm ++ d Alarm
         let p s.l; let crown get s ++ l 15
         let left get s ++ l 10; let right get s ++ l 11
+        let porch ++ l 8
+        if ne s.porch 0 ::
+          if inv hasBeam g right s.porch - ::
+            put s porch 0
         let posts or eq material g left Wood eq material g right Wood
         let cinder select eq material g p Fire p select eq material g crown Fire crown select eq material g left Fire left select eq material g right Fire right 0
         let damage ++ l 12; put s ++ l 14 cinder
@@ -262,7 +312,11 @@ decls :
         let limit select gt get s ++ l 13 0 42 17
         let gone or ge s.damage limit and broken and eq cinder 0 eq s.damage 0
         if gone ::
-          put s l 0; put s count -- s.count 1; put s Huts -- s.Huts 1
+          put s l 0; put s porch 0; put s count -- s.count 1; put s Huts -- s.Huts 1
+          for j 0 Lots ::
+            let end ++ lodge house j 8
+            if eq s.end left ::
+              put s end 0
           put s Ruins ++ s.Ruins 1; put s ++ d Trash p
         if and inv gone and gt s.damage 0 eq cinder 0 ::
           let stock ++ house 3

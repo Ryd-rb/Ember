@@ -1302,6 +1302,53 @@ decls :
         return vec4 dye one
     let d sub p v2 zero f4
     return vec4 gold mul select eq form 0 .51 .158 exp2 mul -.009 dot d d
+  fn joinPoint i item end ::
+    if lt item 256 ::
+      let l ++ 94208 << item 4
+      return get state ++ l select eq end 0 11 8
+    let l underSlot -- item 256
+    return get state ++ l select eq end 0 5 7
+  fn gallery f4 index item ::
+    let a select lt item 256 ++ 94208 << item 4 underSlot max 0 -- item 256
+    let start joinPoint item 0; let finish joinPoint item 1
+    if or gt fixed 6 f4 or eq get state a 0 eq finish 0 ::
+      return v4 f-2 f-2 zero one
+    let center mul .5 add unpack start unpack finish
+    if gt length sub unpack start unpack finish f43 ::
+      return v4 f-2 f-2 zero one
+    let k kind at add center f4096
+    if and ne k 6 and ne k 15 ne k 5 ::
+      let pos add center f4096
+      let high kind at add pos v2 zero one; let low kind at sub pos v2 zero one
+      let left kind at sub pos v2 one zero; let right kind at add pos v2 one zero
+      if and and ne high 6 ne low 6 and ne left 6 ne right 6 ::
+        return v4 f-2 f-2 zero one
+    return quad index center f27
+  fn arcade f4 sv:f2 item ::
+    let a unpack joinPoint item 0; let b unpack joinPoint item 1
+    let span sub b a; let lengthAB max one length span
+    let center mul .5 add a b; let up div center max one length center
+    let delta sub world sv center; let across div span lengthAB
+    let x round dot across delta; let u abs x; let y round dot up sub delta mul x across
+    let w mul .5 lengthAB
+    if gt u add w one ::
+      return vec4 zero
+    let human lt item 256
+    let ash v3 .193 .124 .122; let stone v3 .271 .238 .34; let lantern v3 one .716 .278
+    let shade select human add .54 mul .51 smooth -.32 .37 dot up solar one
+    let cap select human v3 .753 .482 .236 v3 .474 .435 .555
+    let post select human ash stone
+    let rift sub w u
+    let rim select human f2 f3
+    if and ge y one le y rim ::
+      let grain add .825 mul .28 hash v2 x float item
+      return vec4 mul cap mul shade grain one
+    if or eq y zero and ge y f-4 ge neg y mul f2 rift ::
+      return vec4 mul post shade one
+    if and eq u zero and ge y f-3 lt y zero ::
+      let tick mul .073 val 2
+      return vec4 select lt y f-1 mul lantern add .86 mul .13 sin tick post one
+    return vec4 lantern mul .22 exp2 mul -.16 add mul x x mul add y f3 add y f3
   fn weatherPos f2 item ::
     let dt div float get state 16 f1000000
     let angle add float get state ++ 131712 item mul dt float get state ++ 131840 item
@@ -1437,5 +1484,6 @@ entries ::
   vertex 'tower'; fragment 'citadel'; vertex 'vapor'; fragment 'storm'
   vertex 'fort'; fragment 'guardPost'; vertex 'arrow'; fragment 'shaft'
   vertex 'kelp'; fragment 'frond'; vertex 'industry'; fragment 'workshop'
+  vertex 'gallery'; fragment 'arcade'
 name optics
 )
