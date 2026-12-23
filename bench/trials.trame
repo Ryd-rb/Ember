@@ -220,6 +220,111 @@ decls :
       if or ne ctl.DCount 1 ne occupants.0 25 ::
         put status 151 7751
     ret
+  fn setupBacklog v ::
+    if and eq ctl.DDev 331 eq input.14 0 ::
+      blank state cells queue 1337
+      for tileX 324 356 ::
+        let id ++ tileX << 40 10
+        for word 0 16 ::
+          put cells ++ << id 4 word 185273099
+        schedule queue 0 id
+      let grain :3 index C 640
+      write cells grain Sand; schedule queue 0 :2 block grain
+    ret
+  fn setupInlets v ::
+    if and eq ctl.DDev 332 eq input.14 0 ::
+      blank state cells queue 963
+      for y 320 323 ::
+        for x -- C 48 ++ C 48 ::
+          rawWrite cells :3 index x y Water
+      for i 0 12 ::
+        inlet queue 0 :3 index ++ -- C 48 << i 3 320
+    ret
+  fn setupRafts v ::
+    let id ctl.DDev
+    if and eq input.14 0 and ge id 333 le id 336 ::
+      blank state cells queue 367
+      let width select eq id 336 232 48; let height select eq id 336 20 24
+      let wet or eq id 334 eq id 335
+      for x C ++ C width ::
+        if wet ::
+          rawWrite cells :3 index x 319 Water
+          rawWrite cells :3 index x ++ 320 height Water
+        for y 320 ++ 320 height ::
+          let p :3 index x y
+          rawWrite cells p select eq id 334 Ice select eq id 335 LivingWood Wood
+          if eq id 335 ::
+            write cells p Water
+      loosen queue :3 index C 320
+    if and or eq id 337 eq id 340 eq input.14 0 ::
+      blank state cells queue 367
+      for x C ++ C select eq id 337 684 400 ::
+        rawWrite cells :3 index x 320 Wood
+      loosen queue :3 index C 320
+    if and eq id 338 eq input.14 0 ::
+      blank state cells queue 367
+      for y 0 3 ::
+        for x 0 4 ::
+          rawWrite cells :3 index ++ C ** x 2 ++ 320 ** y 3 Wood
+      loosen queue :3 index C 320
+    if and eq id 339 eq input.14 0 ::
+      blank state cells queue 367
+      for x C ++ C 32 ::
+        rawWrite cells :3 index x 320 Ice
+        rawWrite cells :3 index x 321 Water
+      loosen queue :3 index C 320
+    if and eq id 341 eq input.14 0 ::
+      blank state cells queue 367
+      for y 0 3 ::
+        for x 0 3 ::
+          let p :3 index ++ C ** x 3 ++ 320 ** y 3
+          rawWrite cells p Wood; rawWrite cells ++ p 1 Wood
+      loosen queue :3 index C 320
+    ret
+  fn setupOutlet v ::
+    let id ctl.DDev
+    if and eq input.14 0 and ge id 342 le id 345 ::
+      blank state cells queue 963
+      for y 320 323 ::
+        rawWrite cells :3 index -- C 25 y Rock
+        rawWrite cells :3 index ++ C 24 y Rock
+        for x -- C 24 ++ C 24 ::
+          rawWrite cells :3 index x y Water
+      for x -- C 24 ++ C 24 ::
+        rawWrite cells :3 index x 323 select eq x C select ne and id 1 0 Smoke Air Rock
+      if le id 343 ::
+        rawWrite cells :3 index C 324 Rock
+      for i 0 6 ::
+        inlet queue 0 :3 index ++ -- C 24 << i 3 320
+    if and eq input.14 0 or eq id 346 eq id 347 ::
+      blank state cells queue 963
+      let length select eq id 346 164 5
+      for y 320 ++ 320 length ::
+        rawWrite cells :3 index -- C 2 y Rock
+        rawWrite cells :3 index ++ C 2 y Rock
+        for x -- C 1 ++ C 2 ::
+          rawWrite cells :3 index x y Water
+      rawWrite cells :3 index C ++ 320 length Rock
+      inlet queue 0 :3 index C 320
+    if and eq input.14 0 or eq id 348 eq id 349 ::
+      blank state cells queue 963
+      let x ++ C select eq id 348 22 21
+      for y 320 379 ::
+        rawWrite cells :3 index x y Water
+        rawWrite cells :3 index ++ x 1 y Rock
+        if lt y 378 ::
+          rawWrite cells :3 index -- x 1 y Rock
+      for j C x ::
+        rawWrite cells :3 index j 377 Rock
+        rawWrite cells :3 index j 378 Water
+        rawWrite cells :3 index ++ j 1 379 Rock
+      rawWrite cells :3 index -- C 1 378 Rock
+      inlet queue 0 :3 index x 320
+    ret
+  fn enableLoads v ::
+    if and ge ctl.DDev 333 le ctl.DDev 341 ::
+      put state Fresh 1
+    ret
   fn readyTrial v ::
     let id ctl.DDev; let frame input.14
     if eq frame 0 ::
@@ -336,6 +441,61 @@ decls :
         set code :5 checkJet state cells queue :5 waterVector queue stamps jet state.Tick
     if and eq id 327 eq status.151 0 ::
       set code :6 rainEnd state cells queue status.155 status.153
+    if and ge id 333 le id 336 ::
+      let width select eq id 336 232 48; let height select eq id 336 20 24
+      let wet or eq id 334 eq id 335
+      let top select wet 319 select eq id 333 321 320
+      for x C ++ C width ::
+        for y 319 ++ 321 height ::
+          let here and ge y top lt y ++ top height
+          let p :3 index x y
+          let insideValue select eq id 334 Ice select eq id 335 Water Wood
+          if ne :3 read cells p select here insideValue select wet Water Air ::
+            set code 7754
+          if ne :3 understory cells p select and here eq id 335 LivingWood 0 ::
+            set code 7755
+    if and ge id 333 le id 341 ::
+      put status 153 ctl.DReused
+    if or eq id 337 eq id 340 ::
+      for x C ++ C select eq id 337 684 400 ::
+        if or ne :3 read cells :3 index x 320 Air ne :3 read cells :3 index x 321 Wood ::
+          set code 7756
+    if eq id 338 ::
+      for y 0 3 ::
+        for x 0 4 ::
+          let p :3 index ++ C ** x 2 ++ 320 ** y 3
+          if or ne :3 read cells p Air ne :3 read cells ++ p S Wood ::
+            set code 7757
+    if eq id 339 ::
+      for x C ++ C 32 ::
+        if or ne :3 read cells :3 index x 320 Ice ne :3 read cells :3 index x 321 Water ::
+          set code 7758
+    if eq id 341 ::
+      for y 0 3 ::
+        for x 0 8 ::
+          let p :3 index ++ C x ++ 320 ** y 3
+          if or ne :3 read cells p Air ne :3 read cells ++ p S select eq rem x 3 2 Air Wood ::
+            set code 7759
+    if and ge id 342 le id 345 ::
+      if ne :3 read cells :3 index C 323 Water ::
+        set code 7760
+      if ne :3 read cells :3 index C 324 select le id 343 Rock Water ::
+        set code 7761
+    if or eq id 346 eq id 347 ::
+      let p :3 index C select eq id 346 484 325
+      let sum ++ :3 read cells -- p 1 :3 read cells ++ p 1
+      if ne sum Water ::
+        set code 7762
+    if or eq id 348 eq id 349 ::
+      let x ++ C select eq id 348 22 21
+      if or ne :3 read cells :3 index C 379 Water ne :3 read cells :3 index x 320 Air ::
+        set code 7763
+    if eq id 331 ::
+      if eq count 1 ::
+        if or ne status.49 16 ne status.50 16 ::
+          set code 7752
+      if ne :3 read cells :3 index C ++ 640 count Sand ::
+        set code 7753
     if eq id 329 ::
       if or ne ctl.DOffered 24 or ne ctl.DWaiting 48 ne ctl.DRetried 48 ::
         set code 7750

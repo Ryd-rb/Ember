@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-export const timedScenes=[202,236,272,273,285,286,287,288,289,291,201,235]
+export const timedScenes=[202,236,272,273,285,286,287,288,289,291,201,292,300,235]
 
 export function parse(log,n,suite=null){
   const domains=[1048576,2084882,4194304,131072,400008,4096,32768,147456,100,40500,64,66000,225,32768]
@@ -36,7 +36,7 @@ export function parse(log,n,suite=null){
       rows.push(v)
       continue
     }
-    assert.equal(v[2],4)
+    assert.equal(v[2],5)
     assert.equal(v[41],v[53],'incomplete due steps at '+index)
     assert(v[41]>=0&&v[41]<=5&&v[26]>=0&&v[26]<=1_000_000)
     assert(v[43]>=0&&v[43]<=v[131]*v[53])
@@ -111,7 +111,7 @@ export function check(rows,mode,seed=6221105) {
     assert.equal(end[124],0)
     assert.equal(end[165]+end[167],0)
   }
-  if([32,64,65].includes(mode)){
+  if([32,64,65,93,94].includes(mode)){
     const strata=rows[0].slice(181,187)
     assert.equal(strata.slice(2).reduce((a,b)=>a+b),1048576)
     assert(strata.slice(2).every(count=>count>0))
@@ -124,8 +124,11 @@ export function check(rows,mode,seed=6221105) {
       assert.deepEqual(r.slice(181,187),strata,'backing changed at tick '+r[8])
       assert.equal(r[4],seed)
       assert.equal(r[8],i+Number(mode!==32))
-      assert.equal(r[10],water,'conservation at tick '+r[8])
-      assert.equal(r.slice(11,18).reduce((a,b)=>a+b),water)
+      if(mode===93||mode===94){
+        assert.equal(r[54],0,'inlet overflow during edits')
+        if(mode===94&&i%480>=240)assert.equal(r[10],rows[i-1][10],'water changed between storms at '+r[8])
+      }else assert.equal(r[10],water,'conservation at tick '+r[8])
+      assert.equal(r.slice(11,18).reduce((a,b)=>a+b),r[10],'reservoir census at '+r[8])
       assert.equal(r[11],r[102])
       assert.equal(r[14],r[109]+r[113])
       assert.equal(r[17],r[110])
@@ -138,6 +141,8 @@ export function check(rows,mode,seed=6221105) {
         assert.equal(r[163]+r[166],r[123])
       }
     }
+    if(mode===93&&rows.length>=192)assert(end[172]>4096&&end[174]>0)
+    if(mode===94&&rows.length>=144)assert(end[128]>0&&end[130]>0)
     if(mode===65&&seed===6221105&&rows.length>=96){
       assert(end[128]>0&&end[129]>end[128]&&end[130]>0)
       if(end[156])assert(end[152]>0&&end[153]>0&&end[155]>0)
@@ -202,7 +207,7 @@ export function check(rows,mode,seed=6221105) {
     }
     mode-=200
   }
-  if((clocked&&mode!==72&&mode!==73)||[100,1,2,3,4,31,39].includes(mode)){
+  if((clocked&&mode!==72&&mode!==73)||[100,1,2,3,4,31,39,92].includes(mode)){
     for(const r of rows){
       const eligible=r[191]-r[190]
       assert(r[190]>=0&&r[191]<=1048576*r[53])
@@ -220,12 +225,40 @@ export function check(rows,mode,seed=6221105) {
       assert.equal(r[42],0)
       assert.equal(r[158],0)
       assert.equal(r[43],r[23])
+      const ordered=r.slice(100,116).reduce((a,b)=>a+b,0)
+      assert(r[116]<=1024&&ordered>=r[116])
+      assert(r[117]>=0&&r[117]<=r[43])
+      const searches=r[129]-(rows[i-1]?.[129]??0),replays=r[130]-(rows[i-1]?.[130]??0)
+      assert(r[119]>=0&&r[119]<=r[118]&&r[118]<=searches+replays)
+      assert(r[120]>=0&&r[120]<=replays&&r[121]>=r[120]&&r[121]<=1536*r[120])
+      if(r[50])assert(r[116]>=960&&ordered>1024)
+      else assert.deepEqual(r.slice(116,118),[ordered,0])
       if(mode===3){
         assert.equal(r[34],Math.trunc((i%240)*4194304/240))
         assert.equal(r[36],[65536,262144,1048576][Math.floor(i%720/240)])
       }
     }
     if(mode===4&&seed===6221105&&rows.length===960)assert.equal(end[61],2047)
+  }
+  if(mode===92){
+    const people=rows[0][151]
+    assert(people>=8*24&&people<=16*24&&people%24===0)
+    for(const [i,r] of rows.entries()){
+      assert.equal(r[151],people)
+      assert(r[152]>=people+r[62]-r[63]&&r[152]<=people)
+      assert(r[153]>=0&&r[153]<=r[152])
+      assert(r[154]>=0&&r[155]>=0)
+      if(!clocked){
+        assert.equal(r[8],i+1)
+        assert.equal(r[10],rows[0][10])
+        assert.equal(r[10],r.slice(11,18).reduce((a,b)=>a+b,0))
+        assert.equal(r[11],r[102])
+        assert.equal(r[15],r[18])
+        assert.equal(r[122],r[163])
+        assert.equal(r[165]+r[167],0)
+      }
+    }
+    if(end[8]>=720)assert(end[65]>0&&end[152]>0,'inactive settlements')
   }
   if(mode===35){
     for(const r of rows)assert.equal(r[43]+r[44]+r[45]+r[49]+r[57]+r[58],0)
@@ -317,7 +350,7 @@ export function check(rows,mode,seed=6221105) {
     }
   }
   if(mode>=72&&mode<=77){
-    const mixed=Boolean(mode&1), audit=mode===74||mode===75
+    const mixed=Boolean(mode&1), audit=mode>=74
     for(const [i,r] of rows.entries()){
       const [inSand,inWater,outSand,outWater,rock,error,startSand,startWater,
         sand,water,rocks,ports,washed,placed,active,checked,age]=r.slice(133,150)
@@ -358,6 +391,17 @@ export function check(rows,mode,seed=6221105) {
         assert.equal(r[165]+r[167],0)
         assert.deepEqual(r.slice(181,187),rows[0].slice(181,187))
       }
+    }
+  }
+  if((mode===76||mode===77)&&end[8]>300){
+    const cutoff=rows[299]
+    for(const r of rows.slice(300)){
+      for(const field of [133,134,144,146])assert.equal(r[field],cutoff[field])
+      assert(r[141]<=cutoff[141]&&r[142]<=cutoff[142])
+    }
+    if(end[8]>=1200){
+      assert(end[135]>cutoff[135],'no sand reached the outlet after cutoff')
+      if(mode===77)assert(end[136]>cutoff[136],'no water reached the outlet after cutoff')
     }
   }
   if(mode===71||mode===78||mode===79){
@@ -401,8 +445,20 @@ export function run(exe,n,id,flags=[],seed=6221105){
   const cmd=['--probe',String(n),'--workload','--seed',String(seed),'--case',String(id),'--samples',...flags]
   const r=spawnSync(resolve(exe),cmd,{encoding:'utf8',windowsHide:true,maxBuffer:64*1024*1024,timeout:1800000})
   if(r.error)throw r.error
-  assert.equal(r.status,0,r.stderr.slice(-1200))
+  if(r.status!==0){
+    const last=Array.from(r.stdout.matchAll(/^retired (\d+) ([-\d ]+)\r?$/gm)).at(-1)
+    console.error('Device stopped',id,'last retired',last?.[1]??'none')
+    if(last)console.error(last[2])
+    throw Object.assign(new Error(r.stderr.slice(-1200)),{deviceStopped:true})
+  }
   const rows=parse(r.stderr+'\n'+r.stdout,n)
+  if(flags.includes('--lifecycle')){
+    assert.match(r.stdout,/^lifecycle rejected missing features, insufficient limits and unavailable memory\r?$/m)
+    for(const width of [1919,1920])assert(r.stdout.includes('Vulkan presentation rebuilt for '+width+'x1080'))
+    const frames=Array.from(r.stdout.matchAll(/^frame_time index=(\d+) .*?rendered=(\d+) /gm))
+    assert.equal(frames.length,n)
+    assert.deepEqual(frames.filter(m=>m[2]==='0').map(m=>Number(m[1])),[1,4])
+  }
   check(rows,id,seed)
   console.log({exe,seed,id,n,flags,tick:rows.at(-1)[8],water:rows.at(-1)[10],activity:rows.at(-1)[61]})
   return rows
@@ -425,7 +481,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     // Number of real steps between the original setup and assertion.
     const counts=[12,4,1,1,1,1,12,128,1,277,63,2,2,180,220,256,320,28,16,1]
     const scenes=counts.map((n,i)=>[301+i,n])
-    scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2])
+    scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2],[331,2],[332,1],[333,1],[334,1],[335,1],[336,1],[337,1],[338,1],[339,1],[340,1],[341,1],[342,1],[343,1],[344,1],[345,1],[346,1],[347,1],[348,1],[349,1])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -447,6 +503,68 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           assert.equal(r[122],r[163])
           assert.equal(r[123],r[163]+r[166])
           assert.equal(r[165]+r[167],0)
+          if(id===348||id===349){
+            // Opposite ends of the first elbow share one slot. Both pipes
+            // discharge the same way, only the first must use the exact table.
+            assert.equal(r[102],id===348?81:80)
+            assert.deepEqual(r.slice(128,130),[1,1],'bent channel')
+            assert.equal(r[190],Number(id===348),'local search collision')
+          }
+          if(id===346||id===347){
+            const depth=id===346?164:5
+            assert.equal(r[102],3*depth)
+            assert.equal(r[103],2*depth+1)
+            assert.deepEqual(r.slice(128,130),[1,1],'symmetric spill')
+          }
+          if(id>=342&&id<=345){
+            const sealed=id<=343
+            assert.equal(r[102],144)
+            assert.equal(r[103],sealed?54:53)
+            assert.equal(r[108],id&1)
+            assert.deepEqual(r.slice(128,130),[sealed?1:6,6],sealed?'one contested outlet':'open channel')
+            assert(r[130]>=5&&r[46]===0)
+          }
+          if(id===339){
+            assert.equal(r[102],32)
+            assert.equal(r[113],32)
+            assert.equal(r[153],32)
+            assert.equal(r[174],0,'ice cannot rise through an uncovered surface')
+          }
+          if(id===340||id===341){
+            assert.equal(r[106],id===340?400:18)
+            assert.equal(r[172],r[106])
+            assert.equal(r[174],id===340?1:9)
+          }
+          if([336,337,340].includes(id)){
+            assert(r[153]>=120&&r[153]<r[172],'resume the bounded search at the edge')
+          }
+          if(id>=333&&id<=335)assert.equal(r[153],1152,'reuse the complete island')
+          if(id===337||id===338){
+            assert.equal(r[106],id===337?684:12)
+            assert.equal(r[172],r[106])
+            assert.equal(r[174],id===337?1:12)
+          }
+          if(id>=333&&id<=336){
+            assert.equal(r[102],id===334?96:id===335?1248:0)
+            assert.equal(r[172],id===336?4096:1152,'searched cells')
+            assert.equal(r[173],id===336?1:0,'support limit')
+            assert.equal(r[174],id===336?0:1,'moving island')
+          }
+          if(id===332){
+            assert.equal(r[102],288)
+            assert.deepEqual(r.slice(128,130),[12,12],'one transfer per inlet')
+            assert(r[130]>=11,'overlapping searches must be revised')
+            assert.equal(r[46],0)
+          }
+          if(id===331){
+            assert.equal(r[101],1)
+            assert.equal(r[111],2048)
+            if(!i){
+              assert.deepEqual(r.slice(43,46),[17,33,16])
+              assert.equal(r[50],16)
+              assert.equal(r[189],1025)
+            }
+          }
           if(id===330){
             assert.equal(r[155],16,'only the perimeter has thermal exposure')
             assert.equal(r[85],i,'quench on interior contact')
@@ -479,7 +597,10 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
             assert.equal(r[23]+r[43]+r[44]+r[45],0,'empty bank received credit')
           }
         }
-      }catch(e){failures.push([id,e.message]);console.error(id,e.message)}
+      }catch(e){
+        if(e.deviceStopped||e.code==='ETIMEDOUT')throw e
+        failures.push([id,e.message]);console.error(id,e.message)
+      }
     }
     try{
       const storm=run(file,540,321,['--validation','--frame-times'])
@@ -495,15 +616,18 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     for(const [id,n] of [[66,30],[67,4],[68,30],[69,22],[70,1],[71,100],[78,200],[79,200],[80,64],[83,64],[84,64]]){
       // reserveStart can run 88 times per frame. Use whole-frame timings
       // for long checks to keep every requested sample within capacity.
-      run(file,n,id,n*88>16384?['--validation','--frame-times']:['--validation'])
+      const baseline=run(file,n,id,n*88>16384?['--validation','--frame-times']:['--validation'])
+      if(id===68)compare(baseline,run(file,n,id,['--validation','--frame-times','--lifecycle']))
     }
-    for(const [id,n] of [[35,16],[36,64],[39,32],[90,80],[91,300]]){
+    for(const [id,n] of [[35,16],[36,64],[39,32],[90,80],[91,300],[92,720],[76,2100],[77,2100]]){
       run(file,n,id,['--validation','--frame-times'])
     }
     const validated=run(file,112,65,['--validation'])
     const repeated=run(file,112,65,['--compute-only','--frame-times'])
     compare(validated,repeated)
+    compare(validated,run(file,112,65,['--validation','--frame-times','--lifecycle']))
     const physics=run(file,721,32,['--compute-only','--frame-times'])
     compare(physics,run(file,721,32,['--frame-times']))
+    compare(physics,run(file,721,32,['--validation','--frame-times','--lifecycle']))
   }
 }

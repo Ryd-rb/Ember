@@ -23,14 +23,17 @@ decls :
           put status 1 7619
         put status 150 ++ status.150 1
       put status 151 >>> :2 motionKey ++ ctl.DStep 1 6
-    let deep eq ctl.DDev 65
+    if eq ctl.DCheck 6 ::
+      put ctl DAfterEdit status.10
+    let deep or eq ctl.DDev 65 eq ctl.DCheck 6
     if deep ::
       put status 150 0; put status 151 0
     put status 128 ctl.DInitial; put status 129 ctl.DSearched; put status 130 ctl.DReplayed
     put status 131 ctl.DBudget; put status 132 ctl.DGeneration
     let test or ne ctl.DCheck 0 or or eq ctl.DDev 32 eq ctl.DDev 64 deep
-    for i 100 122 ::
-      put status i 0
+    if eq ctl.DProfile 0 ::
+      for i 100 122 ::
+        put status i 0
     for i 10 21 ::
       put status i 0
     launch inventory select test 65536 0 1 1
@@ -198,6 +201,9 @@ decls :
       let d storehouse village j
       set stored ++ stored get state ++ d Cask
     put status 10 ++ ++ ++ status.11 status.12 ++ status.17 status.14 ++ vapor ++ clouds stored
+    if and eq ctl.DCheck 6 ge ctl.DAfterEdit 0 ::
+      if ne status.10 ctl.DAfterEdit ::
+        put status 1 7772
     put status 13 vapor; put status 15 clouds; put status 16 stored; put status 18 drops
     put status 122 cells.WetLive; put status 123 cells.WetNext; put status 124 cells.WetFree
     put status 125 queue.FirstIn; put status 126 queue.Falling; put status 127 queue.Survey

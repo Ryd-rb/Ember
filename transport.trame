@@ -41,7 +41,7 @@ decls :
       return or below or << down 26 << 6 29
     if and eq k Water outletRoom g neighbor p ++ down 4 ::
       atomMax records ++ << rank 2 3 p
-      markBit tasks 4096 rank; markBit tasks 6656 >>> rank 5
+      markBit tasks InletBits rank; markBit tasks InletPages >>> rank 5
     return 0
   fn retryWord i particle ::
     return or << >>> particle 6 2 and >>> particle 5 1
@@ -172,10 +172,10 @@ decls :
     let bound >>> ++ ctl.DCount 1023 10
     let busy 0
     for page 0 bound ::
-      let wordsHere get streams ++ 6656 page
+      let wordsHere get streams ++ InletPages page
       while ne wordsHere 0 ::
         let word ++ << page 5 firstbit wordsHere
-        let pending get streams ++ 4096 word
+        let pending get streams ++ InletBits word
         while ne pending 0 ::
           let rank ++ << word 5 firstbit pending
           let p get requests ++ << rank 2 3

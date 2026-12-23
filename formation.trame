@@ -1,4 +1,5 @@
 !c2 uses activate:3 radial:1 bearing:1 elevation:2 index:2 shoreline:3 geology:7 noise:4
+  hash:3 mix:1 col:1 row:1 polar:2 sinq:1 read:2 kind:1 grottoPos:3
 (
 name formation
 const (
@@ -21,25 +22,27 @@ decls :
   fn newPlayer v ::
     put state Radius 6; put state Hint 4300000; put state Live 1
     put state Seed input.3; put state Active neg 1
-    put ctl DFirst 1; put ctl DLanes 64; put ctl DBudget Cap
-    let mode input.15
+    put ctl DFirst 1; put ctl DLanes 64
+    let mode input.15; let budget :2 tileBudget mode
+    if or lt budget 1 gt budget TileLimit ::
+      put status 1 9; put status 150 budget; put status 151 TileLimit; put state Exit 1
+    put ctl DBudget min TileLimit budget
     if ge mode 1000000 ::
-      let budget rem mode 1000000
-      if or lt budget 1 gt budget Cap ::
-        put status 1 9; put status 150 budget; put status 151 Cap; put state Exit 1
-      put ctl DBudget min Cap budget
       set mode div mode 1000000
-    let fixed or or eq mode 201 eq mode 202 or eq mode 235 eq mode 236
+    let town or eq mode 292 eq mode 300
+    let fixed or town or or eq mode 201 eq mode 202 or eq mode 235 eq mode 236
     if or fixed or and ge mode 271 le mode 273 or eq mode 291 :2 basinCase -- mode 200 ::
       put ctl DWall mode; put status 150 mode
       set mode -- mode 200
+    if or eq mode 93 eq mode 94 ::
+      put ctl DCheck 6; set mode select eq mode 93 100 1
     if eq mode 81 ::
       put ctl DCheck 3; set mode 32
     if eq mode 80 ::
       put ctl DCheck 2; set mode 34
     if or eq mode 83 eq mode 84 ::
       put ctl DCheck 1; set mode -- mode 50
-    if or eq mode 74 eq mode 75 ::
+    if or and ge mode 74 le mode 77 and eq mode 92 eq ctl.DWall 0 ::
       put ctl DCheck 1
     if or eq mode 78 eq mode 79 ::
       put ctl DRoll -- mode 77; set mode 71
@@ -61,7 +64,7 @@ decls :
         put state Zoom 262144
     launch fixtureMap select eq mode 71 192 0 1 1
     launch isolated select trialMode select eq mode 39 4096 384 0 1 1
-    put status 2 4; ret
+    put status 2 5; ret
   fn isolatedLoad v ::
     let i gid 0
     let mode ctl.DDev
@@ -120,6 +123,8 @@ decls :
     launch initial select reset 1 0 1 1
     launch strataMap select reset 16384 0 1 1
     launch wildlife select reset 8 0 1 1
+    launch trunkCuts select reset 12 0 1 1
+    launch branchCuts select reset 45 0 1 1
     launch clearMotion select and reset gt ctl.DGeneration 1 262144 0 1 1
     ret
   fn resetMotion v ::
@@ -179,22 +184,105 @@ decls :
     sowRange state cells queue i ++ i 32
     put ctl DForest ++ i 32; ret
   fn townsStart v ::
-    settlements state cells; ret
+    settlements state cells
+    if eq ctl.DDev 92 ::
+      put status 151 0
+      for town 0 Towns ::
+        let house :2 village town
+        if gt get state ++ house 9 0 ::
+          if ne get state ++ house 9 4 ::
+            put status 1 7640; ret
+          for j 4 Roster ::
+            let id :3 citizen house j
+            if ne state.id 0 ::
+              put status 1 7641; ret
+            let a and ++ state.house -- ** j 2 27 32767
+            spawn state id People a ++ 2 elevation state a house ++ 500 ** j 21 hash a j state.Seed
+            arrive state cells id
+          put state ++ house 9 Roster
+          put state ++ house 2 :3 pantryLimit state house
+          put state ++ house 3 16
+          put status 151 ++ status.151 Roster
+    ret
   fn faunaStart v ::
     let i ++ ++ Land Towns gid 0
     if lt i Shallows ::
       hatchRange state cells i ++ i 1
     ret
   fn hollowStart v ::
-    let i ctl.DDepth; hollow state cells queue i; put ctl DDepth ++ i 1; ret
+    let i ctl.DDepth
+    if ne cells.WetLive 0 ::
+      put status 1 7770
+    setHall state i; put cells RockChanged 1; put ctl DDepth ++ i 1; ret
+  fn carveHall v ::
+    digHall state cells -- ctl.DDepth 1 local 0 256; ret
+  fn recordBore v cuts:m n from to wide seed ::
+    let at << n 2
+    put cuts at from; put cuts ++ at 1 to
+    put cuts ++ at 2 wide; put cuts ++ at 3 seed; ret
   fn shaftsStart v ::
+    let den :2 cavern ctl.DCarve
+    routeShaft state den
+    let seed get state ++ den 8; let first ++ den Trail
+    for i 0 Passes ::
+      let r hash den ++ i 1 seed; let channel ge :2 dockIndex i 0
+      let at ++ first i
+      recordBore plans i state.at get state ++ at 1 select channel 15 ++ 6 and >>> r 10 3 r
+    ret
+  fn drillPaths v ::
+    let at << group 0 2; let wide get plans ++ at 2
+    if eq wide 0 ::
+      ret
+    let p plans.at; let d get plans ++ at 1; let seed get plans ++ at 3
+    let length max 1 :3 distanceTo p d; let n ++ 1 div length wide
+    let i local 0
+    while le i n ::
+      let mote :5 between p d i n; let x col mote; let y row mote
+      let radius ++ wide and mix ++ >>> i 2 seed 3
+      for j neg radius ++ radius 1 ::
+        let side :4 halfSpan radius radius abs j
+        let first index -- x side ++ y j
+        let last ++ first << side 1
+        let word and first inv 3
+        while le word last ::
+          let lo << max 0 -- first word 3; let hi << max 0 -- ++ word 3 last 3
+          atomAnd cells :2 address word inv and << neg 1 lo >>> neg 1 hi
+          set word ++ word 4
+      set i ++ i 64
+    ret
+  fn layBranches v ::
     let i ctl.DCarve; let den :2 cavern i
-    shaft state cells queue den; wings state cells den
+    openShaft state cells queue den; routeRooms state den
+    let count get state ++ den RoomCount; let seed get state ++ den 8
+    for j 0 15 ::
+      let off ** j 3
+      otherwise lt j count ::
+        let n ++ j 1; let r hash n 1467 seed
+        let side :5 routeBranch state den n r
+        let source get state ++ ++ den Branch j
+        let from grottoPos state den source
+        let bend get state ++ ++ den Elbows j; let pos grottoPos state den n
+        recordBore plans off from bend ++ 5 and >>> r 3 3 r
+        recordBore plans ++ off 1 bend pos ++ 4 and >>> r 19 3 mix r
+        otherwise ne side 0 ::
+          recordBore plans ++ off 2 pos grottoPos state den side ++ 4 and >>> r 25 3 xor r 537
+        ::
+          put plans ++ << off 2 10 0
+      ::
+        for k 0 3 ::
+          put plans ++ << ++ off k 2 2 0
     if gt get state ++ den 2 Sea ::
       let first ++ den Trail; let exitPos get state ++ first Passes
-      for j 0 get state ++ den RoomCount ::
+      for j 0 count ::
         linkAir state get state ++ ++ den Rooms j first exitPos
     put ctl DCarve ++ i 1; ret
+  fn cutRooms v ::
+    let den :2 cavern -- ctl.DCarve 1
+    let seed get state ++ den 8
+    for j 0 get state ++ den RoomCount ::
+      let pos get state ++ ++ den Rooms j; let width get state ++ ++ den Spans j
+      cutGrotto cells pos width hash ++ j 1 den seed local 0 256
+    ret
   fn caveStart v ::
     for i 0 Towns ::
       for j 0 8 ::
@@ -206,9 +294,62 @@ decls :
       furnish state cells den
     ret
   fn reserveStart v ::
-    let i ctl.DPockets
-    waterRange state cells i ++ i 8; put ctl DPockets ++ i 8; ret
+    let first ctl.DPockets; let rank local 0
+    if eq rank 0 ::
+      put shared 0 1
+    syncFor trialIndex 8 0 ::
+      let i ++ first trialIndex; let r hash i 9331 state.Seed; let a and r 32767
+      let hot eq and i 1 0; let seed hash i 723 state.Seed
+      let shallow -- elevation state a ++ 117 and >>> r 15 511
+      let deep ++ 1947 and >>> r 15 511
+      let level select lt and >>> r 24 7 2 ++ deep 468 deep
+      let depth select hot level max 2740 shallow
+      let center polar a depth; let rand hash depth a seed
+      let width ++ select hot 16 22 and rand 63
+      let high min width ++ 10 and >>> rand 6 31
+      let x -- col center C; let y -- row center C
+      let tall gt abs x abs y
+      let tilt div neg << select tall y x 8 select tall x y
+      let skew ++ tilt -- and seed 63 32
+      let major select tall S 1; let cross select tall 1 S
+      let curve ++ 2 and >>> seed 6 3
+      let freq div ++ 1344 and >>> seed 8 1023 width
+      let base sinq seed; let j -- rank 87
+      if eq rank 0 ::
+        put shared 1 0
+      barrier
+      if le abs j ++ width 2 ::
+        let span :11 lensSpan width high seed skew curve freq base j 9 2
+        let start ++ ++ center ** j major ** >> << span 16 16 cross
+        let k 0
+        while lt k >>> span 16 ::
+          if ne kind read cells ++ start ** k cross Rock ::
+            atomOr shared 1 1; set k 256
+          set k ++ k 1
+      barrier
+      if eq shared.1 0 ::
+        if eq rank 0 ::
+          let counter select hot MagmaBeds Aquifers
+          put state counter ++ state.counter 1
+        if le abs j width ::
+          let span :11 lensSpan width high seed skew curve freq base j 0 0
+          let start ++ ++ center ** j major ** >> << span 16 16 cross
+          let fluid select hot or Lava 240 Water
+          let head ++ depth >> ** high -- and >>> rand 11 31 7 5
+          for k 0 >>> span 16 ::
+            let p ++ start ** k cross
+            let dx -- col p C; let dy -- row p C
+            let value select le ++ ** dx dx ** dy dy ** head head fluid Air
+            let word :2 address p; let bit :2 lane p
+            atomAnd cells word inv << 255 bit
+            if ne value 0 ::
+              atomOr cells word << value bit
+    if eq rank 0 ::
+      put ctl DPockets ++ first 8
+    ret
   fn landStart v ::
+    if or ne cells.WetLive 0 eq cells.RockChanged 0 ::
+      put status 1 7770
     colonize state cells
     if or ne ctl.DForest 768 or ne ctl.DDepth 16 or ne ctl.DCarve 16 ne ctl.DPockets 704 ::
       put status 1 1

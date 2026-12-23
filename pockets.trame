@@ -12,6 +12,15 @@ decls :
     for j 0 5 ::
       set h >>> ++ h div rr max h 1 1
     return h
+  fn lensSpan i width high seed skew curvature frequency base j pad guard ::
+    let u max 0 -- abs j guard; let arc halfSpan width high u
+    let wave sinq ++ seed ** j frequency
+    let bend >> ** -- wave base curvature 10
+    let shift ++ >> ** skew j 8 bend
+    let fold sinq ++ >>> seed 13 ** j -- frequency 4
+    let upper ++ pad >> ** arc ++ 1024 >> fold 3 10
+    let lower ++ pad >> ** arc -- 1024 >> wave 3 10
+    return or and -- shift lower 65535 << ++ ++ upper lower 1 16
   fn lens b g:m center width high fill liquid seed draw:b ::
     let x -- col center C; let y -- row center C
     let tall gt abs x abs y
@@ -23,15 +32,9 @@ decls :
     let base sinq seed
     let pad select draw 0 9; let guard select draw 0 2; let extent ++ width guard
     for j neg extent ++ extent 1 ::
-      let u max 0 -- abs j guard; let arc halfSpan width high u
-      let wave sinq ++ seed ** j frequency
-      let bend >> ** -- wave base curvature 10
-      let shift ++ >> ** skew j 8 bend
-      let fold sinq ++ >>> seed 13 ** j -- frequency 4
-      let upper ++ pad >> ** arc ++ 1024 >> fold 3 10
-      let lower ++ pad >> ** arc -- 1024 >> wave 3 10
-      let start ++ ++ center ** j major ** -- shift lower cross
-      let count ++ ++ upper lower 1
+      let span lensSpan width high seed skew curvature frequency base j pad guard
+      let start ++ ++ center ** j major ** >> << span 16 16 cross
+      let count >>> span 16
       otherwise draw ::
         for k 0 count ::
           let p ++ start ** k cross

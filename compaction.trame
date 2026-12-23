@@ -10,7 +10,7 @@ decls :
     if lt rank ctl.DCount ::
       let at << rank 2
       otherwise eq ctl.DRound 0 ::
-        set size occupants.rank
+        set size max 0 occupants.rank
       ::
         let lo requests.at; let hi get requests ++ at 1
         let addr ++ FlowMask << rank 1
@@ -61,6 +61,8 @@ decls :
     ret
   fn auditFlow v ::
     let rank group 0; let i gid 0; let laneID local 0
+    if lt occupants.rank 0 ::
+      ret
     let at ++ FlowMask << rank 1
     let half >>> laneID 5; let bit << 1 and laneID 31
     let mask get work ++ at half

@@ -4,14 +4,12 @@
 name reactions
 const (
 OrderBudget 1024
-OrderBase 8192
-FlowMask 81920
-FlowRank 245760
-FlowPage 327680
 DLive 62
 DRetried 65
 DWaiting 66
 DOffered 67
+DProfile 68
+DOrderedCost 69
 )
 decls :
   fn planWork v ::
@@ -21,7 +19,7 @@ decls :
         let at ++ 32768 j; let n ranks.at
         put ranks at demand; set demand ++ demand n
     let take min demand ctl.DBudget
-    put ctl DDemand demand; put ctl DCount take; put ctl DTake take
+    put ctl DDemand demand; put ctl DCount take
     put ctl DTarget ctl.DCursor
     launch candidates take 1 1
     ret
@@ -115,6 +113,8 @@ decls :
         if ne select ordered 1 0 select complexCell cells queue p v ctl.DStep 1 0 ::
           atomOr status 1 16384
       if ordered ::
+        if ne ctl.DProfile 0 ::
+          atomAdd status ++ 100 kind v 1
         atomOr shared >>> laneID 5 << 1 and laneID 31
     barrier
     if eq laneID 0 ::
@@ -122,17 +122,19 @@ decls :
       put work maskAt shared.2; put work ++ maskAt 1 shared.3
       put occupants rank ++ popcount shared.2 popcount shared.3
       let at << rank 2; let heat heatAt state work.rank
+      if and ne ctl.DProfile 0 ne heat 0 ::
+        atomAdd status 100 1
       put requests at shared.0; put requests ++ at 1 shared.1
       put requests ++ at 2 heat; put requests ++ at 3 0
       if ne or heat or shared.0 shared.1 0 ::
         atomOr streams >>> rank 5 << 1 and rank 31
-        atomOr streams ++ 2560 >>> rank 10 << 1 and >>> rank 5 31
+        atomOr streams ++ OrderGroups >>> rank 10 << 1 and >>> rank 5 31
     ret
   fn orderWork v ::
     let first ctl.DCount; let events 0; let cost 0; let page 0
     let bound >>> ++ first 1023 10
     while lt page bound ::
-      let wordsHere get streams ++ 2560 page
+      let wordsHere get streams ++ OrderGroups page
       while ne wordsHere 0 ::
         let word ++ << page 5 firstbit wordsHere
         let pending streams.word
@@ -142,6 +144,7 @@ decls :
           let weight ++ ++ popcount requests.at popcount get requests ++ at 1 min 1 get requests ++ at 2
           set cost ++ cost weight
           otherwise gt cost OrderBudget ::
+            set cost -- cost weight
             set first rank; set pending 0; set wordsHere 0; set page bound
           ::
             put streams ++ OrderBase events rank; set events ++ events 1
@@ -149,20 +152,29 @@ decls :
         set wordsHere and wordsHere -- wordsHere 1
       set page ++ page 1
     let carry -- ctl.DCount first
-    put ctl DBacklog carry; put ctl DOrder events; put ctl DPosition 0
+    put ctl DFront first; put ctl DBacklog 0; put ctl DOrderedCost cost
+    put ctl DOrder events; put ctl DPosition 0
     if ne carry 0 ::
       put ctl DTarget and ++ get work -- first 1 1 1048575
-      put ctl DCount first
-    launch serviceAudit select ne ctl.MeasureService 0 >>> ++ first 255 8 0 1 1
+    let pagesNeeded >>> ++ ctl.DCount 255 8
+    launch serviceAudit select ne ctl.MeasureService 0 pagesNeeded 0 1 1
     launch requeue >>> ++ carry 255 8 1 1
-    launch batchPages >>> ++ first 255 8 1 1
+    launch batchPages pagesNeeded 1 1
     launch ordered min 1 events 1 1
     launch synchronize select ne events 0 8192 0 1 1
     ret
   fn carryTiles v ::
-    let rank ++ ctl.DCount gid 0
-    if lt rank ctl.DTake ::
-      activate queue xor ctl.DBank BankSize work.rank
+    let rank ++ ctl.DFront gid 0
+    if lt rank ctl.DCount ::
+      if ne and get streams >>> rank 5 << 1 and rank 31 0 ::
+        activate queue xor ctl.DBank BankSize work.rank
+        put occupants rank neg 1
+        let addr ++ FlowMask << rank 1
+        put work addr 0; put work ++ addr 1 0
+        atomAdd shared 0 1
+    barrier
+    if and eq local 0 0 ne shared.0 0 ::
+      atomAdd ctl DBacklog shared.0
     ret
   fn reactSection v ::
     let bank xor ctl.DBank BankSize; let tick ctl.DStep; let start ctl.DPosition

@@ -1,0 +1,16 @@
+!c2 (
+name limits
+const (
+TileLimit 81920
+OrderGroups 2560
+InletBits 4096
+InletPages 6656
+OrderBase 8192
+FlowMask 81920
+FlowRank 245760
+FlowPage 327680
+)
+decls :
+  fn tileBudget i mode ::
+    return select lt mode 1000000 Cap rem mode 1000000
+)

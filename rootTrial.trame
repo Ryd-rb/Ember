@@ -22,7 +22,7 @@ decls :
     if and trigger eq ctl.DStep select eq ctl.DWall 0 16 660 ::
       faultRelease queue
     let active and ne ctl.DRun 0 and or trigger or trialRun ne state.Fresh 0 ne queue.Loads 0
-    launch collapseTurn select and active inv trialRun 1 0 1 1
+    put ctl DRockStage select and active inv trialRun 1 0
     launch rootAudit select trialRun 1 0 1 1
     put ctl DLoads select active 12 0; put ctl DShift 0
     launch loadCopy select active 133 0 1 1

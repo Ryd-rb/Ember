@@ -37,7 +37,7 @@ labels ::
   Size24 '24' 27 bold; Size25 '25' 27 bold; Size26 '26' 27 bold; Size27 '27' 27 bold
   Size28 '28' 27 bold
   GuideRock 'Solid bedrock holds large underground blocks in place' 17 regular
-kernels :43 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers requestSeed hands interface checks sieve packets formation drift turns reactions transport pressure anchors observe wallChecks workloads rootTrial flumes compaction
+kernels :44 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers requestSeed hands interface checks sieve limits packets formation drift turns reactions transport pressure anchors observe wallChecks workloads rootTrial flumes compaction
 memory ::
   events input; words state 524288; words touches 96; words cells 19988496; words queue 4926544
   words view 32; words shapes 16384; metrics type; words trial 6160; words ctl 128; words status 192
@@ -60,16 +60,16 @@ entries ::
   geologyMap 64 1 1 0 4096 :1 state :2 cells queue
   climateStart 1 1 1 0 4194304 :0 :1 state
   groveStart 1 1 1 0 4194304 :0 :4 ctl state cells queue
-  townsStart 1 1 1 0 4194304 :1 cells :1 state
+  townsStart 1 1 1 0 4194304 :2 cells ctl :2 state status
   faunaStart 64 1 1 0 65536 :1 cells :1 state
-  hollowStart 1 1 1 0 4194304 :0 :4 ctl state cells queue
-  shaftsStart 1 1 1 0 4194304 :0 :4 ctl state cells queue
+  hollowStart 1 1 1 0 4096 :0 :4 ctl state cells status
+  shaftsStart 1 1 1 0 65536 :1 ctl :2 state plans
   caveStart 1 1 1 0 4194304 :0 :2 state cells
-  reserveStart 1 1 1 0 4194304 :0 :3 ctl state cells
+  reserveStart 192 1 1 2 8192 :0 :3 ctl state cells
   landStart 1 1 1 0 4194304 :3 input cells ctl :3 state view status
   resetMotion 256 1 1 0 1 :0 :1 stamps
   accumulate 1 1 1 0 32 :1 trial :3 state ctl status
-  enterStep 1 1 1 0 1 :1 state :1 ctl
+  enterStep 1 1 1 0 1 :1 state :2 ctl status
   paintStep 1 1 1 0 16777216 :3 view ctl streams :4 state touches cells queue
   stepWeather 1 1 1 0 4194304 :1 ctl :3 state cells queue
   stepPlants 1 1 1 0 4194304 :2 ctl stamps :3 state cells queue
@@ -89,7 +89,7 @@ entries ::
   clearFlags 256 1 1 0 1 :1 ctl :3 queue streams stamps
   identify 64 1 1 104 16 :4 ctl cells state queue :5 streams requests occupants work status
   orderWork 1 1 1 0 8192 :2 work requests :2 ctl streams
-  carryTiles 256 1 1 0 1 :2 ctl work :1 queue
+  carryTiles 256 1 1 1 1 :1 streams :4 ctl work queue occupants
   reactSection 1 1 1 0 4194304 :3 work requests streams :5 ctl state cells queue stamps
   absorbStamps 256 1 1 0 32 :2 ctl queue :1 stamps
   offerFlow 64 1 1 0 128 :5 ctl work cells stamps payload :6 plans claims queue requests streams counts
@@ -99,22 +99,22 @@ entries ::
   capturePool 1 1 1 0 131072 :4 ctl streams requests cells :2 status queue
   flowTotals 256 1 1 0 16 :0 :3 counts status ctl
   stepDrain 1 1 1 0 4194304 :1 ctl :3 state cells queue
-  poolCount 1 1 1 0 1 :2 work queue :2 ctl status
-  probePool 64 1 1 5669 16777216 :4 cells queue ctl claims :2 streams requests
+  poolCount 1 1 1 0 16 :2 work queue :3 ctl status streams
+  probePool 64 1 1 5678 16777216 :4 cells queue ctl claims :3 streams requests status
   certifyPool 1 1 1 0 4194304 :3 cells ctl streams :2 queue status
   applyPools 1 1 1 7205 16777216 :1 requests :7 streams cells queue ctl stamps status claims
   loadInputs 1 1 1 0 64 :1 state :3 ctl queue cells
   snapshotLoads 256 1 1 0 1 :1 queue :1 work
   previewLoads 1 1 1 0 4096 :0 :2 ctl work
   mapLoads 256 1 1 257 128 :3 ctl queue cells :1 work
-  proveRoots 32 1 1 7216 4194304 :0 :1 work
-  stepRock 1 1 1 0 16777216 :1 work :4 ctl cells queue status
+  proveRoots 32 1 1 7216 4194304 :0 :2 work plans
+  stepRock 1 1 1 0 16777216 :1 work :6 ctl cells queue status plans payload
   leaveStep 1 1 1 0 1 :1 queue :3 state ctl status
   followFrame 1 1 1 0 65536 :1 ctl :3 state view status
   wallTrial 1 1 1 0 16777216 :1 ctl :3 cells queue status
   testWorld 1 1 1 0 16777216 :2 ctl input :5 state cells queue view status
   outcomes 1 1 1 0 1048576 :3 input ctl cells :2 state status
-  inspection 1 1 1 0 128 :2 ctl stamps :1 status
+  inspection 1 1 1 0 128 :1 stamps :2 ctl status
   inventoryTile 256 1 1 22 4 :1 cells :1 status
   clearWetAudit 256 1 1 0 1 :0 :1 work
   wetAudit 256 1 1 5 256 :1 cells :2 work status
@@ -122,7 +122,7 @@ entries ::
   uniqueWetPages 256 1 1 0 1 :2 cells work :1 status
   inventoryBooks 256 1 1 12 20 :3 state queue cells :1 status
   inventoryMotion 256 1 1 4 1 :2 stamps claims :1 status
-  storedWater 1 1 1 0 32768 :3 state queue cells :1 status
+  storedWater 1 1 1 0 32768 :4 state queue cells ctl :1 status
   layoutFrame 1 1 1 0 16777216 :3 touches type ctl :5 state view shapes status cells
   makeStructures 256 1 1 0 4 :1 ctl :1 cells
   placeStructures 1 1 1 0 12 :1 ctl :2 queue cells
@@ -138,14 +138,21 @@ entries ::
   rankFlow 256 1 1 257 8 :2 ctl occupants :3 work requests status
   flowBatches 1 1 1 0 320 :0 :2 ctl work
   emitFlow 256 1 1 0 66 :2 ctl work :1 payload
-  auditFlow 64 1 1 0 1 :5 ctl work payload cells stamps :1 status
+  auditFlow 64 1 1 0 1 :6 ctl work payload cells stamps occupants :1 status
   stampIntakes 256 1 1 0 1 :2 ctl queue :1 work
-  conflictingPools 64 1 1 1 8 :2 requests cells :2 streams claims
-  planRoots 1 1 1 0 12 :1 ctl :1 work
+  conflictingPools 64 1 1 1 8 :2 cells requests :2 streams claims
+  planRoots 1 1 1 0 12 :1 ctl :2 work plans
   publishWakes 256 1 1 0 32 :1 ctl :1 queue
-  otherRoots 1 1 1 0 1 :0 :1 work
-  revisitPool 64 1 1 5669 16777216 :4 cells queue ctl claims :2 streams requests
+  otherRoots 1 1 1 0 1 :1 ctl :1 work
+  revisitPool 64 1 1 1 8 :1 streams :2 requests claims
   rainRows 64 1 1 2 1 :1 cells :1 streams
+  walkRock 32 1 1 5184 524288 :2 cells ctl :3 queue plans claims
+  shiftRock 32 1 1 0 4194304 :1 work :6 ctl cells queue status plans payload
+  carveHall 256 1 1 0 8192 :2 ctl state :1 cells
+  refinePools 1 1 1 0 1024 :0 :2 ctl streams
+  drillPaths 64 1 1 0 131072 :1 plans :1 cells
+  layBranches 1 1 1 0 1048576 :0 :5 ctl state cells queue plans
+  cutRooms 256 1 1 0 1048576 :2 ctl state :1 cells
 indirect ::
   isolated 4096 1 1; wrapMotion 262144 1 1
   clearing 19213 1 1; reliefMap 128 1 1; initial 1 1 1; strataMap 16384 1 1; wildlife 8 1 1
@@ -161,6 +168,8 @@ indirect ::
   batchPages 320 1 1; auditBatch 81920 1 1
   queueStamps 64 1 1
   wakePages 4 1 1; collapseTurn 1 1 1; rainMap 570 1 1
+  trunkCuts 12 1 1; branchCuts 45 1 1; previewRock 12 1 1; pressureSweep 512 1 1
+  editInventory 65536 1 1; editSums 1 1 1
 startup ::
   run newPlayer 1 1 1
   via isolatedLoad isolated
@@ -183,8 +192,13 @@ frame ::
   via faunaStart wildlife
   repeat 16 ::
     via hollowStart initial
+    via carveHall initial
   repeat 16 ::
     via shaftsStart initial
+    via drillPaths trunkCuts
+    via layBranches initial
+    via cutRooms initial
+    via drillPaths branchCuts
   via caveStart initial
   repeat 88 ::
     via reserveStart initial
@@ -201,6 +215,8 @@ frame ::
     via feedRows sourceRow
     via rainRows rainMap
     via paintStep turn
+    via inventoryTile editInventory
+    via storedWater editSums
     via playTools turn
     via stepWeather freshTurn
     via stepPlants freshTurn
@@ -221,8 +237,8 @@ frame ::
     via clearFlags clearMoves
     via identify candidates
     run orderWork 1 1 1
-    via countServed serviceAudit
     via carryTiles requeue
+    via countServed serviceAudit
     repeat 16 ::
       via reactSection ordered
     via absorbStamps synchronize
@@ -241,9 +257,12 @@ frame ::
     run poolCount 1 1 1
     via stampIntakes queueStamps
     via probePool pressureJobs
-    via conflictingPools pressureJobs
     via certifyPool turn
-    via revisitPool pressureJobs
+    repeat 10 ::
+      via revisitPool pressureSweep
+      via conflictingPools pressureSweep
+      run refinePools 1 1 1
+      via probePool pressureJobs
     via applyPools turn
     run loadInputs 1 1 1
     via snapshotLoads loadCopy
@@ -254,7 +273,12 @@ frame ::
     run otherRoots 1 1 1
     via proveRoots loadRoots
     via auditStructures rootAudit
-    via stepRock collapseTurn
+    via walkRock previewRock
+    repeat 8 ::
+      run stepRock 1 1 1
+      via walkRock collapseTurn
+      via shiftRock collapseTurn
+    run stepRock 1 1 1
     via settleWater freshTurn
     via drainFlumes drainRows
     via leaveStep turn

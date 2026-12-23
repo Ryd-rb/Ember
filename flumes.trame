@@ -73,11 +73,11 @@ decls :
     activate queue 0 t; ret
   fn feedFrame v ::
     let trial fedMode ctl.DDev
-    let audit and trial or eq ctl.DDev 74 eq ctl.DDev 75
+    let audit and trial ge ctl.DDev 74
     put ctl FeedActive select trial 1 0; put ctl FeedAudit select audit 1 0
     put ctl FeedGrainLive 0; put ctl FeedDropLive 0; put ctl FeedRockLive 0
     let mode ctl.DDev
-    let original or eq mode 100 or and ge mode 1 le mode 4 eq mode 31
+    let original or or eq mode 100 eq mode 92 or and ge mode 1 le mode 4 eq mode 31
     let measure or original or trial or eq mode 39 ne ctl.DWall 0
     put ctl MeasureService select measure 1 0
     if measure ::
@@ -242,11 +242,12 @@ decls :
         if ge a b ::
           atomOr ctl FeedFault 512
       let since waitSince.id; let n occupants.rank
-      if or eq since 0 and eq n 0 eq heatAt state id 0 ::
-        atomOr ctl FeedFault 1024
-      put waitSince id 0
-      atomMax shared 1 -- ++ ctl.DStep 1 since
-      atomAdd shared 0 n
+      if ge n 0 ::
+        if or eq since 0 and eq n 0 eq heatAt state id 0 ::
+          atomOr ctl FeedFault 1024
+        put waitSince id 0
+        atomMax shared 1 -- ++ ctl.DStep 1 since
+        atomAdd shared 0 n
     barrier
     if eq local 0 0 ::
       atomAdd status 189 shared.0

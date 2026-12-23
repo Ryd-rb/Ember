@@ -749,3 +749,59 @@ run. The tool script reached 33. Running out of ordered reaction work
 postponed the entire remaining tile list. Resolution of this delay,
 the complete three-run series, behavioral review and the final build
 checks remain open. The CPU reference is still the default entry.
+
+### Integrated scheduler and storm checks, rule 5
+
+The 60 Hz device experiment now uses Trame
+`79a5362874dedf732e85b72ecbc31013fb75aef7`. The unmodified CPU expectations
+passed for the shared cave and support rules, with 8,182,819 finite cases,
+11 workloads, 8,160 steps and 134 gameplay checkpoints. All 3,984 startup and
+frame decision outcomes appeared in the independent replay. The device matched
+the initial state observations on eight seeds. The trial graph passed 47 cases
+in 2,348 steps and a pair of 540-step storm runs. The default remains the CPU
+reference during this work.
+
+The device passed all 8,182,819 finite cases, all 61 original gameplay
+scenarios and the earlier material suite. Across 27 scenarios all 192
+observations agreed on each of 5,295 steps across the rendered 64-lane
+and the compute-only 128- and 256-lane variants. These include two
+whole-world water audits during repeated edits. Separate capacity tests
+ran for 1,309 steps. At equal budgets all 592 comparable steps matched.
+The lifecycle run matched all 112 uninterrupted steps while exercising
+zero extents and two target rebuilds.
+
+* When a tile would exceed the 1,024 ordered operations for a turn, keep
+  that tile queued. Independent motion in later tiles can proceed. Count a
+  tile once only if serviced. The rotating cursor returns to the oldest
+  deferred section. A saturated turn still has work waiting.
+* A water search uses 64 lanes to visit up to 16 points in queue order.
+  Reconstruct a visited coordinate from its first incoming edge on collision.
+  An alias switches to the exact table. A forecast includes earlier discharges
+  in intake order. Recheck only affected proposals for up to ten rounds.
+  The ordered pass resolves remaining dependencies before committing.
+  Paired elbow tests exercise both table paths. Cases 93 and 94 take a water
+  census immediately after external edits and verify all reservoirs again
+  after the tick. They also check pressure, structure, wet storage, movement
+  claims and stamps. These extra audits are excluded from timing.
+* Cave carving distributes disjoint rows. The support walk can continue
+  from its checked prefix. Changes invalidate any overlapping search out
+  to its observed radius plus the substrate and movement reach. Cooperative
+  searches stop after 512 batches and use the original walk if necessary.
+
+Development runs on the 890M with seed 6221105, 1920×1080 rendering and
+`--workload --kernel-totals --samples` used source inventory
+`2ea62cf8a3579498641386f121712f1daab1682524ee3ec749b2534fdc9e5679`.
+Each submitted frame requests a tick. The table gives GPU milliseconds
+including world creation in the first frame, without a warmup.
+
+| Workload | Case | Frames | Median | p95 | p99 | Highest tile age |
+|---|---:|---:|---:|---:|---:|---:|
+| Painting | 100 | 2,520 | 12.708 | 15.312 | 16.364 | 127 |
+| Repeated floods | 1 | 2,400 | 15.106 | 22.944 | 26.335 | 18 |
+| Fed mixture | 73 | 1,200 | 13.243 | 15.075 | 16.037 | 1 |
+
+These scripts diagnose individual stages. The flood misses both frame
+limits. An earlier live flood test of the independent scheduler
+managed only 35.46 ticks/s over 60.035 s and clamped 24.219 s. Resolve
+pressure contention, ordered service delay and the full release checks
+before retiring the original entry.

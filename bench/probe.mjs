@@ -5,26 +5,30 @@ import {spawnSync} from 'node:child_process'
 import {resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
-import {timeline} from './pace.mjs'
+import {timeline,stats} from './pace.mjs'
 import {run} from './world.mjs'
 
 const [kind,...paths]=process.argv.slice(2)
-assert(['seed','behavior','tasks'].includes(kind)?paths.length===2:['observe','time','race'].includes(kind)&&paths.length===3,
-       'probe.mjs seed|behavior|tasks REFERENCE DEVICE or observe|time|race ORIGINAL_OR_DEVICE SERVICE TRANSFERS')
-const [original,service,transfers]=paths.map(x=>resolve(x))
-for(const file of paths)console.log(file,createHash('sha256').update(readFileSync(file)).digest('hex'))
+const series=kind==='sustained'
+assert(series?paths.length===4:['seed','behavior','tasks'].includes(kind)?paths.length===2:
+  ['observe','time','race'].includes(kind)&&paths.length===3,
+       'probe.mjs seed|behavior|tasks REFERENCE DEVICE, observe|time|race ORIGINAL_OR_DEVICE SERVICE TRANSFERS, or sustained DEVICE SERVICE TRANSFERS TUNED_SERVICE')
+const [original,service,transfers,tuned]=paths.map(x=>resolve(x))
+const digest=file=>createHash('sha256').update(readFileSync(file)).digest('hex')
+const sources=paths.map(digest)
+for(const [i,file] of paths.entries())console.log(file,sources[i])
 const seed=6221105
 function profile(exe,mode,n,sample=false,planet=seed) {
   const args=['--profile',String(n),'--seed',String(planet),'--case',String(mode)]
   if(sample)args.push('--samples')
+  if(!series)console.log(new Date().toISOString(),exe,...args)
   const t=performance.now()
-  console.log(new Date().toISOString(),exe,...args)
   const r=spawnSync(exe,args,{encoding:'utf8',windowsHide:true,timeout:240000})
   if(r.error)throw r.error
   const ms=performance.now()-t
-  if(!['race','behavior','tasks'].includes(kind))process.stdout.write(r.stdout)
+  if(!series&&!['race','behavior','tasks'].includes(kind))process.stdout.write(r.stdout)
   process.stderr.write(r.stderr)
-  console.log('exit',r.status,'process_ms',ms.toFixed(3))
+  if(!series)console.log('exit',r.status,'process_ms',ms.toFixed(3))
   assert.equal(r.status,0)
   const sum=Number(r.stdout.match(/^sum=(-?\d+)/m)?.[1])
   assert(Number.isSafeInteger(sum))
@@ -44,7 +48,7 @@ function profile(exe,mode,n,sample=false,planet=seed) {
 const old=[1737604,3602873,492819,730560,2047]
 if(kind==='seed'){
   const device=resolve(paths[1])
-  for(const planet of [6221105,1337,20261222,-123456789]){
+  for(const planet of [6221105,1337,20261222,-123456789,0,-1,2147483647,-2147483648]){
     const {values}=profile(original,81,16,true,planet)
     const [r]=run(device,1,81,['--validation'],planet)
     const actual=[19,20,116,117,118,119,161,162,123,124,122,4,5,6,7,24].map(i=>r[i])
@@ -70,6 +74,7 @@ if(kind==='seed'){
       console.log('trajectory',JSON.stringify({planet,mode,cap,n,cpu:cpu.sum,gpu:last[61],
         firstDifferentStep:first<0?null:first+1,peakUnserved:peak(45),peakReactionsHeld:peak(50),
         scheduled:sum(191),inactive:sum(190),deferred:sum(45),serviced:sum(43),maxAge:peak(149),
+        ordered:Array.from({length:16},(_,i)=>sum(100+i)),admitted:sum(116),independent:sum(117),
         maxIntakeAge:last[187],overflow:last[54],births:last[62],deaths:last[63],houses:last[65],
         rain:last[67],evaporated:last[68],raids:last[70],craft:last[92],deals:last[80]}))
     }
@@ -191,7 +196,75 @@ if(kind==='seed'){
     assert.equal(next,targets.length,'GPU did not finish '+id)
     return results
   }
-  for(const mode of [33,34])for(const cap of budgets){
+  // Repeat the frozen transfer task long enough to heat the machine.
+  // For the CPU only count a conservative lower bound on measured work.
+  // This excludes process launch without relying on a host timer estimate.
+  if(series){
+    const suites=[]
+    for(const mode of [33,34]){
+      const id=mode*1_000_000+81920
+      const {values}=profile(transfers,id,64,true)
+      let moved=0
+      const ticks=values.findIndex(v=>(moved+=v)>=targets[1])+1
+      assert(ticks>0)
+      for(const cpu of [service,tuned]){
+        const sample=profile(cpu,id,ticks,true)
+        assert(sample.values.every(v=>v===81920))
+      }
+      const finish=gpu(id,64,true)[1]
+      assert.equal(finish.tiles,81920*finish.ticks)
+      for(const [name,binary] of [['portable',service],['tuned',tuned],['render',device]]){
+        const render=name==='render'
+        const task=()=>{
+          if(render){
+            const r=gpu(id,finish.ticks,true)[1]
+            for(const k of ['moved','ticks','tiles','ordered'])assert.equal(r[k],finish[k])
+            return {ms:r.ms,minWork:r.ms}
+          }
+          const r=profile(binary,id,ticks)
+          assert.equal(r.sum,ticks*81920)
+          return {ms:r.ms,minWork:Math.floor(ticks/2)*(r.median-0.001),median:r.median}
+        }
+        suites.push({mode,name,task,ticks:render?finish.ticks:ticks,moved:render?finish.moved:moved})
+      }
+    }
+    const records=[]
+    for(const trial of [1,2,3]){
+      for(const {mode,name,task,ticks,moved} of (trial===2?suites.slice().reverse():suites)){
+        const run=limit=>{
+          const times=[]
+          let elapsed=0
+          do{
+            const r=task()
+            assert(r.minWork>0&&r.minWork<=r.ms)
+            times.push(r)
+            elapsed+=r.minWork
+          }while(elapsed<limit)
+          return {times,elapsed}
+        }
+        const start=new Date().toISOString()
+        const warm=run(10000)
+        const {times,elapsed}=run(60000)
+        const record={trial,start,finish:new Date().toISOString(),mode,name,ticks,moved,
+          warmLowerMs:warm.elapsed,lowerMs:elapsed,completionMs:stats(times.map(r=>r.ms)),
+          minimumMs:stats(times.map(r=>r.minWork)),
+          stepMedianMs:name==='render'?null:stats(times.map(r=>r.median))}
+        console.log('sustained',JSON.stringify(record))
+        records.push(record)
+      }
+    }
+    for(const mode of [33,34]){
+      const results=records.filter(r=>r.mode===mode)
+      const rendering=results.filter(r=>r.name==='render')
+      const headless=results.filter(r=>r.name!=='render')
+      assert.equal(rendering.length,3)
+      assert.equal(headless.length,6)
+      const at60=Math.max(...rendering.map(r=>Math.max(r.completionMs.p95,r.ticks*1000/60)))
+      const floor=Math.min(...headless.map(r=>Math.max(r.minimumMs.median,r.ticks*1000/60)))
+      console.log('comparison',JSON.stringify({mode,at60,floor}))
+      assert(at60<floor,'faster physical completion at equal clock not established')
+    }
+  }else for(const mode of [33,34])for(const cap of budgets){
     const id=mode*1_000_000+cap
     const n=Math.ceil(30_000_000/(cap*6))
     const {values}=profile(transfers,id,n,true)
@@ -217,3 +290,4 @@ if(kind==='seed'){
     }
   }
 }
+assert.deepEqual(paths.map(digest),sources,'executable changed during the comparison')

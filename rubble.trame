@@ -45,11 +45,11 @@ decls :
       if eq and Ground :2 bits material g p 0 ::
         return -
     return +
-  fn cluster i g:r q:m bank seed start dir ::
+  fn surveyCluster i g:r q:m bank seed start dir cutoff ::
     collect q start seed structure g seed
     let end ++ start 1; let loaded -
     let wet -; let covered +; put q ShiftDirection dir
-    for i start Limit ::
+    for i start cutoff ::
       if ge i end ::
         if and wet inv loaded ::
           if inv covered ::
@@ -90,6 +90,8 @@ decls :
             if eq k Water ::
               set wet +
     return neg end
+  fn cluster i g:r q:m bank seed start dir ::
+    return surveyCluster g q bank seed start dir Limit
   fn trailing i q:r p dir ::
     let prev neighbor p ++ dir 4
     while tagged q prev ::
@@ -124,9 +126,7 @@ decls :
     put q ++ Shifting q.Falling neighbor get q ++ Stack start dir
     put q Falling ++ q.Falling 1
     ret
-  fn tileContact i g:m q:m bank p left top ::
-    let dir nadir p
-    let n cluster g q bank p 0 dir
+  fn finishContact i g:m q:m bank n left top ::
     if gt n 0 ::
       tumble g q bank 0 n q.ShiftDirection
     for i 0 abs n ::
@@ -135,6 +135,10 @@ decls :
       if and and ge a 0 lt a 10 and ge b 0 lt b 10 ::
         raiseBit q Sampled ++ a ** b 10
     return abs n
+  fn tileContact i g:m q:m bank p left top ::
+    let dir nadir p
+    let n cluster g q bank p 0 dir
+    return finishContact g q bank n left top
   fn checkTile i g:m q:m bank t ::
     let left << and t 1023 3; let top << >>> t 10 3
     let cost 0; put q Revisit 0

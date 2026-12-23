@@ -9,9 +9,11 @@ import {parse,check,timedScenes} from './world.mjs'
 import {createHash} from 'node:crypto'
 import {spawnSync} from 'node:child_process'
 
+const realMode=mode=>mode>=1_000_000?Math.floor(mode/1_000_000):mode
+const tileLimit=mode=>mode>=1_000_000?mode%1_000_000:81920
 const total=a=>a.reduce((x,y)=>x+y,0)
 const q=(a,p)=>a[Math.ceil(a.length*p/100)-1]
-function stats(values){
+export function stats(values){
   assert(values.length>0&&values.every(Number.isFinite))
   const a=values.slice().sort((x,y)=>x-y)
   return {n:a.length,min:a[0],median:q(a,50),p95:q(a,95),p99:q(a,99),worst:a.at(-1),sum:total(a)}
@@ -41,7 +43,7 @@ export function timeline(log,mode,seed){
 }
 export function measure(log,mode,seed=6221105,gate=false){
   const {rows,timing,count}=timeline(log,mode,seed)
-  const id=mode>=1_000_000?Math.floor(mode/1_000_000):mode
+  const id=realMode(mode)
   const scene=id>=200?id-200:id
   const fed=scene>=72&&scene<=77
   let begin=1,end=count,warm=0
@@ -83,7 +85,7 @@ export function measure(log,mode,seed=6221105,gate=false){
     timingDrift,completed_tps:ticks/seconds,device_tps:ticks*1e6/durations.gpu_end_interval.sum,
     drawn_fps:rendered?r.length/seconds:0,serviced_tiles:service,positions:cells,
     positions_per_second:cells/seconds,positions_per_tick:ticks?cells/ticks:0,
-    ticks_in_frames_below_scale:total(good.filter(v=>v[43]<81920*v[53]).map(v=>v[53])),
+    ticks_in_frames_below_scale:total(good.filter(v=>v[43]<tileLimit(mode)*v[53]).map(v=>v[53])),
     peak_backlog:Math.max(0,...good.map(v=>v[45])),pressure_max:Math.max(0,...good.map(v=>v[46])),
     ordered_carry:total(r.map(v=>v[50])),clamped_us:last[158]-old[158],dropped_units:last[42]-old[42],
     attempts:total(r.map(v=>v[55]+v[56])),accepted:total(r.map(v=>v[57]+v[58])),
@@ -97,6 +99,12 @@ export function measure(log,mode,seed=6221105,gate=false){
   if(!fed){
     const scheduled=total(r.map(v=>v[191])),inactive=total(r.map(v=>v[190]))
     result.activity={scheduled,inactive,deferred:scheduled-inactive-service}
+  }
+  if(scene===92){
+    result.settlement={initial:last[151],residents:last[152],traveling:last[153],inventory:last[154],
+      cargo:last[155],births:last[62]-old[62],deaths:last[63]-old[63],huts:last[65],
+      departures:last[79]-old[79],deals:last[80]-old[80],returns:last[81]-old[81],
+      crafts:last[92]-old[92],trees_felled:last[77]-old[77],excavations:last[78]-old[78]}
   }
   if((scene>=85&&scene<=89)||scene===91){
     const first=r.findIndex(row=>scene===91?row[151]>1:row[151]>=128)
@@ -137,15 +145,16 @@ export function requirePacing(run){
     assert(e.peak>=e.threshold)
   }
   if(run.supply){
-    assert([272,273].includes(run.mode),'expected sustained input with normal budget')
+    const id=realMode(run.mode),limit=tileLimit(run.mode)
+    assert([272,273].includes(id)&&limit>=81920,'expected a sustained scale workload')
     assert.equal(run.ticks_in_frames_below_scale,0)
-    assert.equal(run.positions_per_tick,5242880)
+    assert.equal(run.positions_per_tick,64*limit)
     const s=run.supply
     assert(s.occupied>0&&s.grainsIn>0&&s.grainsOut>0&&s.sandMoves>0)
-    if(run.mode===273)assert(s.waterIn>0&&s.waterOut>0&&s.waterMoves>0)
+    if(id===273)assert(s.waterIn>0&&s.waterOut>0&&s.waterMoves>0)
     assert.equal(run.ordered_carry,0)
     assert.equal(run.pressure_overflow,0)
-    assert(s.maxWait<=12,'service took longer than a full rotation at this budget')
+    assert(s.maxWait<=Math.ceil(1048576/limit)-1,'service took longer than a full rotation at this budget')
   }
 }
 // Time the player as installed and keep a compact result for each run.
@@ -155,12 +164,19 @@ function series(file,selection){
   const digest=()=>createHash('sha256').update(readFileSync(exe)).digest('hex')
   const sha=digest()
   const modes=selection.length?selection.map(Number):timedScenes
-  assert(modes.every(id=>timedScenes.includes(id))&&modes.length===new Set(modes).size)
+  for(const mode of modes){
+    assert(Number.isSafeInteger(mode))
+    if(mode>=1_000_000){
+      assert([272,273].includes(realMode(mode)))
+      assert(tileLimit(mode)>=81920&&tileLimit(mode)<=262144)
+    }else assert(timedScenes.includes(mode))
+  }
+  assert.equal(modes.length,new Set(modes).size)
   const seed=6221105,counts=new Map()
   console.log({exe,sha,seed,modes})
   for(const trial of [1,2,3]){
     for(const mode of trial===2?modes.slice().reverse():modes){
-      const count=counts.get(mode)??(mode===273?7200:12288)
+      const count=counts.get(mode)??([201,272,273,292,300].includes(realMode(mode))?7200:12288)
       const args=['--probe',String(count),'--case',String(mode),'--seed',String(seed),'--frame-times','--samples']
       assert.equal(digest(),sha)
       const start=new Date().toISOString()

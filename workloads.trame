@@ -1,4 +1,4 @@
-!c2 uses palette:1 centerOf:2 journal:3 observatory:2 supportAudit:2
+!c2 uses centerOf:2 journal:3 observatory:2 supportAudit:2
 (
 name workloads
 const ()
@@ -40,14 +40,6 @@ decls :
     if eq ctl.DCheck 3 ::
       put status 1 :3 terrainChecks state cells
       ret
-    if eq mode 100 ::
-      let k palette rem div i 20 9; let x ++ 1096 rem ** i 9 6000
-      let y ++ 540 ** rem div i 20 7 71; let seed xor state.Seed state.Tick
-      let bank << and state.Tick 1 15
-      if or ne k Tree eq rem i 6 0 ::
-        stroke state cells queue bank x y ++ x 9 ++ y 3 select eq k Tree 6 10 k seed
-      if eq rem i 45 0 ::
-        stroke state cells queue bank 3560 780 3580 1090 5 Air seed
     if eq mode 3 ::
       voyage state cells queue i
       project state view input.0 input.1
@@ -55,8 +47,39 @@ decls :
       for j 0 Sectors ::
         put state ++ WindOrigins j centerOf state j
     ret
+  fn checkTown v s:r report:m ::
+    let total 0; let traveling 0; let stock 0; let cargo 0
+    for town 0 Towns ::
+      let house :2 village town; let d :2 storehouse house
+      let n 0
+      for j 0 Roster ::
+        let id :3 citizen house j
+        if ne s.id 0 ::
+          if or ne s.id People ne get s ++ id 6 house ::
+            put report 1 7642; ret
+          let trip get s :2 token id
+          if ne trip 0 ::
+            if or ne trip house and ne get s ++ d Guide id ne get s ++ d Porter id ::
+              put report 1 7643; ret
+            set traveling ++ traveling 1
+          set n ++ n 1
+      if ne n get s ++ house 9 ::
+        put report 1 7644; ret
+      set total ++ total n
+      for goods 0 Goods ::
+        let raw get s :3 depot house goods; let load get s ++ d ++ Cargo goods
+        if lt min raw load 0 ::
+          put report 1 7645; ret
+        set stock ++ stock :4 inventory s house goods
+        set cargo ++ cargo load
+      if gt get s ++ d SandBlocks get s ++ d Stonework ::
+        put report 1 7646; ret
+    put report 152 total; put report 153 traveling
+    put report 154 stock; put report 155 cargo; ret
   fn outcomes v ::
     let mode ctl.DDev; let total state.Active
+    if eq mode 92 ::
+      checkTown state status
     if :2 basinCase mode ::
       if or eq ctl.DWall 0 eq rem state.Tick 15 0 ::
         put status 151 :3 basinLevel cells mode
