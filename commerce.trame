@@ -175,21 +175,7 @@ decls :
     let supported or stands g p nadir p navigable g p
     return select or bad inv supported 0 p
   fn clearStep b g:r p target ::
-    let span distanceTo p target
-    if gt span 9 ::
-      return -
-    for j 1 span ::
-      let tile :5 between p target j span
-      if ne and :2 bits material g tile Hot 0 ::
-        return -
-      if hard material g tile ::
-        let up ++ nadir tile 4
-        for h 0 3 ::
-          if hard material g tile ::
-            set tile neighbor tile up
-        if or hard material g tile ne and :2 bits material g tile Hot 0 ::
-          return -
-    return +
+    return :5 fullStep g p target 3
   fn wayPoint i s:r g:r id direction reach ::
     let a get s ++ id 1; let h get s ++ id 2; let here get s ++ id 12
     for i 0 reach ::
@@ -256,7 +242,7 @@ decls :
     let at get s ++ id 12
     let next get s ++ :2 waypointList id s.count
     let contact :3 handAt g next
-    if or lt contact 0 ne distanceTo at next 1 ::
+    if or lt contact 0 or ne distanceTo at next 1 inv :4 openCorner g at next ::
       put s count 0; return 0
     let wet navigable g next
     if wet ::

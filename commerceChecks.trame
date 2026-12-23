@@ -426,6 +426,44 @@ decls :
     if or :3 navigable g bead ne landingSite g 32 3348 0 ::
       return 1612
     return 0
+  fn sealedLedge i s:m g:m q:m ::
+    tradingPost s g q
+    let p polar 0 3341; let hole add p 3
+    for j 0 8 ::
+      write g :3 neighbor hole j Soil
+    if :4 clearStep g p hole ::
+      return 1780
+    if :5 fullStep g p hole 6 ::
+      return 1781
+    let who animal 0; let pos add who 12
+    walking s who 2 add p 1 Merchant 1
+    migrate s g who People 2 4 1
+    if eq s.pos hole ::
+      return 1782
+    write g sub hole S Air
+    if inv :4 clearStep g p hole ::
+      return 1783
+    write g sub hole S Soil; write g sub hole 1 Air
+    if inv :4 clearStep g p hole ::
+      return 1784
+    let step add p 8; let next sub add step 1 S
+    write g add step 1 Ice; write g sub step S Rock
+    if :5 fullStep g step next 3 ::
+      return 1785
+    write g sub step S Air
+    if inv :5 fullStep g step next 3 ::
+      return 1786
+    let ledge add p 21
+    write g add ledge 1 Rock; write g add ledge 2 Rock
+    let high sub add ledge 2 S
+    if inv :5 fullStep g high ledge 2 ::
+      return 1787
+    if :5 fullStep g ledge add ledge 5 0 ::
+      return 1788
+    write g sub add ledge 1 S Fire
+    if :5 fullStep g ledge add ledge 5 3 ::
+      return 1789
+    return 0
   fn gorgeCrossing i s:m g:m q:m ::
     tradingPost s g q
     let town village 0; let d storehouse town
@@ -754,6 +792,9 @@ decls :
     if ne code 0 ::
       return code
     set code ridgeChecks s g q
+    if ne code 0 ::
+      return code
+    set code sealedLedge s g q
     if ne code 0 ::
       return code
     set code gorgeCrossing s g q

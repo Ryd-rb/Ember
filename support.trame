@@ -1,4 +1,4 @@
-!k2 uses material:2 nadir:1 neighbor:2 radial:1
+!k2 uses material:2 nadir:1 neighbor:2 radial:1 col:1 row:1 index:2
 (
 const (
 Hardpan bits Rock Soil Sand Ice Snow
@@ -6,6 +6,52 @@ Hardpan bits Rock Soil Sand Ice Snow
 decls :
   fn hard b k ::
     return ne and Hardpan :2 bits k 0
+  fn distanceTo i p d ::
+    return max abs -- col p col d abs -- row p row d
+  fn between i p d i n ::
+    let x ++ col p */ -- col d col p i n; let y ++ row p */ -- row d row p i n
+    return index x y
+  fn openCorner b g:r p q ::
+    if or eq col p col q eq row p row q ::
+      return +
+    let edge material g index col p row q
+    let side material g index col q row p
+    let wall or Hardpan Hot
+    return or eq and wall :2 bits edge 0 eq and wall :2 bits side 0
+  fn clearLeg i g:r p target ::
+    let span distanceTo p target; let prior p
+    for j 1 ++ span 1 ::
+      let tile between p target j span; let k material g tile
+      if ne and :2 bits k Hot 0 ::
+        return 2
+      if or hard k inv openCorner g prior tile ::
+        return 0
+      set prior tile
+    return 1
+  fn fullStep b g:r p target lift ::
+    let span distanceTo p target
+    if or gt span 9 ne and or Hardpan Hot :2 bits material g target 0 ::
+      return -
+    let first clearLeg g p target
+    if ne first 0 ::
+      return eq first 1
+    if eq span 1 ::
+      return -
+    if lt radial target radial p ::
+      let reverse clearLeg g target p
+      if ne reverse 0 ::
+        return eq reverse 1
+    let up ++ nadir p 4
+    for j 0 lift ::
+      let a neighbor p up; let b neighbor target up
+      let k :3 bits material g a material g b
+      if or ne and or Hardpan Hot k 0 inv and openCorner g p a openCorner g target b ::
+        return -
+      let hop clearLeg g a b
+      if ne hop 0 ::
+        return eq hop 1
+      set p a; set target b
+    return -
   fn stands b g:r p dir ::
     let k material g neighbor p dir
     return or hard k or eq k Wood eq k Thatch

@@ -1,5 +1,5 @@
 !k2 uses index:2 col:1 row:1 hash:3 mix:1 material:2 polar:2 radial:1 bearing:1
-  elevation:2 animal:1 village:1
+  elevation:2 animal:1 village:1 distanceTo:2 between:4
 (
 const (
 Trail 16
@@ -28,11 +28,6 @@ decls :
     let u ++ col p div -- ** x up ** y across r
     let v ++ row p div ++ ** y up ** x across r
     return index u v
-  fn distanceTo i p d ::
-    return max abs -- col p col d abs -- row p row d
-  fn between i p d i n ::
-    let x ++ col p */ -- col d col p i n; let y ++ row p */ -- row d row p i n
-    return index x y
   fn bore v g:m p d wide seed ::
     let length max 1 distanceTo p d; let n ++ 1 div length wide
     for i 0 ++ n 1 ::

@@ -877,6 +877,9 @@ decls :
       if or eq pos 0 or ne and Hot :2 bits material g pos 0 inv stands g pos nadir pos ::
         ret
       set next radial pos
+    if and inv bird and inv marine ne k2 Fire ::
+      if inv :5 fullStep g get s ++ id 12 pos 3 ::
+        put s face neg direction; ret
     put s face direction; put s ++ id 1 b; put s height next; put s ++ id 12 pos
     let gait ++ id 11; put s gait and ++ s.gait 1 31; ret
   fn lifetime b s:m id a r ::
@@ -958,7 +961,7 @@ decls :
     let dx abs -- :2 col pos :2 col dest
     let dy abs -- :2 row pos :2 row dest
     let hold :3 handAt g dest
-    if or ne max dx dy 1 or lt hold 0 eq hold 8 ::
+    if or ne max dx dy 1 or inv :4 openCorner g pos dest or lt hold 0 eq hold 8 ::
       put s wait 0; return -
     let a :2 bearing dest; let h radial dest
     put s ++ id 12 dest; put s ++ id 1 a; put s ++ id 2 h
