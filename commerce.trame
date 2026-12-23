@@ -27,10 +27,12 @@ decls :
       let stock ++ storehouse town Stonework
       put s stock -- s.stock amount
     ret
+  fn allowance i s:r town i ::
+    return select eq i 0 max 8 << get s ++ town 9 1 reserve i
   fn stow v s:m d town ::
     for i 0 Goods ::
-      let surplus max 0 -- inventory s town i reserve i
-      let units select eq i 0 10 select eq i 1 6 3
+      let surplus max 0 -- inventory s town i allowance s town i
+      let units select eq i 0 24 select eq i 1 6 3
       freight s d town i min surplus units
     ret
   fn unpackCargo v s:m d town ::
@@ -44,7 +46,7 @@ decls :
   fn barter b s:m d town ::
     let give neg 1; let take neg 1; let need neg 1000
     let provisions ++ d Cargo
-    let hunger lt s.provisions 5
+    let hunger lt s.provisions 10
     for i 0 Goods ::
       let price select eq i 0 4 select eq i 1 3 1
       let spare -- get s ++ provisions i price
@@ -55,14 +57,14 @@ decls :
       return -
     let gain neg 1000
     for i 0 Goods ::
-      let stock inventory s town i; let spare -- stock reserve i
+      let stock inventory s town i; let spare -- stock allowance s town i
       let offer select and eq i 0 hunger 2048 min spare 80
       let score -- offer ** get s ++ provisions i 3
       if and ne i give and gt spare 0 gt score gain ::
         set take i; set gain score
     if lt take 0 ::
       return -
-    let units min 3 -- inventory s town take reserve take
+    let units min select and hunger eq take 0 6 3 -- inventory s town take allowance s town take
     freight s d town give neg 1; freight s d town take units
     put s ++ d Wares ++ take 1; put s Deals ++ s.Deals 1
     return +
@@ -78,10 +80,10 @@ decls :
     let gap abs arc get s ++ id 1 s.town
     let ok and eq s.id People and ge age Adult le gap 42
     let busy or away s id or ne get s ++ bio 6 0 eq id get s ++ d Digger
-    let strength -- ++ 10800 and get s ++ id 10 4095 age
+    let strength -- :3 elderAt s id age
     return select and ok inv busy strength 0
   fn enlistTrader i s:r g:r town partner ::
-    let best 0; let high 2300
+    let best 0; let high 4352
     for i 0 Roster ::
       let id citizen town i; let value marks s id town
       if and ne partner id gt value high ::
@@ -96,7 +98,14 @@ decls :
       return -
     if or ne get s ++ d Enemy 0 ne get s ++ d Alarm 0 ::
       return -
-    if or lt inventory s town 0 14 lt inventory s town 1 7 ::
+    if or lt inventory s town 0 ++ 10 allowance s town 0 lt inventory s town 1 7 ::
+      return -
+    let workers 0
+    for i 0 Roster ::
+      let id citizen town i; let bio dossier id
+      let present and eq s.id People and inv away s id eq get s ++ bio 6 0
+      set workers ++ workers select and present ge get s ++ id 4 Adult 1 0
+    if lt workers 4 ::
       return -
     let leader enlistTrader s g town 0
     let helper enlistTrader s g town leader
@@ -332,7 +341,7 @@ decls :
     put s ++ id 14 get s ++ id 12
     if :4 drawBreath s g id ::
       put s slot 0; return -
-    let high ++ 10800 and get s ++ id 10 4095
+    let high :3 elderAt s id
     if ge s.age high ::
       put s Elders ++ s.Elders 1; perish s id; put s slot 0; return -
     if eq and s.age 511 0 ::

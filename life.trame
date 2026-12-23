@@ -159,7 +159,8 @@ decls :
     let stores ++ house 2; let cooldown ++ house 7
     let lot get s ++ bio 2
     if and ne child 0 and ne lot 0 eq get s ++ bio 3 mate ::
-      if and ne s.lot 0 and ge s.stores 5 eq s.cooldown 0 ::
+      let reserve ++ 4 get s ++ house 9
+      if and ne s.lot 0 and ge s.stores max reserve 5 eq s.cooldown 0 ::
         let seed hash id mate s.Tick
         spawn s child People a get s ++ id 2 house 0 seed
         plantFeet s child get s ++ id 12
@@ -431,6 +432,14 @@ decls :
         occupy s id Sit ++ 16 and r 15; return a
       occupy s id Talk 10; return a
     return seat
+  fn evenings b s:m id house a ::
+    let bio dossier id; let other get s ++ bio 3
+    if or eq other 0 or eq s.bio Students ne s.other People ::
+      return -
+    let free and inv :3 away s other eq get s ++ dossier other 6 0
+    if and free and eq get s ++ house 7 0 le abs arc get s ++ other 1 a 12 ::
+      return meet s id house
+    return -
   fn decide i s:m g:m q:m bank id a r ::
     let house get s ++ id 6; let home s.house; let distance abs arc home a
     let bio dossier id; let role s.bio; let age get s ++ id 4; let stores ++ house 2
@@ -449,6 +458,9 @@ decls :
       let l get s ++ bio 2
       let place select and ne l 0 ne s.l 0 get s ++ l 1 home
       if le abs arc place a 10 ::
+        if eq and r 7 0 ::
+          if evenings s id house a ::
+            return a
         occupy s id Rest 28
       return place
     if eq role Students ::
@@ -844,7 +856,7 @@ decls :
     let bio dossier id; let pantry ++ house 2; let fed ++ id 5
     if and eq s.bio Students ge age Adult ::
       graduate s id house r
-    let span ++ 10800 and get s ++ id 10 4095
+    let span :3 elderAt s id
     if and ge age span gt get s ++ house 9 2 ::
       put s Elders ++ s.Elders 1; perish s id; return +
     if eq and age 255 0 ::

@@ -121,6 +121,8 @@ decls :
     return ++ Careers -- id Fauna
   fn lodge i house j ::
     return ++ Houses ++ << -- house Villages 4 << j 4
+  fn elderAt i s:r id ::
+    return ++ 17280 and get s ++ id 10 4095
   fn resident v s:m id r adult:b ::
     let bio dossier id
     for j 0 16 ::
@@ -165,7 +167,10 @@ decls :
     let first get s ++ a 4; let second get s ++ b 4
     let child or eq first get s ++ b 12 eq first get s ++ b 13
     let parent or eq second get s ++ a 12 eq second get s ++ a 13
-    if or or child parent and ne origin 0 eq origin get s ++ b 5 ::
+    let mx get s ++ a 12; let px get s ++ a 13
+    let my get s ++ b 12; let py get s ++ b 13
+    let shared or and ne mx 0 or eq mx my eq mx py and ne px 0 or eq px my eq px py
+    if or shared or or child parent and ne origin 0 eq origin get s ++ b 5 ::
       return -
     let lot available s house
     for i 0 Lots ::

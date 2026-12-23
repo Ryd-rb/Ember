@@ -64,7 +64,7 @@ decls :
     tradeRoad s g q 0
     if or eq s.head 0 or eq s.tail 0 ne s.Departure 1 ::
       return 1366
-    if or ne s.bag 10 or ne s.wood 6 ne s.timber 10 ::
+    if or ne s.bag 12 or ne s.wood 6 ne s.timber 10 ::
       return 1367
     if or ne s.sand 3 or ne s.rack 5 ne inventory s home 5 4 ::
       return 1368
@@ -172,7 +172,7 @@ decls :
     if ne get s add d Tent 0 ::
       return 1396
     breakCamp s g q 0 d
-    let age add id 4; put s age 14999
+    let age add id 4; put s age :3 elderAt s id
     journey s g q 0 town d
     if or ne s.id 0 or eq s.head 0 ne s.tail 0 ::
       return 1397
@@ -527,8 +527,71 @@ decls :
     if or away s second ne s.head 0 ::
       return 1432
     return 0
+  fn winterMeals i s:m g:m q:m ::
+    tradingPost s g q
+    let house village 0; let d storehouse house; let pantry add house 2
+    let mate citizen house 1; let id citizen house 0; let a get s add id 1
+    let x :2 dossier id; let y :2 dossier mate
+    for i Houses add Houses 256 ::
+      put s i 0
+    put s add x 12 31; put s add y 13 31
+    if :5 court s id mate house ::
+      return 1660
+    put s add y 13 37
+    if inv :5 court s id mate house ::
+      return 1661
+    let lot get s add x 2
+    put s lot polar 0 3352; put s add lot 1 0
+    put s Solar 16384; put s pantry 8
+    let children s.Births; let aim :8 decide s g q 0 id a 8
+    if or ne aim a or ne get s add id 7 Talk ne s.Births children ::
+      return 1662
+    put s pantry 22; put s :2 token mate house
+    if :5 evenings s id house a ::
+      return 1663
+    put s :2 token mate 0
+    set aim :8 decide s g q 0 id a 8
+    if or ne s.pantry 18 ne s.Births add children 1 ::
+      return 1664
+    if :5 evenings s id house a ::
+      return 1665
+    set aim :8 decide s g q 0 citizen house 2 6 8
+    if ne get s add citizen house 2 7 Rest ::
+      return 1666
+    put s Solar 0
+    if depart s g house d ::
+      return 1667
+    put s pantry 60
+    for i 1 6 ::
+      let who citizen house i; put s add who 4 sub :3 elderAt s who 240
+    if depart s g house d ::
+      return 1674
+    if or ne s.pantry 60 ne get s add d Guide 0 ::
+      return 1675
+    for i 1 6 ::
+      put s add citizen house i 4 601
+    if inv depart s g house d ::
+      return 1668
+    let bag add d Cargo
+    if or ne s.pantry 36 ne s.bag 24 ::
+      return 1669
+    let guest village 1; let table add guest 2
+    put s bag 1; put s table 14
+    if inv barter s d guest ::
+      return 1670
+    if or ne s.table 12 ne s.bag 3 ::
+      return 1671
+    put s table 44
+    if inv barter s d guest ::
+      return 1672
+    if or ne s.table 38 ne s.bag 9 ::
+      return 1673
+    return 0
   fn caravanSuite i s:m g:m q:m ::
-    let code tradingDay s g q
+    let code winterMeals s g q
+    if ne code 0 ::
+      return code
+    set code tradingDay s g q
     if ne code 0 ::
       return code
     set code caravanCoast s g q
