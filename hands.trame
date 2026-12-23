@@ -117,7 +117,7 @@ decls :
       for i 1 add n 1 ::
         sow s g q add ax */ i sub bx ax n add ay */ i sub by ay n size
     ::
-      stroke g q :2 bank s ax ay bx by size k xor s.Seed s.Tick
+      stroke s g q :2 bank s ax ay bx by size k xor s.Seed s.Tick
       if ne and Bound :2 bits k 0 ::
         loosen q p
     put t add a 4 p; put t add a 5 k; ret

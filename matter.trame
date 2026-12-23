@@ -47,21 +47,73 @@ decls :
     for i 0 4 ::
       set n ++ n select eq material g neighbor p << i 1 Lava 1 0
     return n
+  fn chillEdge v s:m g:m q:m bank hot wet ::
+    let v read g hot
+    let bath 0
+    for j 0 4 ::
+      set bath ++ bath select eq material g neighbor wet << j 1 Water 1 0
+    let fed and eq kind v Lava gt meltNeighbors g hot 0
+    otherwise and fed and gt >>> v 4 5 lt bath 2 ::
+      place g q bank hot -- v 80
+    ::
+      freezeMelt s g q bank hot select ge bath 2 126 197
+    put s Quenched ++ s.Quenched 1; ret
   fn quench v s:m g:m q:m bank hot wet k r ::
     otherwise eq k Lava ::
-      let v read g hot
-      let fed gt meltNeighbors g hot 0
-      let bath 0
-      for j 0 4 ::
-        set bath ++ bath select eq material g neighbor wet << j 1 Water 1 0
-      otherwise and fed and gt >>> v 4 5 lt bath 2 ::
-        place g q bank hot -- v 80
-      ::
-        freezeMelt s g q bank hot select ge bath 2 126 197
+      chillEdge s g q bank hot wet
       place g q bank wet cell Steam r
-      put s Quenched ++ s.Quenched 1
     ::
       place g q bank hot cell Smoke r; place g q bank wet read g wet
+    ret
+  fn flashSteam v s:m g:m q:m bank p r ::
+    let top neighbor p ++ :2 nadir p 4
+    otherwise and inside col top row top eq material g top Air ::
+      place g q bank top cell Steam r
+    ::
+      addCloud s p Steam
+    ret
+  fn imprint v s:m g:m q:m bank x y radius k seed counted:b ::
+    let rr ** radius radius
+    for j max 2 -- y radius min 8190 ++ ++ y radius 1 ::
+      let dy -- y j
+      for i max 2 -- x radius min 8190 ++ ++ x radius 1 ::
+        let dx -- x i
+        if le ++ ** dx dx ** dy dy rr ::
+          let p index i j; let r hash i j seed; let old read g p; let v :4 deposit old k r
+          if ne old v ::
+            let prior kind old
+            otherwise or and eq prior Lava eq k Water and eq prior Water eq k Lava ::
+              chillEdge s g q bank p p
+              if inv counted ::
+                flashSteam s g q bank p r
+            ::
+              if and inv counted and ne k Air and ne prior k or eq prior Steam eq prior Smoke ::
+                addCloud s p prior
+              vacated g q p prior kind v
+              write g p v; wake q bank i j
+              if :2 damp v ::
+                wetSite q p
+              if ne and Bound :2 bits kind v 0 ::
+                loosen q p
+    ret
+  fn paint v s:m g:m q:m bank x y radius k seed ::
+    imprint s g q bank x y radius k seed -; ret
+  fn stroke v s:m g:m q:m bank ax ay bx by size k seed ::
+    let dx -- bx ax; let dy -- by ay; let len max abs dx abs dy
+    let spacing select eq k Tree max 23 ** size 5 max 1 >>> size 1
+    let steps div ++ len -- spacing 1 spacing; let first 0
+    if and eq k Tree gt len 0 ::
+      set first 1; set steps max 1 div len spacing
+    for i first ++ steps 1 ::
+      let x ++ ax div ** i dx max 1 steps; let y ++ ay div ** i dy max 1 steps; let r hash x y seed
+      otherwise eq k Tree ::
+        if inside x y ::
+          let site :4 planting_site g x y
+          if ne site 0 ::
+            grow g q bank col site row site min 88 ++ 22 ** size 4 r
+            loosen q site
+      ::
+        paint s g q bank x y size k r
     ret
   fn warmth i k v ::
     if eq v MoltenAlloy ::

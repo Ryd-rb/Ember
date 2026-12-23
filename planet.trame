@@ -196,20 +196,6 @@ decls :
     if and eq k Sand eq old Water ::
       return or 128 cell k r
     return v
-  fn paint v g:m q:m bank x y radius k seed ::
-    let rr ** radius radius
-    for j max 2 -- y radius min 8190 ++ ++ y radius 1 ::
-      let dy -- y j
-      for i max 2 -- x radius min 8190 ++ ++ x radius 1 ::
-        let dx -- x i
-        if le ++ ** dx dx ** dy dy rr ::
-          let p index i j; let r hash i j seed; let old read g p; let v deposit old k r
-          if ne old v ::
-            vacated g q p kind old kind v
-            write g p v; wake q bank i j
-            if ne and Bound :2 bits kind v 0 ::
-              loosen q p
-    ret
   fn disk v g:m q:m bank x y radius k seed ::
     let rr ** radius radius
     for j max 2 -- y radius min 8190 ++ ++ y radius 1 ::
@@ -316,23 +302,6 @@ decls :
           return at
       set last at
     return select buried 0 p
-  fn stroke v g:m q:m bank ax ay bx by size k seed ::
-    let dx -- bx ax; let dy -- by ay; let len max abs dx abs dy
-    let spacing select eq k Tree max 23 ** size 5 max 1 >>> size 1
-    let steps div ++ len -- spacing 1 spacing; let first 0
-    if and eq k Tree gt len 0 ::
-      set first 1; set steps max 1 div len spacing
-    for i first ++ steps 1 ::
-      let x ++ ax div ** i dx max 1 steps; let y ++ ay div ** i dy max 1 steps; let r hash x y seed
-      otherwise eq k Tree ::
-        if inside x y ::
-          let site planting_site g x y
-          if ne site 0 ::
-            grow g q bank col site row site min 88 ++ 22 ** size 4 r
-            loosen q site
-      ::
-        paint g q bank x y size k r
-    ret
-entry 'stroke'
+entry 'planting_site'
 name planet
 )

@@ -95,7 +95,7 @@ decls :
     put s vapor ++ s.vapor wet; put s soot ++ s.soot ++ gas fine
     put s bed ++ s.bed -- grit fine
     put s heat min 960 ++ s.heat ++ radius >>> ++ wet gas 1
-    paint g q bank x y radius brush seed; ret
+    imprint s g q bank x y radius brush seed +; ret
   fn strike v s:m g:m q:m bank z p r ::
     put s ++ z 3 28; put s ++ z 4 p; put s Lightning ++ s.Lightning 1
     put s ++ StaticCharge :2 bodyID z 0; populateCloud s z

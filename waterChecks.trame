@@ -658,6 +658,51 @@ decls :
     if or ne s.Sky 59 or ne s.CloudBulk mul 59 256 ne s.HazeLoad mul 50 256 ::
       return 1451
     return 0
+  fn brushSteam i s:m g:m q:m ::
+    blank s g q 4796
+    let x C; let y 712; let p index x y; let top sub p S
+    let air :3 ambient s p; let mist add air Vapour; let soot add air Aerosol
+    let rock or Rock mul 16 Basalt; let hot or Lava 240; let old s.Quenched
+    write g p hot; stroke s g q 0 x y x y 0 Water 138
+    if or ne read g p rock or ne material g top Steam ne s.mist 0 ::
+      return 1452
+    if or ne :3 heatAt s :2 block p 197 ne s.Quenched add old 1 ::
+      return 1453
+    write g top Smoke; paint s g q 0 x sub y 1 0 Rock 131
+    if or ne material g top Rock ne s.soot 1 ::
+      return 1454
+    write g p or Water 224; write g add p 1 hot
+    paint s g q 0 x y 0 Lava 615
+    if or ne read g p rock or ne s.mist 1 ne s.Quenched add old 2 ::
+      return 1455
+    write g p hot; write g top Air
+    paint s g q 0 x y 0 Water 412
+    if or ne read g p sub hot 80 or ne material g top Steam ne s.mist 1 ::
+      return 1456
+    paint s g q 0 x sub y 1 0 Water 433
+    if or ne material g top Water ne s.mist 2 ::
+      return 1457
+    write g sub p 1 Water
+    paint s g q 0 x y 0 Water 812
+    if or ne read g p rock or ne s.mist 3 ne s.Quenched add old 4 ::
+      return 1458
+    write g p MoltenAlloy; write g top Air
+    paint s g q 0 x y 0 Water 737
+    if or ne read g p Metal ne material g top Steam ::
+      return 1459
+    let vent index x 790; let plume sub vent S
+    let local add :3 parcel 0 LowAir Vapour
+    let before s.local
+    write g vent Water; blast s g q 0 x 790 0 Lava 416
+    if or ne s.local add before 1 or ne read g vent rock ne material g plume Air ::
+      return 1460
+    if ne :3 heatAt s :2 block vent 197 ::
+      return 1461
+    let inlet index x 840
+    write g inlet Water; paint s g q 0 x 840 0 Sand 432
+    if or ne material g inlet Sand or inv :2 damp read g inlet eq q.Seeping 0 ::
+      return 1462
+    return 0
 entry 'wetBasin'
 name waterChecks
 )

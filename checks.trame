@@ -8,9 +8,9 @@ AirTime 126976
 WindOrigins 152448
 )
 decls :
-  fn pourAt v s:r g:m q:m x y r k ::
-    stroke g q bank s x y x y r k xor s.Seed s.Tick; ret
-  fn flood v s:r g:m q:m ::
+  fn pourAt v s:m g:m q:m x y r k ::
+    stroke s g q bank s x y x y r k xor s.Seed s.Tick; ret
+  fn flood v s:m g:m q:m ::
     for i 0 10 ::
       let a */ i Full 10; let x add C times :2 sine a 3900
       let y sub C times :2 sine add Quarter a 3900
@@ -206,9 +206,9 @@ decls :
       let k :2 palette rem div i 20 9; let x add 1096 rem mul i 9 6000
       let y add 540 mul rem div i 20 7 71; let seed xor s.Seed s.Tick
       if or ne k Tree eq rem i 6 0 ::
-        stroke g q bank s x y add x 9 add y 3 select eq k Tree 6 10 k seed
+        stroke s g q bank s x y add x 9 add y 3 select eq k Tree 6 10 k seed
       if eq rem i 45 0 ::
-        stroke g q bank s 3560 780 3580 1090 5 Air seed
+        stroke s g q bank s 3560 780 3580 1090 5 Air seed
     if and eq mode 1 lt rem i 480 240 ::
       flood s g q
     if eq mode 3 ::
@@ -305,7 +305,7 @@ decls :
         set count add count 1
     if ne count 9 ::
       return 111
-    blank s g q 5; stroke g q 0 4088 320 4105 320 0 Rock 5; pourAt s g q C 319 0 Sand
+    blank s g q 5; stroke s g q 0 4088 320 4105 320 0 Rock 5; pourAt s g q C 319 0 Sand
     for i 0 3 ::
       step s g q
     if or yes s Active ne at g C 319 Sand ::
@@ -313,7 +313,7 @@ decls :
     pourAt s g q C 320 0 Air; step s g q
     if ne at g C 320 Sand ::
       return 113
-    blank s g q 0; stroke g q 0 4092 320 4100 320 0 Rock 0; pourAt s g q 4095 319 0 Rock
+    blank s g q 0; stroke s g q 0 4092 320 4100 320 0 Rock 0; pourAt s g q 4095 319 0 Rock
     pourAt s g q 4097 319 0 Rock; pourAt s g q C 319 0 Water; pourAt s g q C 318 0 Sand; step s g q
     if or ne at g C 319 Sand ne at g C 318 Water ::
       return 114
@@ -351,7 +351,7 @@ decls :
     if ne at g 4097 220 Fire ::
       return 123
     blank s g q 7; pourAt s g q C 304 0 Fire; pourAt s g q 4097 304 0 Water
-    stroke g q 0 4094 305 4099 305 0 Rock 7; pourAt s g q 4098 304 0 Rock; step s g q
+    stroke s g q 0 4094 305 4099 305 0 Rock 7; pourAt s g q 4098 304 0 Rock; step s g q
     if ne at g C 304 Smoke ::
       return 124
     for j 0 16 ::
@@ -392,7 +392,7 @@ decls :
         return 132
       if lt reach 40 ::
         return 133
-    blank s g q 42; stroke g q 0 C 181 C 207 0 Sand 42; pourAt s g q C 192 0 Rock
+    blank s g q 42; stroke s g q 0 C 181 C 207 0 Sand 42; pourAt s g q C 192 0 Rock
     pourAt s g q C 162 0 Tree
     if or ne at g C 181 Wood ne at g C 192 Rock ::
       return 134
@@ -404,7 +404,7 @@ decls :
     blank s g q 72; pourAt s g q C C 2 Tree
     if ne at g C C Wood ::
       return 240
-    stroke g q 0 0 0 1 1 6 Tree 72
+    stroke s g q 0 0 0 1 1 6 Tree 72
     if ne at g 0 0 Air ::
       return 241
     pourAt s g q 8189 2 0 Sand; pourAt s g q 8189 2 6 Tree
@@ -412,7 +412,7 @@ decls :
       return 242
     if or ne at g 8190 2 Air ne at g 8189 1 Air ::
       return 243
-    stroke g q 0 C 116 C 172 0 Sand 72
+    stroke s g q 0 C 116 C 172 0 Sand 72
     if ne planting_site g C 121 index C 116 ::
       return 244
     if ne planting_site g C 163 0 ::
@@ -422,7 +422,7 @@ decls :
       return 246
     if ne planting_site g C 100 index C 100 ::
       return 247
-    blank s g q 72; pourAt s g q 2 2 0 Fire; stroke g q 0 3965 154 4230 154 0 Rock 72
+    blank s g q 72; pourAt s g q 2 2 0 Fire; stroke s g q 0 3965 154 4230 154 0 Rock 72
     for i 0 64 ::
       let x add 3969 mul 4 i; pourAt s g q x 155 0 Leaves; pourAt s g q x 155 0 Fire
       pourAt s g q add x 1 155 0 Wood
