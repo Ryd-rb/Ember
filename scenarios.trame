@@ -1183,6 +1183,67 @@ decls :
     if or ne s.first 0 ne s.Elders add old 1 ::
       return 530
     put s Solar 0; return 0
+  fn woodlandPour i s:m g:m q:m ::
+    blank s g q 6221105
+    let y 760; let h sub C y
+    for j neg 24 25 ::
+      let x add C j
+      write g index x add y 1 Rock
+      if eq abs j 24 ::
+        for i 0 32 ::
+          write g index x sub y i Rock
+    pourAt s g q C y 3 Tree
+    let foot index C y; let bark read g foot
+    if ne and bark 143 LivingWood ::
+      return 1966
+    let town village 0; put s town 0
+    let id animal 0; let deer animal Land; let bird animal Birds
+    spawn s id People 0 h town 620 44
+    spawn s deer Deer 4 h 0 500 81
+    spawn s bird Heron 32764 h 0 450 90
+    let count s.Swimmers
+    pourAt s g q C sub y 13 14 Water
+    if or ne material g foot Water ne :3 understory g foot bark ::
+      return 1967
+    for i 0 3 ::
+      let actor select eq i 0 id select eq i 1 deer bird
+      let pos add actor 12; let a get s add actor 1; let bio :2 dossier actor
+      if or ne material g s.pos Water ne material g polar a add h 5 Water ::
+        return 1968
+      if inv :6 footing s g actor s.actor a ::
+        return 1969
+      if or ne get s add actor 7 Swim or ne get s add bio 14 1 ne s.pos polar a add h 1 ::
+        return 1970
+    if ne s.Swimmers add count 3 ::
+      return 1971
+    for i 0 144 ::
+      step s g q
+    let volume 0; let across 0
+    for j neg 23 24 ::
+      for k 0 32 ::
+        let p index add C j sub y k
+        if eq material g p Water ::
+          set volume add volume 1
+          set across add across select gt j 14 1 0
+    if or ne volume 612 lt across 96 ::
+      return 1972
+    for i 0 3 ::
+      let actor select eq i 0 id select eq i 1 deer bird
+      let pos add actor 12; let a get s add actor 1
+      for j 0 20 ::
+        if and eq material g s.pos Water or eq i 2 eq material g sub s.pos S Water ::
+          if inv :6 footing s g actor s.actor a ::
+            return 1973
+      if or lt get s add actor 2 add h 10 eq material g sub s.pos S Water ::
+        return 1974
+      if ne eq material g s.pos Water ne i 2 ::
+        return 1975
+    stroke s g q bank s add C 12 add y 4 add C 20 add y 4 3 Air 52
+    for i 0 240 ::
+      step s g q
+    if or ne read g foot bark ne g.WetLive 0 ::
+      return 1976
+    return 0
   fn roofPocket i s:m g:m q:m ::
     blank s g q 911
     for i 0 4 ::
@@ -4632,6 +4693,9 @@ decls :
     if ne code 0 ::
       return code
     set code school s g q
+    if ne code 0 ::
+      return code
+    set code woodlandPour s g q
     if ne code 0 ::
       return code
     set code roofPocket s g q
