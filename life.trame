@@ -6,6 +6,7 @@ const (
 LostAtSea 134
 Turned 128256
 Gardens 128
+WinterMeals 160
 )
 decls :
   fn lineage i id ::
@@ -217,6 +218,29 @@ decls :
       put s sprig 0; put s stage 0; ret
     place g q bank p or Grass << ++ 8 s.stage 4
     put s sprig p; put s stage ++ s.stage 1; ret
+  fn preserve b s:m g:r id house ::
+    let d storehouse house; let jars ++ d WinterMeals; let straw ++ d Sticks
+    let food ++ house 2; let people get s ++ house 9
+    let keep max 12 << people 2
+    let rooms min Lots get s ++ house 4
+    if or le s.straw 0 or lt s.food ++ keep 6 ge s.jars ** rooms 18 ::
+      return -
+    let fire get s ++ house 14
+    let burning and ne fire 0 eq material g fire Fire
+    if inv burning ::
+      let warm gt :4 temperature s s.house get s ++ house 1 4
+      if or inv warm le :3 daylight s s.house 18000 ::
+        return -
+    let batch min 6 -- ** rooms 18 s.jars
+    put s food -- s.food batch; put s jars ++ s.jars batch
+    put s straw -- s.straw 1; occupy s id Harvest 17
+    return +
+  fn provision v s:m house ::
+    let jars ++ storehouse house WinterMeals; let food ++ house 2
+    if and gt s.jars 0 lt s.food max 6 << get s ++ house 9 1 ::
+      let batch min s.jars 6
+      put s food ++ s.food batch; put s jars -- s.jars batch
+    ret
   fn pantryLimit i s:r home ::
     return ++ 64 << min Lots get s ++ home 4 3
   fn saveFood v s:m house amount ::
@@ -453,6 +477,9 @@ decls :
     let dirty and available and ne get s ++ d Trash 0 or eq role Builders or eq role Woodcutters eq role Keepers
     if and ne role Students or danger dirty ::
       return :8 respond s g q bank house id a
+    if and lt distance 18 or eq role Farmers eq role Keepers ::
+      if preserve s g id house ::
+        return a
     if sunset s home ::
       return fireside s g q bank id house a r
     if lt :3 daylight s home neg 16000 ::
@@ -1049,7 +1076,7 @@ decls :
         let id village j; let heatTime ++ id 5; let birth ++ id 7
         put s heatTime max 0 -- s.heatTime 1; put s birth max 0 -- s.birth 1
         if and gt get s ++ id 9 0 eq and >>> s.Tick 3 7 and j 7 ::
-          redistribute s id; field s g q bank id
+          redistribute s id; provision s id; field s g q bank id
           tendRow s g q bank patchAt id and >>> s.Tick 6 3
         if gt get s ++ id 4 0 ::
           upkeep s g q bank id

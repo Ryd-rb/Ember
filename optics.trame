@@ -1236,6 +1236,19 @@ decls :
       if and eq style 1 eq u round mul sub crown y .35 ::
         return vec4 mul bone shade one
       return vec4 mul strawEdge shade one
+    if and lt x f-2 and ge y f-10 le y f-7 ::
+      let d ++ 69632 << >>> item 4 8
+      let food get state ++ d 160
+      let homes get state ++ 1540 << >>> item 4 4
+      let brim round sub width one
+      let offset abs sub u brim
+      let full gt float food mul f9 float homes
+      if and gt food 0 and le offset one or le y f-8 full ::
+        let lip select full f-7 f-8
+        if eq y lip ::
+          return vec4 mul select eq offset zero bone straw shade one
+        let band select eq y f-9 dye select gt u brim timber v3 .865 .489 .211
+        return vec4 mul band shade one
     let wall sub width f2
     if and ne stone 0 and le u add wall one and ge y f-10 lt y base ::
       if and gt u f2 or le y f-8 ge u sub wall one ::

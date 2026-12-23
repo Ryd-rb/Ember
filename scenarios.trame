@@ -1332,6 +1332,52 @@ decls :
     if or ne s.tank 1 ne s.mist add before 1 ::
       return 1656
     return 0
+  fn coldStores i s:m g:m q:m ::
+    tradingPost s g q
+    let house village 0; let d :2 storehouse house; let id animal 0
+    let stock add house 2; let jars add d WinterMeals; let straw add d Sticks
+    let pit add house 14; let a get s add id 1
+    put s Calendar 17280; put s Solar 0; put s Season 1
+    put s stock 72; put s :2 dossier id Farmers
+    if :5 preserve s g id house ::
+      return 1740
+    put s straw 6
+    let place :8 decide s g q 0 id a 7
+    if or ne place a or ne get s add id 7 Harvest or ne s.stock 66 or ne s.jars 6 ne s.straw 5 ::
+      return 1741
+    put s Solar 16384; put s pit polar 14 3342; write g s.pit Ash
+    if :5 preserve s g id house ::
+      return 1742
+    write g s.pit Fire
+    if inv :5 preserve s g id house ::
+      return 1743
+    if or ne s.stock 60 or ne s.jars 12 ne s.straw 4 ::
+      return 1744
+    put s add house 4 1; put s jars 17
+    if inv :5 preserve s g id house ::
+      return 1745
+    if or ne s.stock 59 or ne s.jars 18 ne s.straw 3 ::
+      return 1746
+    if :5 preserve s g id house ::
+      return 1747
+    provision s house
+    if or ne s.stock 59 ne s.jars 18 ::
+      return 1748
+    put s stock 7; provision s house
+    if or ne s.stock 13 ne s.jars 12 ::
+      return 1749
+    provision s house
+    if or ne s.stock 13 ne s.jars 12 ::
+      return 1750
+    put s jars 3; put s stock 0; provision s house; provision s house
+    if or ne s.stock 3 ne s.jars 0 ::
+      return 1751
+    if :5 preserve s g id house ::
+      return 1752
+    put s Climate << neg 50 16; put s Solar 0; put s stock 59; write g s.pit Air
+    if :5 preserve s g id house ::
+      return 1753
+    return 0
   fn kitchenTests i s:m g:m q:m ::
     tradingPost s g q
     let house village 0; let d :2 storehouse house; let id animal 0
@@ -4117,6 +4163,9 @@ decls :
     if ne code 0 ::
       return code
     set code wetWorks s g q
+    if ne code 0 ::
+      return code
+    set code coldStores s g q
     if ne code 0 ::
       return code
     set code kitchenTests s g q
