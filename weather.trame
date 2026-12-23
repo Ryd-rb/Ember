@@ -77,7 +77,7 @@ decls :
           if or eq k Steam and eq brush Lava eq k Water ::
             set wet ++ wet 1
           if eq brush Air ::
-            if ne and :2 bits k :4 bits Snow Ice Water 0 ::
+            if or :2 damp :3 read g p ne and :2 bits k :4 bits Snow Ice Water 0 ::
               set wet ++ wet 1
             if or eq k Fire ne and Fuel :2 bits k 0 ::
               set gas ++ gas 1

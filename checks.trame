@@ -67,6 +67,8 @@ decls :
         if gt s.i 0 ::
           set value or value bits sub i Rainfall
       return or value or select gt s.Growth 0 512 0 select gt s.Flocks 0 1024 0
+    if eq mode 18 ::
+      return ++ min 1023 s.Absorbed ++ << min 1023 s.Filtered 10 ++ << min 31 s.Seeps 20 << min 63 s.Transpired 25
     if eq mode 16 ::
       for j 0 4 ::
         let cap select eq j 3 127 255
@@ -138,7 +140,7 @@ decls :
     if eq mode 3 ::
       voyage s g q i
     step s g q; put v 2 s.Animate
-    if and ge mode 4 le mode 17 ::
+    if and ge mode 4 le mode 18 ::
       let level 0
       otherwise eq mode 17 ::
         set level supportAudit s g
@@ -457,6 +459,7 @@ decls :
           return 171
         otherwise eq k Sand ::
           set grains add grains 1
+          set drops add drops select :2 damp read g n 1 0
         ::
           if ne k Water ::
             return 172

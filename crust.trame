@@ -139,7 +139,8 @@ decls :
       return select le r Sea Water Air
     let tint and hash col p row p seed 15
     if and lt depth 12 lt h 3480 ::
-      return or select le h ++ Sea 9 Sand Soil << tint 4
+      let bottom select le r Sea 128 0
+      return or bottom or select le h ++ Sea 9 Sand Soil << and tint 7 4
     if and gt h 3590 lt depth 6 ::
       return or Ice << tint 4
     return or Rock << select gt h 3490 Granite select gt h Sea Sandstone Limestone 4

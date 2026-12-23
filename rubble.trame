@@ -14,19 +14,19 @@ decls :
   fn unset v q:m base i ::
     let a ++ base >>> i 5
     put q a and q.a inv << 1 and i 31; ret
-  fn pickLoad i q:m ::
-    let first q.Survey; let a pendingBit q.Loads >>> first 15
-    let books ++ LoadBooks a; let b ++ << a 5 pendingBit q.books >>> first 10
-    let pages ++ LoadPages b; let c ++ << b 5 pendingBit q.pages >>> first 5
-    let slot ++ LoadMap c; let t ++ << c 5 pendingBit q.slot first
-    unset q LoadMap t
+  fn nextTile i q:m map pageSet bookSet head cursor ::
+    let first q.cursor; let a pendingBit q.head >>> first 15
+    let books ++ bookSet a; let b ++ << a 5 pendingBit q.books >>> first 10
+    let pages ++ pageSet b; let c ++ << b 5 pendingBit q.pages >>> first 5
+    let slot ++ map c; let t ++ << c 5 pendingBit q.slot first
+    unset q map t
     if eq q.slot 0 ::
-      unset q LoadPages c
+      unset q pageSet c
       if eq q.pages 0 ::
-        unset q LoadBooks b
+        unset q bookSet b
         if eq q.books 0 ::
-          put q Loads and q.Loads inv << 1 a
-    put q Survey and ++ t 32769 1048575
+          put q head and q.head inv << 1 a
+    put q cursor and ++ t 32769 1048575
     return t
   fn tagged b q:r p ::
     return ne and get q ++ Seen >>> p 5 << 1 and p 31 0
@@ -133,7 +133,7 @@ decls :
   fn collapse v g:m q:m bank ::
     let budget 8192; let checked 0; put q Falling 0
     while and ne q.Loads 0 and gt budget 0 lt checked 12 ::
-      let t pickLoad q
+      let t nextTile q LoadMap LoadPages LoadBooks Loads Survey
       set budget -- budget checkTile g q bank t; set checked ++ checked 1
     for i 0 q.Falling ::
       loosen q get q ++ Shifting i

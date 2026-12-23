@@ -3624,7 +3624,13 @@ decls :
     set code canopyRain s g q
     if ne code 0 ::
       return code
-    return measuredSteps s g q
+    set code measuredSteps s g q
+    if ne code 0 ::
+      return code
+    set code :4 rainGarden s g q
+    if ne code 0 ::
+      return code
+    return :4 wetBasin s g q
 entry 'validate'
 name scenarios
 )

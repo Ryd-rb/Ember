@@ -238,10 +238,12 @@ decls :
   fn paint f3 k v p:f2 pos:f2 r:f32 normal:f2 time:f32 t:f32 grain:f32 life:f32 edge:f32 sun:f32 facing:f32 shade:f32 local:f4 mid:f4 far:f4 glow:f3 near:f3 air:f3 farRock:f4 detail:f32 ::
     if eq k 1 ::
       let dune add .5 mul .5 sin add mul r .84 mul noise mul p .035 f7
-      let tone add add .22 mul .39 t add mul .30 dune mul .09 grain
+      let tint div float and >>> v 4 7 f7
+      let tone add add .22 mul .39 tint add mul .30 dune mul .09 grain
       let sand mix v3 .61 .345 .157 v3 .98 .748 .38 tone
       set sand mul sand add .79 add mul .18 shade mul .14 sun
-      return add sand mul v3 .17 .18 .16 add edge mul .45 facing
+      let wet select ne and v 128 0 v3 .64 .71 .76 vec3 one
+      return mul wet add sand mul v3 .17 .18 .16 add edge mul .45 facing
     if eq k 2 ::
       return ocean p time grain sun edge local mid far
     if eq k 3 ::
@@ -271,7 +273,12 @@ decls :
     if eq k 11 ::
       return mix v3 .16 .138 .185 v3 .451 .371 .338 grain
     if eq k 12 ::
-      let dirt mix v3 .27 .137 .084 v3 .586 .334 .184 add mul t .63 mul grain .34
+      let tint div float and >>> v 4 7 f7
+      let dirt mix v3 .27 .137 .084 v3 .586 .334 .184 add mul tint .63 mul grain .34
+      if eq and v 96 32 ::
+        set dirt mix dirt v3 .71 .317 .19 .42
+      if ne and v 128 0 ::
+        set dirt mul dirt v3 .57 .64 .74
       let sod select eq get state 36 3 v3 .81 .925 .964 v3 .468 .714 .22
       return mix dirt sod edge
     if or eq k 13 eq k 9 ::

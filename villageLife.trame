@@ -167,6 +167,8 @@ decls :
     return +
   fn salvage v s:m town value ::
     let d storehouse town; let k and value 15
+    if :2 damp value ::
+      let stored ++ d Cask; put s stored ++ s.stored 1
     let mineral >>> value 4
     let metal and eq k Rock or eq mineral Iron or eq mineral Copper eq mineral Gold
     let slot ++ d select metal MetalOre select eq k Rock Stonework Litter

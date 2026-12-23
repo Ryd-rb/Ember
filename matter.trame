@@ -17,6 +17,8 @@ decls :
     return and ne and q.a << 1 and t 31 0 ne and get q flagWord p flagBit p 0
   fn stampCell v g:m q:m bank p v ::
     write g p v; wake q bank col p row p
+    if :2 damp v ::
+      wetSite q p
     let a flagWord p; put q a or q.a flagBit p; ret
   fn place v g:m q:m bank p v ::
     vacated g q p kind read g p kind v
@@ -156,6 +158,8 @@ decls :
     let u and dest 7; let t and row dest 7
     if or ne block p block dest or eq min u t 0 eq max u t 7 ::
       wake q bank col dest row dest
+    if :2 damp v ::
+      wetSite q dest
     if ne w Air ::
       let old flagWord p; put q old or q.old flagBit p
     let slot flagWord dest; put q slot or q.slot flagBit dest; ret
@@ -176,6 +180,22 @@ decls :
     let left material g neighbor p -- dir 1
     let right material g neighbor p ++ dir 1
     return or eq and Seal :2 bits left 0 eq and Seal :2 bits right 0
+  fn uptake i v ::
+    let k kind v; let clay eq and v 96 32
+    return select eq k Sand 55 select eq k Soil select clay 3 19 0
+  fn conductivity i v ::
+    let k kind v; let clay eq and v 96 32
+    return select eq k Sand 20 select eq k Soil select clay 1 7 0
+  fn soak b s:m g:m q:m bank p dest r ::
+    let v read g dest; let rate uptake v
+    if or eq rate 0 :2 damp v ::
+      return -
+    let up ++ :2 nadir p 4; let deep eq material g neighbor p up Water
+    let pressure select deep 3 1
+    if ge and >>> r 10 1023 ** rate pressure ::
+      schedule q bank block p; return -
+    place g q bank p Air; place g q bank dest or v 128
+    put s Absorbed ++ s.Absorbed 1; return +
   fn throughfall b g:m q:m bank p down side tick ::
     let at neighbor p down
     for j 0 64 ::
@@ -306,6 +326,8 @@ decls :
     let r hash p tick seed; let a -- C col p; let b -- C row p
     let diagonal lt ** and r 1023 max abs a abs b << min abs a abs b 10
     let down direction a b diagonal; let side select eq and r 8192 0 1 neg 1
+    if :2 damp v ::
+      wetSite q p
     if eq k Snow ::
       schedule q bank block p
       let near material g neighbor p down
@@ -378,6 +400,11 @@ decls :
       if spill g q bank p normal -- normal d range ::
         ret
       if eq k Water ::
+        let below neighbor p normal
+        if ne and :2 bits material g below :3 bits Soil Sand 0 ::
+          if corner g p normal ::
+            let absorbed soak s g q bank p below r
+            ret
         if and eq material g neighbor p normal Water ne and Breath :2 bits material g neighbor p ++ normal 4 0 ::
           inlet q bank p
     ret

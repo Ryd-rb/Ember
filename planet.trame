@@ -27,7 +27,12 @@ N 67108864
 Words 16777216
 Tiles 1048576
 BankSize 32768
-QueueSize 4882432
+QueueSize 4916272
+PoreMap 4882432
+PorePages 4915200
+PoreBooks 4916224
+Seeping 4916256
+PoreScan 4916257
 IntakeMask 4849664
 Motion 4325376
 Headers 4303104
@@ -88,7 +93,7 @@ decls :
   fn cell i k r ::
     if eq k Air ::
       return 0
-    let tint and r 15
+    let tint and r select or eq k Sand eq k Soil 7 15
     if eq k Fire ::
       set tint ++ 4 and r 3
     if or eq k Smoke or eq k Steam eq k Lava ::
@@ -145,12 +150,27 @@ decls :
       raiseBit q LoadBooks >>> t 10
       put q Loads or q.Loads << 1 >>> t 15
     ret
+  fn damp b v ::
+    let k kind v
+    return and ne and v 128 0 or eq k Soil eq k Sand
+  fn wetSite v q:m p ::
+    let t block p; let a ++ PoreMap >>> t 5; let bit << 1 and t 31
+    if eq and q.a bit 0 ::
+      put q a or q.a bit
+      raiseBit q PorePages >>> t 5
+      raiseBit q PoreBooks >>> t 10
+      put q Seeping or q.Seeping << 1 >>> t 15
+    ret
   fn nadir i p ::
     let x -- C col p; let y -- C row p
     return direction x y gt ** 5 min abs x abs y ** 2 max abs x abs y
   fn vacated v g:r q:m p old k ::
     if eq old k ::
       ret
+    if ne and Seal :2 bits old 0 ::
+      let top neighbor p ++ 4 nadir p
+      if damp read g top ::
+        wetSite q top
     if ne and Bound :2 bits old 0 ::
       loosen q p; ret
     if ne and LooseBase :2 bits old 0 ::
@@ -174,7 +194,7 @@ decls :
     if and eq old Fire eq k Water ::
       return cell Steam r
     if and eq k Sand eq old Water ::
-      return cell k r
+      return or 128 cell k r
     return v
   fn paint v g:m q:m bank x y radius k seed ::
     let rr ** radius radius
@@ -219,6 +239,8 @@ decls :
       if eq k Air ::
         if gt i 2 ::
           ret
+      if damp read g p ::
+        ret
       write g p cell Wood hash tx ty seed; wake q bank tx ty
     ret
   fn crown v g:m q:m bank x y size seed ::

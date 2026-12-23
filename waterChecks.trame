@@ -1,0 +1,129 @@
+!k2 uses index:2 read:2 polar:2 material:2 kind:1 village:1
+(
+const (
+)
+decls :
+  fn rainGarden i s:m g:m q:m ::
+    blank s g q 233
+    let sand or Sand 48; let loam or Soil 16; let clay or Soil 32
+    if or le :2 uptake sand :2 uptake loam le :2 uptake loam :2 uptake clay ::
+      return 1154
+    if or le :2 conductivity sand :2 conductivity loam le :2 conductivity loam :2 conductivity clay ::
+      return 1155
+    if or ne :2 uptake Rock 0 ne :2 conductivity Ice 0 ::
+      return 1156
+    let p polar 0 3370; let a add p S; let b add a S; let c add b S
+    write g p Water; write g a clay; write g b loam; write g c sand
+    if :8 soak s g q 0 p a 1048575 ::
+      return 1157
+    if or ne read g p Water ne read g a clay ::
+      return 1158
+    if inv :8 soak s g q 0 p a 0 ::
+      return 1159
+    if or ne material g p Air ne read g a or clay 128 ::
+      return 1160
+    write g p Water
+    if :8 soak s g q 0 p a 0 ::
+      return 1161
+    if :8 soak s g q 0 p sub p 1 0 ::
+      return 1162
+    if eq q.Seeping 0 ::
+      return 1163
+    drain s g q 0 1
+    if eq q.Seeping 0 ::
+      return 1164
+    percolate s g q 0 a read g a 0
+    if or ne read g a clay ne read g b or loam 128 ::
+      return 1165
+    if inv :9 wick s g q 0 b read g b 2 255 ::
+      return 1166
+    if or ne read g b or loam 128 ne read g c sand ::
+      return 1167
+    percolate s g q 0 b read g b 0
+    if or ne read g b loam ne read g c or sand 128 ::
+      return 1168
+    if inv :9 wick s g q 0 c read g c 2 255 ::
+      return 1169
+    if ne read g c or sand 128 ::
+      return 1170
+    percolate s g q 0 c read g c 0
+    if or ne read g c sand ne read g add c S Water ::
+      return 1171
+    if ne read g p Water ::
+      return 1172
+    let side sub c 5; let other add side 1
+    write g side or clay 128; write g other loam
+    write g add side S Rock; write g add other S Rock
+    write g sub side S Rock; write g sub side 1 Rock
+    if :9 wick s g q 0 side read g side 6 0 ::
+      return 1173
+    percolate s g q 0 side read g side 0
+    if or ne read g side clay ne read g other or loam 128 ::
+      return 1174
+    let far add c 9
+    write g far or loam 128; write g add far 1 sand
+    if :9 wick s g q 0 far read g far 0 0 ::
+      return 1175
+    write g sub far S Grass; put s Solar 0; put s Calendar 0
+    let air add :3 ambient s far Vapour; let was s.air
+    percolate s g q 0 far read g far 0
+    if or ne read g far loam ne s.air add was 1 ::
+      return 1176
+    write g far or loam 128; write g add far S Rock
+    put s Solar 16384; percolate s g q 0 far read g far 0
+    if or ne read g far or loam 128 ne s.air add was 1 ::
+      return 1177
+    put s Solar 0; percolate s g q 0 far read g far 1048575
+    if ne read g far or loam 128 ::
+      return 1178
+    place g q 0 add far S Air; drain s g q BankSize 4
+    let town village 0; let storage add :2 storehouse town Cask
+    let cap s.storage; salvage s town or clay 128
+    if ne s.storage add cap 1 ::
+      return 1179
+    let blocked 0; let sideFlow 0
+    for j 0 16 ::
+      let top index C add 670 j; let right add top 1
+      write g top or loam 128; write g right clay
+      root g q 0 C add 670 j 0 neg 1024 3 0 0
+      if ne read g top or loam 128 ::
+        return 1182
+      let level lt and :2 mix top 255 and :2 mix right 255
+      let passed :9 wick s g q 0 top read g top 0 0
+      if or ne passed level ne passed :2 damp read g right ::
+        return 1183
+      set blocked add blocked select passed 0 1
+      set sideFlow add sideFlow select passed 1 0
+    if or eq blocked 0 eq sideFlow 0 ::
+      return 1184
+    return 0
+  fn wetBasin i s:m g:m q:m ::
+    blank s g q 32
+    let y sub C Sea
+    for j neg 80 81 ::
+      put s add Heights and j 32767 sub Sea 4
+    let base polar 0 sub Sea 4; let sand :4 shoreline s base 33
+    if or ne kind sand Sand inv :2 damp sand ::
+      return 1180
+    for j neg 26 27 ::
+      let x add C j
+      write g index x add y 5 Rock
+      for i neg 2 5 ::
+        let p index x add y i
+        let mat select ge abs j 25 Rock select eq i 4 sand select lt i 0 Air Water
+        write g p mat; wake q 0 x add y i
+    let absorbed s.Absorbed
+    for i 0 180 ::
+      step s g q
+    let mass 0; let soil 0
+    for j neg 24 25 ::
+      for i neg 2 5 ::
+        let v read g index add C j add y i
+        set mass add mass select eq kind v Water 1 0
+        set soil add soil select :2 damp v 1 0
+    if or ne mass 196 or ne soil 49 ne s.Absorbed absorbed ::
+      return 1181
+    return 0
+entry 'wetBasin'
+name waterChecks
+)

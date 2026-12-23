@@ -1,0 +1,78 @@
+!k2 uses col:1 row:1 inside:2 index:2 read:2 neighbor:2
+  nadir:1 bearing:1 radial:1 material:2 damp:1 hash:3 temperature:3
+  conductivity:1 corner:3
+(
+const (
+Absorbed 141
+Filtered 142
+Seeps 143
+Transpired 144
+)
+decls :
+  fn dry v s:m g:m q:m bank p v ::
+    place g q bank p and v 127
+    addCloud s p Steam; put s Transpired ++ s.Transpired 1; ret
+  fn wick b s:m g:m q:m bank p v dir r ::
+    let dst neighbor p dir
+    if or inv inside col dst row dst inv corner g p dir ::
+      return -
+    let next read g dst; let speed conductivity v
+    if and eq next Air eq dir nadir p ::
+      otherwise lt and r 255 speed ::
+        place g q bank p and v 127; place g q bank dst Water
+        put s Seeps ++ s.Seeps 1
+      ::
+        wetSite q p
+      return +
+    let flow min speed conductivity next
+    if or eq flow 0 damp next ::
+      return -
+    let down eq dir nadir p
+    if inv down ::
+      let x -- col p C; let y -- row p C
+      let dx -- col dst C; let dy -- row dst C
+      let lift -- ++ ** dx dx ** dy dy ++ ** x x ** y y
+      if gt lift 1 ::
+        return -
+      if and eq lift 1 ge and :2 mix p 255 and :2 mix dst 255 ::
+        return -
+    otherwise lt and r select down 255 1023 flow ::
+      place g q bank p and v 127; place g q bank dst or next 128
+      put s Filtered ++ s.Filtered 1
+    ::
+      wetSite q p
+    return +
+  fn percolate v s:m g:m q:m bank p v r ::
+    let d nadir p; let up neighbor p ++ d 4
+    let top material g up
+    if ne and :2 bits top :5 bits Air Grass Leaves Wood 0 ::
+      let a bearing p; let t temperature s a radial p
+      let roots or eq top Grass eq top Wood
+      if and gt t 6 gt :3 daylight s a 0 ::
+        if lt and >>> r 9 2047 ++ t select roots 17 0 ::
+          dry s g q bank p v; ret
+      wetSite q p
+    if wick s g q bank p v d r ::
+      ret
+    let side select eq and r 4096 0 neg 1 1
+    for j 0 4 ::
+      let delta ++ 1 >>> j 1
+      let dir ++ d ** delta select eq and j 1 0 side neg side
+      if wick s g q bank p v dir r ::
+        ret
+    ret
+  fn drain v s:m g:m q:m bank tick ::
+    let tile :7 nextTile q PoreMap PorePages PoreBooks Seeping PoreScan
+    let start index << and tile 1023 3 << >>> tile 10 3
+    for i 0 64 ::
+      let p ++ start index and i 7 >>> i 3
+      let v read g p
+      if damp v ::
+        otherwise :4 moved q bank p ::
+          wetSite q p
+        ::
+          percolate s g q bank p v hash p tick s.Seed
+    ret
+entry 'drain'
+name hydrology
+)
