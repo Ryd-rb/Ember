@@ -1240,6 +1240,64 @@ decls :
     if or ne get s add z 6 2 ne get s add sap 4 6 ::
       return 584
     return 0
+  fn bankRescue i s:m g:m q:m ::
+    let home village 0; let h 3334; let p polar 0 h
+    let swimmer animal 0; let bio :2 dossier swimmer
+    paint s g q 0 :2 col p :2 row p 42 Air 0
+    put s home 12; put s add home 9 5
+    spawn s swimmer People 0 h home 550 17
+    write g p Water
+    let shore add p 3
+    for i 0 5 ::
+      write g sub shore mul i S Soil
+    let top sub shore mul 5 S
+    if ne :4 shoreStep g 5 h top ::
+      return 1481
+    if inv :4 swim s g swimmer ::
+      return 1482
+    if or ne get s add swimmer 12 top :4 airborne s g swimmer ::
+      return 1483
+    if or :4 swim s g swimmer ne get s add bio 15 0 ::
+      return 1484
+    spawn s swimmer People 0 h home 130 17
+    if :7 reachBank s g swimmer top 1 5 ::
+      return 1485
+    write g sub add p 1 mul S 5 Lava
+    put s add swimmer 4 633
+    if :7 reachBank s g swimmer top 1 5 ::
+      return 1486
+    let action :4 swim s g swimmer
+    if ne get s add swimmer 12 p ::
+      return 1487
+    write g sub add p 1 mul S 5 Air
+    for i 0 5 ::
+      write g sub shore mul i S Air
+    let lower add sub p 2 S
+    write g add lower S Rock
+    let active :4 swim s g swimmer
+    if or ne get s add swimmer 12 lower inv :4 stands g lower 2 ::
+      return 1488
+    write g add lower S Air
+    spawn s swimmer People 0 h home 540 192
+    for i neg 35 36 ::
+      write g add p i Water
+    write g add p 23 Rock
+    if inv :4 swim s g swimmer ::
+      return 1489
+    if or ne get s add swimmer 12 add p 1 ne get s add swimmer 7 Swim ::
+      return 1490
+    write g add p 23 Water; write g add p 3 Fire
+    if inv :4 swim s g swimmer ::
+      return 1491
+    if ne get s add swimmer 12 add p 2 ::
+      return 1492
+    write g add p 3 Water
+    if inv :4 swim s g swimmer ::
+      return 1493
+    if ne get s add swimmer 12 add p 3 ::
+      return 1494
+    paint s g q 0 :2 col p :2 row p 42 Air 0
+    put s home 0; return 0
   fn swimming i s:m g:m q:m ::
     let home village 0; let sailor animal 0; let a 0; let h 3308
     put s home 18; put s add home 9 5
@@ -3808,6 +3866,9 @@ decls :
     if ne code 0 ::
       return code
     set code estuary s g q
+    if ne code 0 ::
+      return code
+    set code bankRescue s g q
     if ne code 0 ::
       return code
     set code swimming s g q

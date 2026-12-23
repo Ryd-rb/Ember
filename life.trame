@@ -495,6 +495,46 @@ decls :
     if eq s.job Swim ::
       put s job Walk
     ret
+  fn shoreStep i g:r a h ::
+    let p polar a h
+    if eq material g p Water ::
+      return select :3 ford g p p 0
+    let top foothold g p 6 3
+    if eq top 0 ::
+      return 0
+    let k material g top
+    let grounded and stands g top nadir top or ne k Water :3 ford g top
+    return select and grounded eq and Hot :2 bits k 0 top 0
+  fn reachBank b s:m g:r id ledge sign gap ::
+    let pos get s ++ id 12; let a get s ++ id 1; let h get s ++ id 2
+    let x abs -- :2 col pos :2 col ledge; let y abs -- :2 row pos :2 row ledge
+    let high radial ledge; let limit select lt get s ++ id 4 Adult 4 6
+    if or gt max x y limit gt abs -- h high limit ::
+      return -
+    let clear max h high
+    for j 1 gap ::
+      let p polar ++ a ** sign j clear
+      let k material g p
+      if or hard k ne and Hot :2 bits k 0 ::
+        return -
+    put s ++ id 1 :2 bearing ledge; put s ++ id 2 high; put s ++ id 12 ledge
+    glance s id sign
+    return +
+  fn swimToward i s:m g:r id a h direction ::
+    let child lt get s ++ id 4 Adult
+    let reach select child 4 6
+    for i 1 32 ::
+      let gap select le i 8 i -- << i 1 8
+      for side 0 2 ::
+        let sign select eq side 0 direction neg direction
+        let b and ++ a ** sign gap 32767
+        let bank shoreStep g b h
+        if ne bank 0 ::
+          if le gap reach ::
+            if reachBank s g id bank sign gap ::
+              return 0
+          return sign
+    return direction
   fn swim b s:m g:r id ::
     let bio dossier id; let lungs ++ bio 14; let fatigue ++ bio 15
     let a get s ++ id 1; let h get s ++ id 2; let pos get s ++ id 12
@@ -530,18 +570,15 @@ decls :
     let direction select lt arc refuge a 0 neg 1 1
     if and ne s.id People ne s.id Goblin ::
       set direction get s ++ id 3
-    let nearest 17
-    for side 0 2 ::
-      let sign select eq side 0 direction neg direction
-      for j 1 17 ::
-        if lt j nearest ::
-          let shore and ++ a ** sign << j 1 32767
-          let top polar shore ++ h 1
-          if and eq material g top Air stands g top nadir top ::
-            set nearest j; set direction sign
+    if inv hard ceiling ::
+      set direction swimToward s g id a h direction
+      if eq direction 0 ::
+        return +
     let next and ++ a << direction 1 32767
     if inv paddle s g id next h ::
-      let turn paddle s g id and -- a << direction 1 32767 h
+      let short and ++ a direction 32767
+      if inv paddle s g id short h ::
+        let turn paddle s g id and -- a << direction 1 32767 h
     return +
   fn fall b s:m g:r id ::
     let pos ++ id 12; let high ++ id 2; let speed ++ dossier id 11
