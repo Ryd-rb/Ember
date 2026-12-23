@@ -4,6 +4,7 @@
   foothold:4 hard:1 away:2 token:1
 (
 const (
+RoadBridges 178
 )
 decls :
   fn depot i town i ::
@@ -533,6 +534,61 @@ decls :
     if and eq s.raft 2 inv or waterborne s g captain waterborne s g mate ::
       put s raft 1; put s Landings ++ s.Landings 1
     return +
+  fn spanSurface b k ::
+    return or hard k ne and :2 bits k :3 bits Wood Thatch 0
+  fn crossBeam b s:m g:m q:m bank d start end ::
+    let length distanceTo start end
+    let supported and spanSurface material g start spanSurface material g end
+    if or inv supported or lt length 4 gt length 52 ::
+      return -
+    let gaps 0; let deep 0; let run 0
+    for i 1 length ::
+      let tile :5 between start end i length
+      let k material g tile
+      let open and inv spanSurface k inv spanSurface material g neighbor tile nadir tile
+      set run select open ++ run 1 0; set deep max deep run
+      let head material g neighbor tile ++ nadir tile 4
+      if or hard head ne and :2 bits head :4 bits Fire Lava Water 0 ::
+        return -
+      if inv spanSurface k ::
+        if eq and :2 bits k :4 bits Air Leaves Grass 0 ::
+          return -
+        set gaps ++ gaps 1
+    let lumber ++ ++ d Cargo 1
+    let hull select eq get s ++ d Raft 0 2 0
+    let price div ++ gaps 12 13
+    if or lt deep 3 gt ++ price hull s.lumber ::
+      return -
+    put s lumber -- s.lumber price
+    for i 1 length ::
+      let tile :5 between start end i length
+      let k material g tile
+      if inv spanSurface k ::
+        if ne k Air ::
+          let humus ++ :2 zone bearing tile 6; put s humus ++ s.humus 1
+        place g q bank tile :3 cell Wood hash start end i
+    loosen q start; loosen q end
+    put s RoadBridges ++ s.RoadBridges 1
+    return +
+  fn bridgeGap b s:m g:m q:m bank d lead ::
+    let lumber get s ++ ++ d Cargo 1
+    if or lt lumber 1 eq get s ++ d Raft 2 ::
+      return -
+    let a get s ++ lead 1; let h get s ++ lead 2; let here get s ++ lead 12
+    let support select :4 liveGrip s g lead get s ++ lead 9 nadir here
+    let start neighbor here support; let direction get s ++ d Direction
+    for j 0 26 ::
+      let x ++ a ** direction -- 68 ** j 2
+      let dest foothold g polar x h 26 35
+      if ne dest 0 ::
+        let tip neighbor dest nadir dest
+        if crossBeam s g q bank d start tip ::
+          put s ++ lead 8 0; put s ++ d Footprint 0
+          let partner get s ++ d Porter
+          if ne partner 0 ::
+            put s ++ partner 8 0
+          return +
+    return -
   fn journey v s:m g:m q:m bank town d ::
     let first ++ d Guide; let second ++ d Porter
     let free traveler s g town d first
@@ -553,6 +609,9 @@ decls :
         if callAt s town d lead tail ::
           ret
     let stuck ++ d Blocked; let best ++ d Furthest
+    if eq and s.stuck 31 15 ::
+      if bridgeGap s g q bank d lead ::
+        put s stuck 0; ret
     let moved moveParty s g d lead tail
     let progress get s ++ d Way
     otherwise and moved gt progress s.best ::

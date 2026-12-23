@@ -426,6 +426,62 @@ decls :
     if or :3 navigable g bead ne landingSite g 32 3348 0 ::
       return 1612
     return 0
+  fn gorgeCrossing i s:m g:m q:m ::
+    tradingPost s g q
+    let town village 0; let d storehouse town
+    if inv depart s g town d ::
+      return 1720
+    let lead get s add d Guide; let tail get s add d Porter
+    let start polar 0 3340; let end add start 26; let middle add start 10
+    let timber add add d Cargo 1; let before s.RoadBridges
+    if :8 crossBeam s g q 0 d start end ::
+      return 1721
+    if :8 crossBeam s g q 0 d start add start 2 ::
+      return 1722
+    for i 1 26 ::
+      for j 0 5 ::
+        write g add add start i mul S j Air
+    write g middle Water
+    if :8 crossBeam s g q 0 d start end ::
+      return 1723
+    write g middle Grass; write g sub middle S Fire
+    if :8 crossBeam s g q 0 d start end ::
+      return 1724
+    write g sub middle S Air; put s timber 3
+    if :8 crossBeam s g q 0 d start end ::
+      return 1725
+    let origin sub start S
+    walking s lead 0 origin Merchant 1; walking s tail 0 origin Merchant 1
+    put s add d Direction 1; put s add d Market village 1
+    put s timber 0
+    if :7 bridgeGap s g q 0 d lead ::
+      return 1726
+    put s timber 6; put s add d Blocked 15
+    journey s g q 0 town d
+    if or ne s.RoadBridges add before 1 or ne s.timber 4 ne get s add d Blocked 0 ::
+      return 1727
+    for i 1 26 ::
+      if ne material g add start i Wood ::
+        return 1728
+    for i 0 12 ::
+      journey s g q 0 town d
+      if or :4 airborne s g lead :4 airborne s g tail ::
+        return 1729
+    if or lt get s add lead 1 50 ne get s add d Raft 0 ::
+      return 1730
+    if :7 bridgeGap s g q 0 d lead ::
+      return 1731
+    for j 0 5 ::
+      write g add middle j Air
+    walking s lead 0 origin Merchant 1; put s add d Porter 0
+    if inv :7 bridgeGap s g q 0 d lead ::
+      return 1732
+    if or ne s.timber 3 ne material g middle Wood ::
+      return 1733
+    walking s lead 672 polar 672 3341 Merchant 1
+    if or :7 bridgeGap s g q 0 d lead ne s.timber 3 ::
+      return 1734
+    return 0
   fn circuitTest i s:m g:m q:m ::
     tradingPost s g q
     for a 0 OrbitSize ::
@@ -650,6 +706,9 @@ decls :
     if ne code 0 ::
       return code
     set code ridgeChecks s g q
+    if ne code 0 ::
+      return code
+    set code gorgeCrossing s g q
     if ne code 0 ::
       return code
     return circuitTest s g q
