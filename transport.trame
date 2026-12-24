@@ -209,7 +209,42 @@ decls :
     ::
       put ctl DRetried ++ ctl.DRetried ctl.DLive
     put ctl DRound ++ ctl.DRound 1; ret
+  fn gatherIntakes v ::
+    let rank gid 0; let laneID local 0
+    let word >>> laneID 5; let bit << 1 and rank 31
+    let chosen -
+    if lt rank ctl.DCount ::
+      if ne and get streams ++ InletBits >>> rank 5 bit 0 ::
+        let p get requests ++ << rank 2 3
+        if eq kind read cells p Water ::
+          let t work.rank
+          if eq and get queue ++ IntakeMask >>> t 5 << 1 and t 31 0 ::
+            set chosen +
+            atomOr shared word bit
+    barrier
+    let n 0
+    if or chosen eq laneID 255 ::
+      for j 0 word ::
+        set n ++ n popcount shared.j
+    if lt rank ctl.DCount ::
+      let prior popcount and shared.word -- bit 1
+      put work ++ FlowRank rank select chosen ++ n prior neg 1
+    if eq laneID 255 ::
+      put work ++ FlowPage group 0 ++ n popcount shared.7
+    ret
   fn capturePool v ::
+    if ne ctl.DPosition ctl.DOrder ::
+      put status 1 6
+    let n queue.Headers
+    for j 0 >>> ++ ctl.DCount 255 8 ::
+      let at ++ FlowPage j; let size work.at
+      put work at n; set n ++ n size
+    let full ge n Reservoir
+    let expected queue.Headers
+    if inv full ::
+      put queue Headers n
+      if and eq ctl.DCheck 0 ne ctl.DDev 65 ::
+        ret
     let bank xor ctl.DBank BankSize
     let bound >>> ++ ctl.DCount 1023 10
     let busy 0
@@ -221,15 +256,37 @@ decls :
         while ne pending 0 ::
           let rank ++ << word 5 firstbit pending
           let p get requests ++ << rank 2 3
-          if eq kind read cells p Water ::
-            if ge queue.Headers Reservoir ::
-              set busy ++ busy 1
-            inlet queue bank p
+          otherwise full ::
+            if eq kind read cells p Water ::
+              if ge queue.Headers Reservoir ::
+                set busy ++ busy 1
+              inlet queue bank p
+          ::
+            let t block p; let offset get work ++ FlowRank rank
+            let free eq and get queue ++ IntakeMask >>> t 5 << 1 and t 31 0
+            otherwise and free eq kind read cells p Water ::
+              if or lt offset 0 ne ++ offset get work ++ FlowPage >>> rank 8 expected ::
+                atomOr status 1 1048576
+              set expected ++ expected 1
+            ::
+              if ge offset 0 ::
+                atomOr status 1 1048576
           set pending and pending -- pending 1
         set wordsHere and wordsHere -- wordsHere 1
-    if ne ctl.DPosition ctl.DOrder ::
-      put status 1 6
+    if and inv full ne expected n ::
+      atomOr status 1 1048576
     put status 54 ++ status.54 busy; ret
+  fn emitIntakes v ::
+    let rank gid 0
+    if or ge rank ctl.DCount ge queue.Headers Reservoir ::
+      ret
+    let offset get work ++ FlowRank rank
+    if ge offset 0 ::
+      let indexID ++ offset get work ++ FlowPage group 0
+      let p get requests ++ << rank 2 3
+      put queue ++ Feeds and ++ queue.FirstIn indexID 16383 p
+      markBit queue IntakeMask work.rank
+    ret
   fn flowTotals v ::
     let j gid 0; let f >>> j 8; let start ++ << f 12 and j 255
     let sum 0

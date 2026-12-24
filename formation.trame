@@ -64,7 +64,7 @@ decls :
         put state Zoom 262144
     launch fixtureMap select eq mode 71 192 0 1 1
     launch isolated select trialMode select eq mode 39 4096 384 0 1 1
-    put status 2 7; ret
+    put status 2 8; ret
   fn isolatedLoad v ::
     let i gid 0
     let mode ctl.DDev

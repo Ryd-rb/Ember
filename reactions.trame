@@ -118,22 +118,33 @@ decls :
     let across or get scratch -- at 1 get scratch ++ at 1
     let below or get scratch ++ at 10 or get scratch ++ at 9 get scratch ++ at 11
     return ne and k or above or across below 0
-  fn heatRay b g:r p dir ::
-    for stepIndex 0 8 ::
+  fn heatRay b g:r p dir temperature r ::
+    for stepIndex 1 9 ::
       set p neighbor p dir
       if inv :3 inside and p 8191 >>> p 13 ::
         return -
-      let k kind read g p
-      if or eq k Water or eq k Ice eq k Snow ::
+      let k kind read g p; let flux -- temperature ** 120 stepIndex
+      if le flux 0 ::
+        return -
+      if eq k Water ::
+        return gt flux 100
+      if or eq k Ice eq k Snow ::
         return +
       if ne and Fuel :2 bits k 0 ::
-        return +
+        return and gt flux 205 eq and r select eq k Wood 15 7 0
       if eq and Breath :2 bits k 0 ::
         return -
     return -
+  fn snowDue b g:r p r ::
+    if eq and r 3 0 ::
+      return +
+    let a -- C and p 8191; let b -- C >>> p 13
+    let diagonal lt ** and r 1023 max abs a abs b << min abs a abs b 10
+    let near neighbor p :4 direction a b diagonal
+    return ne and Hot :2 bits kind read g near 0
   fn needsContact b g:r scratch:r at p v r ::
     if eq and r 3 0 ::
-      if heatRay g p and >>> r 3 7 ::
+      if heatRay g p and >>> r 3 7 :3 warmth Lava v >>> r 12 ::
         return +
     let n get scratch -- at 10; let s get scratch ++ at 10
     let w get scratch -- at 1; let e get scratch ++ at 1
@@ -154,9 +165,14 @@ decls :
       return +
     let face read g neighbor p << and >>> r 10 3 1
     let k kind face
-    if or eq k Ice eq k Snow ::
+    if :2 damp face ::
       return +
-    return or :2 damp face ne and Fuel :2 bits k 0
+    if or eq k Ice eq k Snow ::
+      return eq and >>> r 12 select eq k Ice 7 1 0
+    if eq and Fuel :2 bits k 0 ::
+      return -
+    let delay select eq k Wood 31 select eq k Thatch 7 3
+    return eq and >>> r 12 delay 0
   fn identify v ::
     let rank group 0; let laneID local 0; let p origin work gid 0
     let v read cells p; let x and laneID 7; let y >>> laneID 3
@@ -180,10 +196,17 @@ decls :
       if or eq ctl.DDev 65 ne ctl.DCheck 0 ::
         if ne select ordered 1 0 select complexCell cells queue p v ctl.DStep ctl.DSeed 1 0 ::
           atomOr status 1 16384
-      if and ordered eq kind v Lava ::
-        if inv needsContact cells shared center p v :4 hash p ctl.DStep ctl.DSeed ::
+      if ordered ::
+        let k kind v
+        if eq k Lava ::
+          set ordered needsContact cells shared center p v :4 hash p ctl.DStep ctl.DSeed
+        if eq k Snow ::
+          set ordered snowDue cells p :4 hash p ctl.DStep ctl.DSeed
+        if and eq k Water gt v 15 ::
+          if ne and :4 hash p ctl.DStep ctl.DSeed 127 0 ::
+            set ordered linkedReaction shared queue p Water ctl.DStep center ctl.DSeed
+        if inv ordered ::
           atomAdd shared 104 1
-          set ordered -
       if ordered ::
         if ne ctl.DProfile 0 ::
           atomAdd status ++ 100 kind v 1
@@ -194,10 +217,13 @@ decls :
       put work maskAt shared.2; put work ++ maskAt 1 shared.3
       put occupants rank ++ popcount shared.2 popcount shared.3
       let at << rank 2; let heat heatAt state work.rank
+      let wake shared.104
+      if and ne heat 0 ne and ctl.DStep 7 0 ::
+        set heat 0; set wake 1
       if and ne ctl.DProfile 0 ne heat 0 ::
         atomAdd status 100 1
       put requests at shared.0; put requests ++ at 1 shared.1
-      put requests ++ at 2 heat; put requests ++ at 3 shared.104
+      put requests ++ at 2 heat; put requests ++ at 3 wake
       if ne or heat or shared.0 shared.1 0 ::
         atomOr streams >>> rank 5 << 1 and rank 31
         atomOr streams ++ OrderGroups >>> rank 10 << 1 and >>> rank 5 31

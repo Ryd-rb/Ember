@@ -11,7 +11,7 @@ decls :
       let at << rank 2
       otherwise eq ctl.DRound 0 ::
         set size max 0 occupants.rank
-        if and gt size 0 ne get requests ++ at 3 0 ::
+        if and ge occupants.rank 0 ne get requests ++ at 3 0 ::
           activate queue xor ctl.DBank BankSize work.rank
         put requests ++ at 3 0
       ::

@@ -403,6 +403,39 @@ decls :
         rawWrite cells -- p S Rock
       schedule queue 0 :2 block p
     ret
+  fn setupCollection v ::
+    let id ctl.DDev
+    if or ne input.14 0 or lt id 364 gt id 371 ::
+      ret
+    blank state cells queue 963
+    if or le id 365 eq id 371 ::
+      put queue FirstIn 16378
+      if eq id 365 ::
+        for j 0 16383 ::
+          inlet queue 0 :3 index ++ 3 << and j 1023 3 ++ 64 << >>> j 10 3
+      for chamber 0 select eq id 371 24 1 ::
+        let top ++ 320 << chamber 5
+        for y top ++ top 4 ::
+          for x -- C 49 ++ C 49 ::
+            let p :3 index x y
+            let edge or eq y ++ top 3 or eq x -- C 49 eq x ++ C 48
+            rawWrite cells p select edge Rock Water
+            if inv edge ::
+              schedule queue 0 :2 block p
+        if eq id 371 ::
+          inlet queue 0 :3 index -- C 48 top
+    let p :3 index C 336
+    if eq id 366 ::
+      heatBed state queue 0 :2 block p 64
+    if and ge id 367 le id 370 ::
+      if eq id 369 ::
+        set p :3 index C 295
+        rawWrite cells ++ p S or Lava 240
+      if eq id 370 ::
+        set p :3 index C 417
+      rawWrite cells p select ne and id 1 0 Snow or Water 64
+      schedule queue 0 :2 block p
+    ret
   fn enableLoads v ::
     if and ge ctl.DDev 333 le ctl.DDev 341 ::
       put state Fresh 1
@@ -633,6 +666,39 @@ decls :
       let p :3 index C 336
       if or ne :3 read cells p or Smoke 48 ne :3 read cells ++ p S or Lava 240 ::
         set code 7778
+    if or eq id 364 eq id 365 ::
+      for j 0 12 ::
+        let p :3 index ++ -- C 41 << j 3 320
+        otherwise and eq id 365 gt j 0 ::
+          let t :2 block p
+          if eq and get queue ++ BankSize >>> t 5 << 1 and t 31 0 ::
+            set code 7779
+        ::
+          let slot and ++ select eq id 365 16377 16378 j 16383
+          if ne get queue ++ Feeds slot p ::
+            set code 7780
+    if eq id 371 ::
+      for j 0 288 ::
+        let added -- j 24
+        let x select lt j 24 -- C 48 ++ -- C 33 << rem added 11 3
+        let y ++ 320 << select lt j 24 j div added 11 5
+        let slot and ++ 16378 j 16383
+        if ne get queue ++ Feeds slot :3 index x y ::
+          set code 7783
+    if eq id 369 ::
+      if ne :3 read cells :3 index C 295 Water ::
+        set code 7784
+    if eq id 370 ::
+      if ne :3 read cells :3 index C 418 or Water 48 ::
+        set code 7785
+    if eq id 366 ::
+      put status 153 :3 heatAt state :2 block :3 index C 336
+    if or eq id 367 eq id 368 ::
+      let p :3 index C 336
+      if ne :3 read cells p select eq id 367 Snow Air ::
+        set code 7781
+      if ne :3 read cells ++ p S select eq id 367 Air or Water 64 ::
+        set code 7782
     if eq id 331 ::
       if eq count 1 ::
         if or ne status.49 16 ne status.50 16 ::
