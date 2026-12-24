@@ -183,6 +183,43 @@ export function requirePacing(run){
     assert(s.maxWait<=Math.ceil(1048576/limit)-1,'service took longer than a full rotation at this budget')
   }
 }
+// One tick per rendered frame in an isolated chamber. The first
+// frame includes setup. Keep it separate from the surge maximum.
+export function waterCost(rows,timing){
+  assert.equal(rows.length,timing.length)
+  for(const [i,t] of timing.entries()){
+    assert.equal(t.rendered,1)
+    assert.equal(t.index,i)
+    assert.equal(t.gpu_available,1)
+    assert.equal(rows[i][8],i+1)
+    assert.equal(rows[i][53],1)
+  }
+  const last=rows.findLastIndex(r=>r[43]||r[45]||r[46]||r[57]||r[58]||r[179])+1
+  const rest=last+24<=rows.length
+  const n=rest?last:rows.length
+  const fill=rows.findIndex(r=>r[168]>=1844)+1
+  const firstSurge=fill||Math.min(120,n)
+  const us=timing.map(t=>t.gpu_frame_us)
+  const peak=k=>k<2?null:Math.max(...us.slice(1,k))
+  return {ticks:rows.length,fill90:fill||null,lastActive:rest?last:null,
+    firstFrameUs:us[0],throughLastUs:rest?total(us.slice(0,n)):null,
+    fullRunUs:total(us),worstActiveUs:peak(n),worstSurgeUs:peak(firstSurge),
+    serviced:total(rows.map(r=>r[43])),moves:total(rows.map(r=>r[57]+r[58]))}
+}
+
+function water(file){
+  for(const [id,n] of [[500,360],[501,360],[503,360],[504,420],[506,360],[507,960]]){
+    const args=['--probe',String(n),'--workload','--seed','6221105','--case',String(id),
+      '--frame-times','--samples']
+    const p=spawnSync(resolve(file),args,{encoding:'utf8',windowsHide:true,maxBuffer:16*1024*1024,timeout:240000})
+    if(p.error)throw p.error
+    assert.equal(p.status,0,p.stderr.slice(-1200))
+    const {rows,timing,count}=timeline(p.stderr+'\n'+p.stdout,id,6221105)
+    assert.equal(count,n)
+    console.log('water',JSON.stringify({id,...waterCost(rows,timing)}))
+  }
+}
+
 // Time the player as installed and keep a compact result for each run.
 // Parsing and verification happen after exit, outside the measured window.
 function series(file,selection){
@@ -233,7 +270,10 @@ function series(file,selection){
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const [file,id,seed='6221105',flag,...rest]=process.argv.slice(2)
-  if(file==='--series'){
+  if(file==='--water'){
+    assert(id&&process.argv.length===4,'node bench/pace.mjs --water TRIALS.exe')
+    water(id)
+  }else if(file==='--series'){
     assert(id,'node bench/pace.mjs --series PLAYER.exe [MODE ...]')
     series(id,process.argv.slice(4))
   }else{

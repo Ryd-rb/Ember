@@ -159,6 +159,10 @@ export function check(rows,mode,seed=6221105) {
       assert.deepEqual([r[57],r[58],r[128],r[152],r[155]],[0,0,0,turn*Math.min(i+1,16),i>=16||!turn?0:12])
     }
   }
+  // Cases 500–507 use the same setup, motion and gauges without
+  // repeating pressure decisions or taking a planet-wide inventory.
+  const playing=mode>=500&&mode<508
+  if(playing)mode-=100
   if(mode>=400&&mode<408){
     // Opposite sloping banks, a lidded shaft, a dam break with and
     // without an obstacle, still water, deep banks and a quarter turn.
@@ -167,7 +171,8 @@ export function check(rows,mode,seed=6221105) {
     const rock=670+32*Number(sealed)+256*Number(mode===404)
     for(const [i,r] of rows.entries()){
       assert.deepEqual([r[8],r[42],r[53],r[150],r[151],r[154]],[i+1,0,1,mode,0,i+1])
-      assert.deepEqual([r[10],r[11],r[102],r[103],r[174],r[180]],
+      if(playing)assert.deepEqual([r[10],r[174],r[180]],[0,water,0],'local basin gauge at tick '+(i+1))
+      else assert.deepEqual([r[10],r[11],r[102],r[103],r[174],r[180]],
         [water,water,water,rock,water,0],'basin material or wall at tick '+(i+1))
       if(sealed)assert.equal(r[168],0,'water below the lid')
       assert(r[168]>=0&&r[168]<=2048&&r[169]<=Math.min(1024,r[168]))
@@ -625,8 +630,15 @@ export function run(exe,n,id,flags=[],seed=6221105){
     assert.deepEqual(frames.filter(m=>m[2]==='0').map(m=>Number(m[1])),[1,4])
   }
   check(rows,id,seed)
-  console.log({exe,seed,id,n,flags,tick:rows.at(-1)[8],water:rows.at(-1)[10],activity:rows.at(-1)[61]})
+  console.log({exe,seed,id,n,flags,tick:rows.at(-1)[8],water:rows.at(-1)[id>=500&&id<508?174:10],activity:rows.at(-1)[61]})
   return rows
+}
+
+// Compare the two basin paths on every shared observation. Omit
+// the global census, audit reductions and validation-only counters.
+export function basinReadings(rows){
+  return rows.map(v=>[...v.slice(0,10),...v.slice(21,100),...v.slice(128,159),
+    ...v.slice(168,181),...v.slice(187,190)])
 }
 
 export function compare(a,b){
@@ -696,6 +708,10 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     for(const [id,n] of scenes){
       try{
         const rows=run(file,n,id,['--validation','--frame-times'])
+        if(id>=400&&id<408){
+          const playing=run(file,n,id+100,['--validation','--frame-times'])
+          compare(basinReadings(rows),basinReadings(playing))
+        }
         for(const [i,r] of rows.entries()){
           assert.equal(r[150],id)
           assert.equal(r[154],i+1)

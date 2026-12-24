@@ -4,6 +4,8 @@ const ()
 decls :
   fn prepareTrial v ::
     put ctl DCheck 5
+    if and ge ctl.DDev 500 lt ctl.DDev 508 ::
+      put ctl DDev -- ctl.DDev 100; put ctl DCheck 0
     if or eq ctl.DDev 372 eq ctl.DDev 373 ::
       put ctl DCompare -- ctl.DDev 371
       put ctl DDev 1; put ctl DCheck 0; ret
