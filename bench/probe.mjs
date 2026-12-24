@@ -10,6 +10,19 @@ import {run,craftedTypes} from './world.mjs'
 
 const [kind,...paths]=process.argv.slice(2)
 const series=kind==='sustained'
+// Each part is one complete workload in one round, with the original
+// warmup and alternating order. Only all six parts can give a verdict.
+const paired=series||kind==='present'
+let part=0,logs
+if(paired&&paths.at(-2)==='--part'){
+  assert(/^[1-6]$/.test(paths.at(-1)),'--part expects 1 through 6')
+  part=Number(paths.pop())
+  paths.pop()
+}else if(paired&&paths.includes('--join')){
+  logs=paths.splice(paths.indexOf('--join')+1)
+  paths.pop()
+  assert.equal(logs.length,6,'--join expects six logs in order')
+}
 assert(series?paths.length===4:['seed','behavior','tasks','present'].includes(kind)?paths.length===2:
   ['observe','time','race'].includes(kind)&&paths.length===3,
        'probe.mjs seed|behavior|tasks REFERENCE DEVICE, present ORIGINAL DEVICE, observe|time|race ORIGINAL_OR_DEVICE SERVICE TRANSFERS, or sustained DEVICE SERVICE TRANSFERS TUNED_SERVICE')
@@ -18,6 +31,67 @@ const digest=file=>createHash('sha256').update(readFileSync(file)).digest('hex')
 const sources=paths.map(digest)
 for(const [i,file] of paths.entries())console.log(file,sources[i])
 const seed=6221105
+const trials=part?[Math.ceil(part/2)]:[1,2,3]
+const modes=series?[33,34]:[2,3]
+const order=(items,trial)=>trial===2?items.slice().reverse():items
+const rounds=[1,2,3].flatMap(trial=>order(modes,trial).map(mode=>({trial,mode})))
+const selected=part?[rounds[part-1].mode]:modes
+const records=[]
+const label=series?'sustained':'presented'
+function record(row){
+  records.push(row)
+  console.log(label,JSON.stringify(row))
+}
+const scriptHashes=()=>['probe','world','pace'].map(name=>digest(new URL(name+'.mjs',import.meta.url)))
+const scripts=scriptHashes()
+function receipt(index,rows){
+  return createHash('sha256').update(JSON.stringify([kind,sources,scripts,index,rows])).digest('hex')
+}
+function joinParts(){
+  for(const [i,file] of logs.entries()){
+    const lines=readFileSync(file,'utf8').split(/\r?\n/)
+    const rows=lines.filter(s=>s.startsWith(label+' ')).map(s=>JSON.parse(s.slice(label.length+1)))
+    assert.equal(rows.length,series?3:2)
+    const end=lines.filter(s=>s.startsWith('partial '))
+    assert.deepEqual(end,['partial '+(i+1)+' '+receipt(i+1,rows)],'incomplete or mismatched part '+(i+1))
+    rows.forEach(record)
+  }
+}
+function compare(){
+  const players=series?['portable','tuned','render']:[false,true]
+  const schedule=rounds.flatMap(({trial,mode})=>order(players,trial).map(player=>[trial,mode,player]))
+  assert.deepEqual(records.map(r=>[r.trial,r.mode,series?r.name:r.device]),schedule)
+  const outcomes=new Map()
+  for(const [i,r] of records.entries()){
+    assert(r.warmLowerMs>=10000&&r.lowerMs>=60000)
+    assert(r.finish>r.start&&(!i||r.start>=records[i-1].finish))
+    if(series){
+      assert(r.moved>=30_000_000&&r.ticks>0&&r.completionMs.n>0)
+      assert.equal(r.minimumMs.n,r.completionMs.n)
+      assert(Math.abs(r.lowerMs-r.minimumMs.sum)<0.001)
+    }else{
+      assert(r.frames>0&&r.frames===720*r.windows.length)
+      assert.equal(r.initMs.n,r.windows.length)
+    }
+    const key=r.mode+' '+(series?r.name:r.device)
+    const result=series?[r.ticks,r.moved]:r.target
+    if(outcomes.has(key))assert.deepEqual(result,outcomes.get(key),'workload changed between trials')
+    outcomes.set(key,result)
+  }
+  if(series){
+    for(const mode of modes){
+      const results=records.filter(r=>r.mode===mode)
+      const rendering=results.filter(r=>r.name==='render')
+      const headless=results.filter(r=>r.name!=='render')
+      assert.equal(rendering.length,3)
+      assert.equal(headless.length,6)
+      const at60=Math.max(...rendering.map(r=>Math.max(r.completionMs.p95,r.ticks*1000/60)))
+      const floor=Math.min(...headless.map(r=>Math.max(r.minimumMs.median,r.ticks*1000/60)))
+      console.log('comparison',JSON.stringify({mode,at60,floor}))
+      assert(at60<floor,'faster physical completion at equal clock not established')
+    }
+  }
+}
 function readTimes(output,label,n){
   const row=output.split(/\r?\n/).find(line=>line.startsWith(label+' n='))
   assert(row,'missing '+label)
@@ -103,7 +177,9 @@ function presented(exe,mode,device,expected){
   return {ms,minWork:n/2*(host.median-0.001),initMs,host,gpu}
 }
 const old=[1737604,3602873,492819,730560,2047]
-if(kind==='seed'){
+if(logs){
+  joinParts()
+}else if(kind==='seed'){
   const device=resolve(paths[1])
   for(const planet of [6221105,1337,20261222,-123456789,0,-1,2147483647,-2147483648]){
     const {values}=profile(original,81,16,true,planet)
@@ -163,20 +239,20 @@ if(kind==='seed'){
     }
   }
 }else if(kind==='present'){
-  const modes=[2,3],targets=new Map()
-  for(const mode of modes){
+  const targets=new Map()
+  for(const mode of selected){
     const rows=run(service,720,mode,['--frame-times'])
     targets.set(mode,rows.at(-1)[61])
   }
-  for(const trial of [1,2,3]){
-    for(const mode of trial===2?modes.slice().reverse():modes){
-      for(const device of trial===2?[true,false]:[false,true]){
+  for(const trial of trials){
+    for(const mode of order(selected,trial)){
+      for(const device of order([false,true],trial)){
         const player=device?service:original
         const target=device?targets.get(mode):old[mode]
         const {start,warm,times,elapsed}=measureTask(()=>presented(player,mode,device,target))
-        console.log('presented',JSON.stringify({trial,mode,device,start,finish:new Date().toISOString(),
+        record({trial,mode,device,start,finish:new Date().toISOString(),
           target,warmLowerMs:warm.elapsed,lowerMs:elapsed,frames:times.length*720,
-          initMs:stats(times.map(r=>r.initMs)),windows:times.map(({host,gpu})=>({host,gpu}))}))
+          initMs:stats(times.map(r=>r.initMs)),windows:times.map(({host,gpu})=>({host,gpu}))})
       }
     }
   }
@@ -292,7 +368,7 @@ if(kind==='seed'){
   // This excludes process launch without relying on a host timer estimate.
   if(series){
     const suites=[]
-    for(const mode of [33,34]){
+    for(const mode of selected){
       const id=mode*1_000_000+81920
       const {values}=profile(transfers,id,64,true)
       let moved=0
@@ -320,30 +396,16 @@ if(kind==='seed'){
         suites.push({mode,name,task,ticks:render?finish.ticks:ticks,moved:render?finish.moved:moved})
       }
     }
-    const records=[]
-    for(const trial of [1,2,3]){
-      for(const {mode,name,task,ticks,moved} of (trial===2?suites.slice().reverse():suites)){
+    for(const trial of trials){
+      for(const {mode,name,task,ticks,moved} of order(suites,trial)){
         const {start,warm,times,elapsed}=measureTask(task)
-        const record={trial,start,finish:new Date().toISOString(),mode,name,ticks,moved,
+        record({trial,start,finish:new Date().toISOString(),mode,name,ticks,moved,
           warmLowerMs:warm.elapsed,lowerMs:elapsed,completionMs:stats(times.map(r=>r.ms)),
           minimumMs:stats(times.map(r=>r.minWork)),
           stepMedianMs:name==='render'?null:stats(times.map(r=>r.median)),
           slowestStepMs:name==='render'?null:Object.fromEntries(['p95','p99','worst']
-            .map(key=>[key,Math.max(...times.map(r=>r[key]))]))}
-        console.log('sustained',JSON.stringify(record))
-        records.push(record)
+            .map(key=>[key,Math.max(...times.map(r=>r[key]))]))})
       }
-    }
-    for(const mode of [33,34]){
-      const results=records.filter(r=>r.mode===mode)
-      const rendering=results.filter(r=>r.name==='render')
-      const headless=results.filter(r=>r.name!=='render')
-      assert.equal(rendering.length,3)
-      assert.equal(headless.length,6)
-      const at60=Math.max(...rendering.map(r=>Math.max(r.completionMs.p95,r.ticks*1000/60)))
-      const floor=Math.min(...headless.map(r=>Math.max(r.minimumMs.median,r.ticks*1000/60)))
-      console.log('comparison',JSON.stringify({mode,at60,floor}))
-      assert(at60<floor,'faster physical completion at equal clock not established')
     }
   }else for(const mode of [33,34])for(const cap of budgets){
     const id=mode*1_000_000+cap
@@ -372,3 +434,8 @@ if(kind==='seed'){
   }
 }
 assert.deepEqual(paths.map(digest),sources,'executable changed during the comparison')
+assert.deepEqual(scriptHashes(),scripts,'benchmark changed during the comparison')
+if(part){
+  assert.equal(records.length,series?3:2)
+  console.log('partial',part,receipt(part,records))
+}else if(paired)compare()
