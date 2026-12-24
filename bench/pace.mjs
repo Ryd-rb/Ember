@@ -226,6 +226,11 @@ function series(file,selection){
   const exe=resolve(file)
   const digest=()=>createHash('sha256').update(readFileSync(exe)).digest('hex')
   const sha=digest()
+  // Each partial run still warms up and measures a whole minute.
+  // Read only a complete prefix, including the frame count chosen by
+  // the previous round. Never turn a short run into part of a minute.
+  const at=selection.findIndex(s=>s==='--next'||s==='--join')
+  const [action,...logs]=at<0?[]:selection.splice(at)
   const modes=selection.length?selection.map(Number):timedScenes
   for(const mode of modes){
     assert(Number.isSafeInteger(mode))
@@ -235,14 +240,45 @@ function series(file,selection){
     }else assert(timedScenes.includes(mode))
   }
   assert.equal(modes.length,new Set(modes).size)
-  const seed=6221105,counts=new Map()
+  const seed=6221105,counts=new Map(),length=modes.length*3
+  const join=action==='--join'
+  assert(join?logs.length===length:logs.length<length,'wrong number of completed runs')
+  // Keep at least 20 percent in reserve for frame-rate variation.
+  const adapt=r=>counts.set(r.mode,Math.min(16384,Math.ceil(r.end*1.2)))
+  const scripts=()=>['pace','world'].map(name=>
+    createHash('sha256').update(readFileSync(new URL(name+'.mjs',import.meta.url))).digest('hex'))
+  const hashes=action?scripts():[]
+  let prior=JSON.stringify([sha,hashes,seed,modes]),last='',i=0
+  const stamp=row=>createHash('sha256').update(prior).update(JSON.stringify(row)).digest('hex')
+  const failure=row=>{
+    try{requirePacing(row);return null}catch(e){return e.message}
+  }
   console.log({exe,sha,seed,modes})
   for(const trial of [1,2,3]){
     for(const mode of trial===2?modes.slice().reverse():modes){
       const count=counts.get(mode)??([201,272,273,292,300].includes(realMode(mode))?7200:12288)
+      if(i<logs.length){
+        const lines=readFileSync(logs[i++],'utf8').split(/\r?\n/)
+        const entries=lines.filter(line=>line.startsWith('paced '))
+        assert.equal(entries.length,1,'expected one timed run')
+        const r=JSON.parse(entries[0].slice(6))
+        prior=stamp(r)
+        assert.deepEqual(lines.filter(line=>line.startsWith('partial ')),['partial '+i+' '+prior])
+        assert.deepEqual([r.sha,r.trial,r.mode,r.seed,r.count],[sha,trial,mode,seed,count])
+        assert(r.start>=last&&r.finish>r.start,'out of order')
+        last=r.finish
+        assert.equal(r.failure,failure(r))
+        adapt(r)
+        if(join){
+          console.log('paced',JSON.stringify(r))
+          if(r.failure!==null)process.exitCode=1
+        }
+        continue
+      }
       const args=['--probe',String(count),'--case',String(mode),'--seed',String(seed),'--frame-times','--samples']
       assert.equal(digest(),sha)
       const start=new Date().toISOString()
+      assert(start>=last,'out of order')
       console.log(start,'trial',trial,...args)
       const p=spawnSync(exe,args,{encoding:'utf8',windowsHide:true,maxBuffer:64*1024*1024,timeout:1800000})
       const finish=new Date().toISOString()
@@ -257,14 +293,19 @@ function series(file,selection){
         counts.set(mode,16384)
         console.error('incomplete',JSON.stringify({trial,start,finish,sha,mode,count,failure:e.message}))
         process.exitCode=1
+        if(action)return
         continue
       }
       assert.equal(report.count,count)
-      // Keep at least 20 percent in reserve for frame-rate variation.
-      counts.set(mode,Math.min(16384,Math.ceil(report.end*1.2)))
-      let failure=null
-      try{requirePacing(report)}catch(e){failure=e.message;process.exitCode=1}
-      console.log('paced',JSON.stringify({trial,start,finish,sha,failure,...report}))
+      adapt(report)
+      const row={trial,start,finish,sha,failure:failure(report),...report}
+      if(row.failure!==null)process.exitCode=1
+      console.log('paced',JSON.stringify(row))
+      if(action){
+        assert.deepEqual(scripts(),hashes,'benchmark changed during the run')
+        console.log('partial',i+1,stamp(row))
+        return
+      }
     }
   }
 }
