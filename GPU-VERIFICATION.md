@@ -1034,3 +1034,84 @@ over 8,160 steps. The integrated device suite passed the lifecycle,
 eight seeds, 8,182,819 finite cases, material tests and 61 gameplay
 scenarios. Across 28 scenarios and 5,695 steps all 192 fields agreed
 at every step for 64, 128 and 256 lanes.
+
+### Rejected route cache
+
+A trial precomputed the local slide or rest of each plain source.
+Any intervening wake invalidated the entire tile. In two new checks,
+a grain vacating a pocket made a waiting drop release its submerged
+stem. The checks cover a shared tile and neighboring tiles. The first
+version of the checks read cleared scratch counters after the next
+unused tick slot. Sampling the first movement round fixed the checks.
+All 81 scenes passed in 2,393 steps, plus the paired storm and refill
+runs. Local shading shortcuts and alternate pressure tickets were also
+enabled.
+
+The 4,320-step storm used 556,042 planned rests and 109,283 planned
+moves, with 1,480,596 invalidations. Painting had 1,744,367
+invalidations. Frame p95 was 16.721 ms for floods and 15.942 ms for
+painting. The 2,160-step mixture reached 14.358 ms. Discard the route
+cache and the extra shading branches. Keep both new physical checks.
+
+### Dependency checks for connected flows, rule 8
+
+In a local pressure table, the slot and the upper 15 bits of a
+position identify a cell. Those bits include the full row and
+the two upper column bits. The primary slot determines the low
+column bits directly. The second slot uses an odd column stride,
+so it also distinguishes the remaining 11 bits. Store this tag
+below the original priority. A competing lane can distinguish a
+duplicate from a collision without fetching the previous edge.
+Keep exact search after a collision in both tables.
+
+The forecast stores the cells read during the connected search
+and shoreline walk in a 64 by 64 wrapping bit map. A change to a cell
+that aliases a set bit can cause an extra search. A hit never changes
+the result on its own. The separate test around the intake tile covers
+crest selection and its boundary. Each of the 128 lanes stores one
+word of the finished map. The ordered fallback still runs the original
+search with exact membership.
+
+Cases 392 and 393 verify that a grain's departure frees a path for
+water. Two positions 4,096 columns apart test both pressure tables.
+Cases 394 through 397 put two water columns on opposite sides of a
+word boundary, including a search spanning the last row of the map.
+A solid divider leads to two discharges without a repeat. Replacing a
+single wall cell with water leads to two discharges and one revision.
+All 85 cases passed over 2,397 steps and all six paired checks agreed.
+
+Queue diagnostics distinguish live state from temporary memory. In
+nine validation scenes the full queue reductions occasionally
+differed after a repeat was avoided. The persistent queue reductions
+agreed. To localize the difference, instrument both players by
+changing only the second reduction in `inventoryBooks`. Include
+`Stack` through `Stack + Conduit - 1`, `Forebay` and `Outflow` in that
+pair. These are the search list and outlet fields that `vent` writes
+when checking a forecast against the original algorithm. Keep the
+first reduction unchanged.
+
+For cases 80, 84, 75, 85, 87, 88, 92, 76 and 77, the instrumented
+players reproduced all 190 unmodified words at every step. Removing
+the list and outlet contributions by XOR and modular subtraction
+accounted for all 85 differences in 6,729 records. The remaining
+reductions agreed throughout. No release build substitutes this
+diagnostic for the persistent-state check.
+
+The 4,320-step storm asked for 1,532,062 searches and committed 842,376
+pressure exchanges in both builds. Repeats fell from 1,176,595 to
+1,130,244. The same 748 jobs reached ordered resolution with 23 serial
+searches. In the second half of the storm, forecast p95 fell from
+3.015 to 2.872 ms.
+
+| Scripted steps with drawing | Frames | GPU median ms | p95 | p99 |
+|---|---:|---:|---:|---:|
+| Storm | 4,320 | 14.908 | 16.516 | 17.588 |
+| Repeated pours | 4,320 | 13.947 | 15.698 | 17.127 |
+| Mixed | 2,160 | 13.156 | 14.664 | 15.857 |
+
+One real-time trial per workload, after ten seconds of warmup, gave
+3,601 frames and 3,601 ticks per measured minute. Pours ran at
+60.012 ticks/s with p95/p99 of 15.539/17.127 ms. Storms reached
+60.009 with 16.245/17.296 ms. Neither run clamped or lost time.
+The highest reported ages were 26 ticks for a tile
+and 43 ticks for an intake. These are development results.

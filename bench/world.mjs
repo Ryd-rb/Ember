@@ -235,6 +235,7 @@ export function check(rows,mode,seed=6221105) {
       const ordered=r.slice(100,116).reduce((a,b)=>a+b,0)
       assert(r[116]<=1024&&ordered>=r[116])
       assert(r[122]>=0&&r[122]<=r[116],'stationary ordered cells')
+      assert(r[123]>=0&&r[124]>=0&&r[122]+r[123]+r[124]<=r[116],'ordered route accounting')
       assert(r[117]>=0&&r[117]<=r[43])
       const searches=r[129]-(rows[i-1]?.[129]??0),replays=r[130]-(rows[i-1]?.[130]??0)
       assert(r[119]>=0&&r[119]<=r[118]&&r[118]<=searches+replays)
@@ -500,7 +501,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     const scenes=counts.map((n,i)=>[301+i,n])
     scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2],[331,2],[332,1],[333,1],[334,1],[335,1],[336,1],[337,1],[338,1],[339,1],[340,1],[341,1],[342,1],[343,1],[344,1],[345,1],[346,1],[347,1],[348,1],[349,1],[350,1],[351,1],[352,1],[353,1],[354,1],[355,1],
       [356,1],[357,2],[358,1],[359,1],[360,1],[361,1],[362,1],[363,1],[364,1],[365,1],[366,9],[367,1],[368,1],[369,1],[370,1],[371,1],
-      [382,1],[383,1],[384,1],[385,2],[386,2],[387,1],[388,1],[389,1],[390,1],[391,1])
+      [382,1],[383,1],[384,1],[385,2],[386,2],[387,1],[388,1],[389,1],[390,1],[391,1],[392,1],[393,1],[394,1],[395,1],[396,1],[397,1])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -535,6 +536,10 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           }
           if(id===387||id===388)assert.deepEqual([r[49],r[108],r[57],r[58]],[1,1,0,0])
           if(id===390)assert.deepEqual([r[49],r[105],r[57],r[58]],[1,1,0,0])
+          if(id===392||id===393){
+            // A preceding grain opens a pocket within a tile or across its edge.
+            assert.deepEqual([r[49],r[101],r[102],r[122],r[123]],[id===392?1:2,1,1,0,1])
+          }
           if(id===364||id===365){
             // Wrapped feed ring. One vacancy under saturation. No lost wake.
             assert.equal(r[102],288)
@@ -626,6 +631,15 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
             assert.equal(r[102],3*depth)
             assert.equal(r[103],2*depth+1)
             assert.deepEqual(r.slice(128,130),[1,1],'symmetric spill')
+          }
+          if(id>=394&&id<=397){
+            // Two columns straddle a mask word, then a row boundary.
+            // Removing one wall cell connects the searches.
+            const linked=id&1
+            assert.equal(r[102],46+linked)
+            assert.equal(r[103],95-linked)
+            assert.deepEqual(r.slice(128,131),[2,2,linked])
+            assert.equal(r[46],0)
           }
           if(id>=342&&id<=345){
             const sealed=id<=343

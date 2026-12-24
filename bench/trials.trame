@@ -209,19 +209,6 @@ decls :
         if ne actual expected ::
           put status 151 ++ 7710 ++ ** axis 10 ++ n 3
     put status 155 or status.155 << 1 gap; ret
-  fn setupMelt v ::
-    if ne ctl.DDev 330 ::
-      ret
-    otherwise eq input.14 0 ::
-      blank state cells queue 1337
-      for dy 0 7 ::
-        for dx 0 7 ::
-          let edge or eq min dx dy 0 eq max dx dy 6
-          write cells :3 index ++ C dx ++ 320 dy select edge Rock or Lava 240
-    ::
-      write cells :3 index ++ C 3 323 Water
-    schedule queue << and state.Tick 1 15 :2 block :3 index C 320
-    ret
   fn meltMask v ::
     if and eq ctl.DDev 330 eq ctl.DStep 0 ::
       put status 155 ++ requests.3 ++ popcount requests.0 popcount requests.1
@@ -231,6 +218,17 @@ decls :
     ret
   fn setupHeatFlow v ::
     let id ctl.DDev
+    if eq id 330 ::
+      otherwise eq input.14 0 ::
+        blank state cells queue 1337
+        for dy 0 7 ::
+          for dx 0 7 ::
+            let edge or eq min dx dy 0 eq max dx dy 6
+            write cells :3 index ++ C dx ++ 320 dy select edge Rock or Lava 240
+      ::
+        write cells :3 index ++ C 3 323 Water
+      schedule queue << and state.Tick 1 15 :2 block :3 index C 320
+      ret
     if and eq id 362 eq input.14 0 ::
       blank state cells queue 963
       let p :3 index C 560
@@ -264,26 +262,6 @@ decls :
       ::
         rawWrite cells -- p ** S select eq id 359 4 1 Ice
       schedule queue 0 :2 block p
-    ret
-  fn setupBacklog v ::
-    if and eq ctl.DDev 331 eq input.14 0 ::
-      blank state cells queue 1337
-      for tileX 324 356 ::
-        let id ++ tileX << 40 10
-        for word 0 16 ::
-          put cells ++ << id 4 word 185273099
-        schedule queue 0 id
-      let grain :3 index C 640
-      write cells grain Sand; schedule queue 0 :2 block grain
-    ret
-  fn setupInlets v ::
-    if and eq ctl.DDev 332 eq input.14 0 ::
-      blank state cells queue 963
-      for y 320 323 ::
-        for x -- C 48 ++ C 48 ::
-          rawWrite cells :3 index x y Water
-      for i 0 12 ::
-        inlet queue 0 :3 index ++ -- C 48 << i 3 320
     ret
   fn setupRafts v ::
     let id ctl.DDev
@@ -328,6 +306,22 @@ decls :
     ret
   fn setupOutlet v ::
     let id ctl.DDev
+    if and eq input.14 0 and ge id 394 le id 397 ::
+      blank state cells queue 963
+      let x select lt id 396 C -- C 32
+      let y select lt id 396 320 368
+      for j 0 31 ::
+        let p :3 index x ++ y j
+        rawWrite cells -- p 2 Rock; rawWrite cells ++ p 2 Rock
+        rawWrite cells p select and eq j 24 ne and id 1 0 Water Rock
+        if lt j 30 ::
+          rawWrite cells ++ p 1 Water
+          if ge j 14 ::
+            rawWrite cells -- p 1 Water
+      rawWrite cells :3 index -- x 1 ++ y 31 Rock
+      rawWrite cells :3 index ++ x 1 ++ y 31 Rock
+      inlet queue 0 :3 index -- x 1 ++ y 14
+      inlet queue 0 :3 index ++ x 1 y
     if and eq input.14 0 and ge id 342 le id 345 ::
       blank state cells queue 963
       for y 320 323 ::
@@ -420,6 +414,22 @@ decls :
       schedule queue 0 :2 block p
     ret
   fn setupCollection v ::
+    if and eq ctl.DDev 331 eq input.14 0 ::
+      blank state cells queue 1337
+      for tileX 324 356 ::
+        let id ++ tileX << 40 10
+        for word 0 16 ::
+          put cells ++ << id 4 word 185273099
+        schedule queue 0 id
+      let grain :3 index C 640
+      write cells grain Sand; schedule queue 0 :2 block grain
+    if and eq ctl.DDev 332 eq input.14 0 ::
+      blank state cells queue 963
+      for y 320 323 ::
+        for x -- C 48 ++ C 48 ::
+          rawWrite cells :3 index x y Water
+      for i 0 12 ::
+        inlet queue 0 :3 index ++ -- C 48 << i 3 320
     let id ctl.DDev
     if or ne input.14 0 or lt id 364 gt id 371 ::
       ret
@@ -454,6 +464,15 @@ decls :
     ret
   fn setupContacts v ::
     let id ctl.DDev
+    if or eq id 392 eq id 393 ::
+      blank state cells queue 963
+      let p :3 index select eq id 392 4609 4616 338
+      for j 0 8 ::
+        rawWrite cells :3 neighbor p j Rock
+      rawWrite cells p LivingWood; write cells p Water
+      rawWrite cells -- p 1 Sand
+      schedule queue 0 :2 block -- p 1; schedule queue 0 :2 block p
+      ret
     if or lt id 382 gt id 391 ::
       ret
     let y select eq id 386 417 select eq id 389 7855 select eq id 390 343 336
@@ -645,6 +664,18 @@ decls :
           let p :3 index ++ C x ++ 320 ** y 3
           if or ne :3 read cells p Air ne :3 read cells ++ p S select eq rem x 3 2 Air Wood ::
             set code 7759
+    if and ge id 394 le id 397 ::
+      let x select lt id 396 C -- C 32
+      let y select lt id 396 320 368
+      let left :3 index -- x 1 ++ y 14; let right :3 index ++ x 1 y
+      if or ne :3 read cells left Air ne :3 read cells right Air ::
+        set code 7805
+      if ne :3 read cells ++ left ** S 16 Water ::
+        set code 7806
+      if ne :3 read cells ++ right ** S 30 Water ::
+        set code 7807
+      if ne :3 read cells :3 index x ++ y 24 select eq and id 1 0 Rock Water ::
+        set code 7808
     if and ge id 342 le id 345 ::
       if ne :3 read cells :3 index C 323 Water ::
         set code 7760
@@ -763,6 +794,19 @@ decls :
         set code 7781
       if ne :3 read cells ++ p S select eq id 367 Air or Water 64 ::
         set code 7782
+    if or eq id 392 eq id 393 ::
+      let p :3 index select eq id 392 4609 4616 338
+      if or ne :3 read cells p LivingWood ne :3 read cells -- p 1 Water ::
+        set code 7797
+      if or ne :3 read cells ++ -- p 2 S Sand ne :3 understory cells p 0 ::
+        set code 7798
+      let other -- p 4096
+      if or ne :2 localDrop p :2 localDrop other ne :2 alternateDrop p :2 alternateDrop other ::
+        set code 7800
+      if eq and :3 dropTag p 8129 32767 and :3 dropTag other 8129 32767 ::
+        set code 7801
+      if le :3 dropTag other 8130 :3 dropTag p 8129 ::
+        set code 7802
     if and ge id 382 le id 391 ::
       let y select eq id 386 417 select eq id 389 7855 select eq id 390 343 336
       let p :3 index C y
