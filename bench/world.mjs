@@ -638,7 +638,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       [410,24],[411,24],[412,24],[413,24],[414,24],[415,1],[416,1],[417,1],[418,1],[419,1],[420,32],[421,1],[422,1],[423,1],[424,1],[425,1],[426,1],[427,1],[428,1],
       [430,1],[431,40],[432,96],[433,64],[434,256],[435,96],[436,192],[437,40],
       [440,64],[441,64],[442,64],[443,64],[444,64],[445,112],[446,112],[447,112],[448,112],[449,24],[450,64],[451,64],[452,64],[453,64],
-      [454,64],[455,64],[456,64],[457,64])
+      [454,64],[455,64],[456,64],[457,64],[458,1],[459,1],[460,1],[461,1],
+      [462,1],[463,1],[464,1],[465,1],[466,1],[467,1],[468,1],[469,1])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -676,6 +677,26 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           if(id>=416&&id<=418){
             // Spill from a submerged stem through air or leaves. Side soil stays dry.
             assert.deepEqual([r[102],r[106],r[122],r[128]],[1,Number(id!==418),Number(id!==416),0])
+          }
+          if(id>=462&&id<=467){
+            // Pair, packed center, direct cross-tile current, distant
+            // current, blocked diagonal and finally an open diagonal.
+            const expected=[[2,1,0],[9,3,128],[3,5,64],[4,1,0],[3,5,0],[4,5,64]]
+            assert.deepEqual([r[102],r[153],r[155]],expected[id-462],'current neighborhood')
+            assert.equal(r[43],1)
+          }
+          if(id===468||id===469){
+            // An awake melt can displace gas below it, never gas above it.
+            assert.deepEqual([r[104],r[108],r[153],r[155]],[1,1,244,8],'live lava contact')
+          }
+          if(id===458||id===459){
+            // After a wide front reaches two openings, choose the first on a tie.
+            // One cell of extra depth on the opposite side reverses that decision.
+            assert.deepEqual([r[102],r[103],r[128],r[129],r[130]],[818,125,1,1,0])
+          }
+          if(id===460||id===461){
+            // A single break in a winding conduit beyond 384 cells blocks the flow.
+            assert.deepEqual([r[102],r[128],r[129],r[130]],id===460?[482,1,1,0]:[481,0,1,0])
           }
           if(id===408||id===409){
             // Equally high banks and two low outlets favor the left walk.

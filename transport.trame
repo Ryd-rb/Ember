@@ -151,9 +151,14 @@ decls :
     return or or bulk 64 flow
   fn predictFlow v ::
     let rank group 0; let laneID local 0
-    let wet and ge occupants.rank 0 ne get plans ++ << TileLimit 1 rank 0
+    let flags get plans ++ << TileLimit 1 rank
+    let wet and ge occupants.rank 0 ne and flags WetPair 0
+    let moving or ne and flags Driven 0 eq ctl.DCompare 1
     let tick ctl.DStep
-    if wet ::
+    if and wet inv moving ::
+      let t work.rank; let awake get queue ++ xor ctl.DBank BankSize >>> t 5
+      set wet or ne and flags Surrounded 0 ne and awake << 1 and t 31 0
+    if and wet moving ::
       let start origin work << rank 6
       for j 0 3 ::
         let at ++ laneID << j 6
@@ -165,6 +170,16 @@ decls :
               put shared at sample
               if ge and sample 63 40 ::
                 atomOr shared 244 1
+    if and wet inv moving ::
+      let start origin work << rank 6
+      for j 0 2 ::
+        let i ++ laneID << j 6
+        if lt i 100 ::
+          let x rem i 10; let y div i 10
+          let p ++ start ++ -- x 1 << -- y 1 13
+          if :3 inside and p 8191 >>> p 13 ::
+            if eq read cells p Water ::
+              put shared ++ 13 ++ x ** 12 y 64
     barrier
     if ne shared.244 0 ::
       for j 0 2 ::

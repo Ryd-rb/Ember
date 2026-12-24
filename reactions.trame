@@ -1,5 +1,5 @@
 !c2 uses origin:2 read:2 kind:1 neighbor:2 permeable:1 incoming:3
-  understory:2 moved:3 heatAt:2 activate:3
+  understory:2 heatAt:2 activate:3
 (
 name reactions
 const (
@@ -11,6 +11,10 @@ DOffered 67
 DProfile 68
 DOrderedCost 69
 DQuiet 77
+CurrentFlags 107
+WetPair 1
+Surrounded 2
+Driven 4
 )
 decls :
   fn planWork v ::
@@ -246,11 +250,18 @@ decls :
     if and eq and >>> r 10 :2 mobility v 0 ne and or direct diagonal 32 0 ::
       return 165
     return select eq and r 3 0 166 167
+  fn markCurrent v scratch:m velocity:r p v tick ::
+    if eq kind v Water ::
+      let mark get velocity :2 motionSlot p
+      if and eq and mark inv 63 :2 motionKey tick ge and mark 63 40 ::
+        atomOr scratch CurrentFlags Driven
+    ret
   fn identify v ::
     let rank group 0; let laneID local 0; let p origin work gid 0
     let v read cells p; let x and laneID 7; let y >>> laneID 3
     let center ++ 15 ++ x ** y 10
     put shared center reactionFace cells p v
+    markCurrent shared stamps p v ctl.DStep
     if lt laneID 36 ::
       let side ge laneID 20
       let u select side ** 9 and laneID 1 rem laneID 10
@@ -260,7 +271,9 @@ decls :
       let face 3
       let hx ++ and p 8191 dx; let hy ++ >>> p 13 dy
       if and ge min hx hy 0 lt max hx hy 8192 ::
-        set face reactionFace cells near read cells near
+        let adjacent read cells near
+        set face reactionFace cells near adjacent
+        markCurrent shared stamps near adjacent ctl.DStep
       put shared ++ 4 ++ u ** w 10 face
     barrier
     if ne and Moves :2 bits kind v 0 ::
@@ -270,7 +283,9 @@ decls :
         let ends or get shared -- center 10 get shared ++ center 10
         let corners or or get shared -- center 11 get shared ++ center 11 or get shared -- center 9 get shared ++ center 9
         if ne and 16 or corners or side ends 0 ::
-          atomOr shared 107 1
+          let axis and and get shared -- center 1 get shared ++ center 1 and get shared -- center 10 get shared ++ center 10
+          let diag and and get shared -- center 11 get shared -- center 9 and get shared ++ center 9 get shared ++ center 11
+          atomOr shared CurrentFlags select ne and 16 and axis diag 0 or WetPair Surrounded WetPair
       let ordered linkedReaction shared queue p v ctl.DStep center ctl.DSeed
       if or eq ctl.DDev 65 ne ctl.DCheck 0 ::
         if ne select ordered 1 0 select complexCell cells queue p v ctl.DStep ctl.DSeed 1 0 ::
@@ -304,7 +319,7 @@ decls :
         atomOr shared >>> laneID 5 << 1 and laneID 31
     barrier
     if eq laneID 0 ::
-      put plans ++ << TileLimit 1 rank shared.107
+      put plans ++ << TileLimit 1 rank shared.CurrentFlags
       let maskAt ++ FlowMask << rank 1
       put work maskAt shared.2; put work ++ maskAt 1 shared.3
       if ne or shared.0 shared.1 0 ::
@@ -383,44 +398,60 @@ decls :
       if and ne k Fire eq and Breath :2 bits k 0 ::
         return -
     return -
+  fn stillQuiet b g:r q:r scratch:m p v tick seed ::
+    if and ne v Water ne kind v Lava ::
+      return -
+    for d 0 8 ::
+      let dest neighbor p d
+      let x -- and dest 8191 and p 8191; let y -- >>> dest 13 >>> p 13
+      put scratch ++ 11 ++ x ** 10 y reactionFace g dest read g dest
+    if eq v Water ::
+      return idleDrop scratch q p v 11 tick
+    return gt meltContact g scratch 11 p v :4 hash p tick seed 1
   fn reactSection v ::
     let bank xor ctl.DBank BankSize; let tick ctl.DStep; let start ctl.DPosition
     let indexID start; let used 0; let skipped 0
+    let seed state.Seed; let stamp :2 motionKey ++ tick 1
     while and lt indexID ctl.DOrder lt used 64 ::
       let rank get streams ++ OrderBase indexID; let at << rank 2; let tileID work.rank
+      let base or << and tileID 1023 3 << >>> tileID 10 16
+      let word ++ bank >>> tileID 5; let flag << 1 and tileID 31
       let level get requests ++ at 2
       if ne level 0 ::
-        linger state cells queue bank tileID origin work << rank 6 tick level
+        linger state cells queue bank tileID base tick level
         set used ++ used 1
       for half 0 2 ::
         let pending get requests ++ at half; let quiet get plans ++ << rank 1 half
+        let flags ++ 65536 or << tileID 1 half
+        let head or base << half 15; let slots or << tileID 6 << half 5
         while ne pending 0 ::
-          let bit firstbit pending
-          let i or << rank 6 or << half 5 bit
-          let p origin work i; let idle ne and quiet << 1 bit 0
-          if idle ::
-            set idle eq and get queue ++ bank >>> tileID 5 << 1 and tileID 31 0
-          otherwise idle ::
-            put stamps :2 motionSlot p :2 motionKey ++ tick 1
-            set skipped ++ skipped 1
+          let bit firstbit pending; let mask << 1 bit
+          let p or head or and bit 7 << and bit 24 10; let slot or slots bit
+          let planned ne and quiet mask 0
+          let awake ne and queue.word flag 0
+          otherwise and planned inv awake ::
+            put stamps slot stamp; set skipped ++ skipped 1
           ::
             let value read cells p
-            if ne and Moves :2 bits kind value 0 ::
-              if inv moved queue bank p ::
-                if and eq kind value Water eq and get stamps :2 motionSlot p inv 63 :2 motionKey tick ::
-                  let flow :2 waterMomentum get stamps :2 motionSlot p
+            if and ne and Moves :2 bits kind value 0 inv and awake ne and queue.flags mask 0 ::
+              let rest -
+              if planned ::
+                set rest stillQuiet cells queue shared p value tick seed
+              if inv rest ::
+                if and eq kind value Water eq and stamps.slot inv 63 :2 motionKey tick ::
+                  let flow :2 waterMomentum stamps.slot
                   if ne flow 0 ::
                     rememberFlow queue p -- tick 1 and flow 7 >>> flow 3
-                let expires and eq kind value Steam and lt value 32 eq and :4 hash p tick state.Seed 7 0
+                let expires and eq kind value Steam and lt value 32 eq and :4 hash p tick seed 7 0
                 otherwise expires ::
                   otherwise escapeSteam cells p ::
                     addCloud state p Steam; place cells queue bank p Air
                   ::
                     place cells queue bank p Water
                 ::
-                  update state cells queue bank p value tick state.Seed
-                if ne read cells p Air ::
-                  put stamps :2 motionSlot p :2 motionKey ++ tick 1
+                  update state cells queue bank p value tick seed
+              if ne read cells p Air ::
+                put stamps slot stamp
           set pending and pending -- pending 1; set used ++ used 1
       set indexID ++ indexID 1
     put ctl DPosition indexID; put ctl DQuiet ++ ctl.DQuiet skipped; ret

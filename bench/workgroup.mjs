@@ -72,8 +72,8 @@ if(scale){
     '  powerInputs 1 1 1 0 1 :1 ctl :1 trial',
     '  queuedWork 1 1 1 0 1 :1 ctl :1 status',
     '  enableLoads 1 1 1 0 1 :1 ctl :1 state',
-    '  judgeShaft 1 1 1 0 128 :2 ctl cells :1 status',
-    '  meltMask 1 1 1 0 1 :3 ctl requests occupants :1 status',
+    '  judgeShaft 1 1 1 0 128 :3 ctl cells plans :1 status',
+    '  meltMask 1 1 1 0 1 :4 ctl requests occupants plans :1 status',
     '  checkEdges 256 1 1 0 1 :2 cells ctl :1 status',
     ...judges.map(name=>'  '+name+' 1 1 1 0 16777216 :3 input ctl stamps :4 state cells queue status'),
     'indirect ::'].join('\n'))
@@ -115,7 +115,7 @@ try{
     const before=checks.indexOf('  fn padChecks ')
     assert(before>0&&checks.includes("entry 'verify'"))
     let suite=checks.slice(0,before)+"entry 'terrainChecks'\nname trialChecks\n)\n"
-    for(const [a,b] of [['poles','alloyReaction'],['reactions','matureTrees'],['grove','edgePlanting'],
+    for(const [a,b] of [['inventoryWater','at'],['poles','alloyReaction'],['reactions','matureTrees'],['grove','edgePlanting'],
         ['margins','cameraChecks'],['controls','edgeScatter'],['conservation','single']]){
       const from=suite.indexOf('  fn '+a+' '),to=suite.indexOf('  fn '+b+' ')
       assert(from>0&&to>from)

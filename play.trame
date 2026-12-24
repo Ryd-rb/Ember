@@ -90,9 +90,9 @@ entries ::
   identify 64 1 1 108 16 :5 ctl cells state queue stamps :6 streams requests occupants work status plans
   orderWork 1 1 1 0 8192 :2 work requests :2 ctl streams
   carryTiles 256 1 1 1 1 :1 streams :4 ctl work queue occupants
-  reactSection 1 1 1 0 4194304 :4 work requests streams plans :5 ctl state cells queue stamps
+  reactSection 1 1 1 23 4194304 :4 work requests streams plans :5 ctl state cells queue stamps
   absorbStamps 256 1 1 0 32 :2 ctl queue :1 stamps
-  predictFlow 64 1 1 309 64 :5 ctl work cells stamps occupants :1 plans
+  predictFlow 64 1 1 309 64 :6 ctl work cells stamps occupants queue :1 plans
   keepCurrent 64 1 1 1 80 :4 ctl work cells occupants :4 plans stamps queue requests
   flashWater 64 1 1 0 1 :4 ctl work plans requests :3 cells queue stamps
   offerFlow 64 1 1 0 224 :7 ctl work cells stamps state masks ranks :7 payload plans claims queue requests streams counts
@@ -141,7 +141,7 @@ entries ::
   rankFlow 256 1 1 257 8 :1 occupants :5 ctl work requests status queue
   flowBatches 1 1 1 0 1 :1 ctl :0
   emitFlow 256 1 1 1 70 :1 ctl :2 work payload
-  auditFlow 64 1 1 0 1 :6 ctl work payload cells stamps occupants :1 status
+  auditFlow 64 1 1 0 8 :7 ctl work payload cells stamps occupants plans :1 status
   stampIntakes 256 1 1 0 1 :2 ctl queue :1 work
   conflictingPools 64 1 1 1 8 :3 cells requests ctl :2 streams claims
   planRoots 1 1 1 0 12 :1 ctl :2 work plans

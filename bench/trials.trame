@@ -56,10 +56,6 @@ decls :
         radialRing state cells queue
       if eq id 302 ::
         sleepingGrain state cells queue
-    ret
-  fn setupExchange v ::
-    if eq input.14 0 ::
-      let id ctl.DDev
       if eq id 303 ::
         exchangePair state cells queue
     ret
@@ -197,6 +193,10 @@ decls :
             schedule queue 0 :2 block p
     ret
   fn judgeShaft v ::
+    if and eq ctl.DRound 1 and ge ctl.DDev 462 le ctl.DDev 467 ::
+      let i select lt ctl.DDev 464 27 select lt ctl.DDev 466 31 63
+      let v get plans ++ << TileLimit 6 >>> i 2
+      put status 155 and >>> v 24 192
     if and eq ctl.DDev 418 eq ctl.DRound 1 ::
       put status 155 ctl.DQuiet
     if ne ctl.DDev 329 ::
@@ -212,6 +212,10 @@ decls :
           put status 151 ++ 7710 ++ ** axis 10 ++ n 3
     put status 155 or status.155 << 1 gap; ret
   fn meltMask v ::
+    if and ge ctl.DDev 462 le ctl.DDev 467 ::
+      put status 153 get plans << TileLimit 1
+      if ne ctl.DCount 1 ::
+        put status 151 7950
     if and eq ctl.DDev 330 eq ctl.DStep 0 ::
       put status 155 ++ requests.3 ++ popcount requests.0 popcount requests.1
       put status 153 requests.3
@@ -317,6 +321,32 @@ decls :
     ret
   fn setupOutlet v ::
     let id ctl.DDev
+    if and eq input.14 0 or eq id 458 eq id 459 ::
+      blank state cells queue 963
+      for y 319 341 ::
+        for x neg 21 22 ::
+          let wall or eq abs x 21 or eq y 319 eq y 340
+          rawWrite cells :3 index ++ C x y select wall Rock Water
+      rawWrite cells :3 index C 319 Air
+      rawWrite cells :3 index ++ C 1 337 Air
+      rawWrite cells :3 index -- C 1 select eq id 458 337 338 Air
+      inlet queue 0 :3 index C 320
+    if and eq input.14 0 or eq id 460 eq id 461 ::
+      blank state cells queue 963
+      let start :3 index ++ C 24 320; let p start
+      for j 0 482 ::
+        rawWrite cells p Water
+        for edge 0 4 ::
+          let side :3 neighbor p << edge 1
+          if eq :3 read cells side Air ::
+            rawWrite cells side Rock
+        let d select lt j 150 2 select lt j 238 4 select lt j 353 6 select lt j 417 4 2
+        set p :3 neighbor p d
+      rawWrite cells -- start S Air
+      rawWrite cells p Air
+      if eq id 461 ::
+        rawWrite cells :3 index -- C 112 355 Rock
+      inlet queue 0 start
     if and eq input.14 0 or eq id 408 eq id 409 ::
       blank state cells queue 963
       for x neg 96 97 ::
@@ -521,6 +551,19 @@ decls :
     ret
   fn setupContacts v ::
     let id ctl.DDev
+    if and ge id 462 le id 467 ::
+      blank state cells queue 963
+      let x select lt id 464 3 7; let y select lt id 466 323 327
+      let p :3 index ++ C x y
+      for dy neg 1 3 ::
+        for dx neg 2 4 ::
+          let full and eq id 463 le max abs dx abs dy 1
+          let pair and eq dy 0 and ge dx neg 1 le dx 0
+          let stream and ge id 464 and eq dx 1 eq dy select lt id 466 0 1
+          let side or and eq id 465 and eq dx 2 eq dy 0 and eq id 467 and eq dx 1 eq dy 0
+          rawWrite cells ++ p ++ dx ** S dy select or or full pair or stream side Water Rock
+      schedule queue 0 :2 block p
+      ret
     if and ge id 416 le id 418 ::
       blank state cells queue 963
       let p :3 index C 338; let side select eq id 416 neg 1 1
@@ -607,6 +650,24 @@ decls :
     return :3 index C 720
   fn setupBasin v ::
     let id ctl.DDev
+    if and ge id 468 le id 469 ::
+      blank state cells queue 964
+      let p :3 index C 323; let v or Lava 240
+      for y neg 2 3 ::
+        for x neg 2 3 ::
+          rawWrite cells ++ p ++ x ** S y Rock
+      rawWrite cells p v
+      rawWrite cells -- p S or Smoke 48
+      if inv :8 stillQuiet cells queue claims p v 0 964 ::
+        put status 151 7951
+      if eq id 469 ::
+        rawWrite cells -- p S Rock
+        rawWrite cells ++ p S or Smoke 48
+        if :8 stillQuiet cells queue claims p v 0 964 ::
+          put status 151 7952
+      schedule queue 0 :2 block p
+      schedule queue BankSize :2 block p
+      ret
     if and ge id 440 le id 457 ::
       let site flightSite id
       if eq input.14 0 ::
@@ -811,6 +872,9 @@ decls :
     ret
   fn seedBanks v ::
     let id ctl.DDev; let x gid 0
+    if and eq x 0 and ge id 464 le id 467 ::
+      let p :3 index ++ C select eq id 465 9 8 select ge id 466 328 323
+      put stamps :2 motionSlot p or :2 motionKey 0 56
     if and and eq input.14 0 lt x 24 and ge id 440 and le id 457 or lt id 445 ge id 450 ::
       let site flightSite id
       let along select eq id 443 S select eq id 442 neg 1 1
@@ -1095,6 +1159,11 @@ decls :
   fn judgeTrial v ::
     let id ctl.DDev; let frame input.14; let count ++ frame 1
     let code 0
+    if or eq id 468 eq id 469 ::
+      let p :3 index C 323
+      let hot select eq id 468 p ++ p S
+      put status 153 :3 read cells hot
+      put status 155 and :3 read cells select eq id 468 -- p S p 15
     if eq id 301 ::
       set code :3 checkRing cells count
       if ne status.101 9 ::
@@ -1233,6 +1302,20 @@ decls :
           let p :3 index ++ C x ++ 320 ** y 3
           if or ne :3 read cells p Air ne :3 read cells ++ p S select eq rem x 3 2 Air Wood ::
             set code 7759
+    if or eq id 458 eq id 459 ::
+      if ne :3 read cells :3 index C 320 Air ::
+        set code 7910
+      if ne :3 read cells :3 index ++ C 1 337 select eq id 458 Water Air ::
+        set code 7911
+      if ne :3 read cells :3 index -- C 1 select eq id 458 337 338 select eq id 458 Air Water ::
+        set code 7912
+    if or eq id 460 eq id 461 ::
+      if ne :3 read cells :3 index ++ C 24 320 select eq id 460 Air Water ::
+        set code 7913
+      if ne :3 read cells :3 index -- C 128 420 select eq id 460 Water Air ::
+        set code 7914
+      if ne :3 read cells :3 index -- C 112 355 select eq id 460 Water Rock ::
+        set code 7915
     if or eq id 408 eq id 409 ::
       let left :3 index -- C 80 320
       let right select eq id 408 :3 index ++ C 80 320 :3 index ++ C 77 319

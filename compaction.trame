@@ -66,6 +66,25 @@ decls :
         put payload cursor << i 8; set cursor ++ cursor 1
         set pending and pending -- pending 1
     ret
+  fn checkCurrent b g:r marks:r p tick projected ::
+    let key :2 motionKey tick; let tag get marks :2 motionSlot p
+    let moving and eq and tag inv 63 key ge and tag 63 40
+    let n 0
+    for d 0 8 ::
+      let dest :3 neighbor p d
+      if :3 inside and dest 8191 >>> dest 13 ::
+        if eq read g dest Water ::
+          let linked eq and d 1 0
+          if inv linked ::
+            let a :3 neighbor p -- d 1; let b :3 neighbor p ++ d 1
+            set linked or and :3 inside and a 8191 >>> a 13 eq read g a Water and :3 inside and b 8191 >>> b 13 eq read g b Water
+          if linked ::
+            set n ++ n 1
+            let other get marks :2 motionSlot dest
+            if and eq and other inv 63 key ge and other 63 40 ::
+              set moving +
+    let flags or select eq n 8 128 0 select and moving ne n 0 64 0
+    return eq and projected 192 flags
   fn auditFlow v ::
     let rank group 0; let i gid 0; let laneID local 0
     let at ++ FlowMask << rank 1
@@ -85,6 +104,15 @@ decls :
     let mask get work ++ at half
     let p origin work i; let v read cells p; let k kind v
     if eq ctl.DRound 0 ::
+      let flag get plans ++ << TileLimit 1 rank
+      let packed get plans ++ << TileLimit 6 >>> i 2
+      let projected and >>> packed << and i 3 3 255
+      otherwise and ne and flag WetPair 0 and eq v Water :3 inside and p 8191 >>> p 13 ::
+        if inv checkCurrent cells stamps p ctl.DStep projected ::
+          atomOr status 1 1048576
+      ::
+        if ne projected 0 ::
+          atomOr status 1 1048576
       if ne and get stamps :2 motionSlot p inv 63 :2 motionKey ++ ctl.DStep 1 ::
         let gas or eq k Steam eq k Smoke
         if or gas or eq k Fire or eq k Lava or eq k Water eq k Sand ::
