@@ -320,6 +320,45 @@ decls :
         rawWrite cells :3 index ++ j 1 379 Rock
       rawWrite cells :3 index -- C 1 378 Rock
       inlet queue 0 :3 index x 320
+    if and eq input.14 0 or eq id 350 eq id 351 ::
+      blank state cells queue 963
+      let left -- C 8; let right ++ C 8
+      for y 319 353 ::
+        for x -- left 1 ++ right 2 ::
+          rawWrite cells :3 index x y Rock
+      rawWrite cells :3 index left 319 Air
+      rawWrite cells :3 index right 343 Air
+      for y 320 350 ::
+        rawWrite cells :3 index left y Water
+        if ge y 344 ::
+          rawWrite cells :3 index right y Water
+      for x left ++ right 1 ::
+        rawWrite cells :3 index x 350 Water
+      rawWrite cells :3 index right 351 select eq id 350 Air Smoke
+      inlet queue 0 :3 index right 344
+      inlet queue 0 :3 index left 320
+    ret
+  fn setupPlumes v ::
+    let id ctl.DDev
+    if and eq input.14 0 or eq id 352 eq id 353 ::
+      blank state cells queue 963
+      for y 319 353 ::
+        for x -- C 25 ++ C 25 ::
+          let p :3 index x y
+          otherwise and and ge y 320 lt y 352 and ge x -- C 24 lt x ++ C 24 ::
+            rawWrite cells p or 64 select eq and x 1 0 Smoke Steam
+            schedule queue 0 :2 block p
+          ::
+            if eq id 353 ::
+              rawWrite cells p Rock
+    if and eq input.14 0 or eq id 354 eq id 355 ::
+      blank state cells queue 963
+      let p :3 index 4102 320
+      rawWrite cells p LivingWood
+      write cells p Water; write cells p or Steam 16
+      if eq id 355 ::
+        rawWrite cells -- p S Rock
+      schedule queue 0 :2 block p
     ret
   fn enableLoads v ::
     if and ge ctl.DDev 333 le ctl.DDev 341 ::
@@ -490,6 +529,35 @@ decls :
       let x ++ C select eq id 348 22 21
       if or ne :3 read cells :3 index C 379 Water ne :3 read cells :3 index x 320 Air ::
         set code 7763
+    if or eq id 352 eq id 353 ::
+      let haze 0; let wet 0
+      for y 319 353 ::
+        for x -- C 25 ++ C 25 ::
+          let v :3 read cells :3 index x y; let k and v 15
+          if or eq k Smoke eq k Steam ::
+            let life >>> v 4
+            if or lt life 3 gt life 4 ::
+              set code 7767
+            if eq life 3 ::
+              otherwise eq k Smoke ::
+                set haze ++ haze 1
+              ::
+                set wet ++ wet 1
+      put status 153 haze; put status 155 wet
+    if or eq id 354 eq id 355 ::
+      let p :3 index 4102 320
+      if ne :3 read cells p select eq id 354 LivingWood Water ::
+        set code 7768
+      if ne :3 understory cells p select eq id 354 0 LivingWood ::
+        set code 7769
+    if or eq id 350 eq id 351 ::
+      let left -- C 8; let right ++ C 8
+      if ne :3 read cells :3 index right 351 Water ::
+        set code 7764
+      if ne :3 read cells :3 index right 344 select eq id 350 Water Smoke ::
+        set code 7765
+      if ne :3 read cells :3 index left 320 select eq id 350 Air Water ::
+        set code 7766
     if eq id 331 ::
       if eq count 1 ::
         if or ne status.49 16 ne status.50 16 ::

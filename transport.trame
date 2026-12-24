@@ -49,29 +49,59 @@ decls :
     let addr retryWord particle
     atomOr records addr << 1 and particle 31
     atomAdd totals ++ 28672 and i 4095 1; ret
+  fn planPlume i g:r s:r marks:r p k r stamp ::
+    let a -- C and p 8191; let b -- C >>> p 13
+    let diagonal lt ** and r 1023 max abs a abs b << min abs a abs b 10
+    let up ++ :4 direction a b diagonal 4; let side select eq and r 8192 0 1 neg 1
+    let gust :3 windAt s p
+    if gt abs gust and >>> r 18 7 ::
+      set side select lt gust 0 neg 1 1
+      if ne k Fire ::
+        set up ++ up side
+    let lead select eq and >>> r 16 3 0 ++ up side up
+    let alt select eq lead up ++ up side up
+    let d << side 1
+    for j 0 5 ::
+      let dir select eq j 0 lead select eq j 1 alt select eq j 2 -- up side select eq j 3 ++ up d -- up d
+      if :9 canEnter g marks p dir stamp inv 63 - - ::
+        return neighbor p dir
+    return 0
   fn offerFlow v ::
     let i gid 0
     if ge i ctl.DLive ::
       ret
     put plans i 0
-    let p origin work >>> payload.i 8; let value read cells p; let k kind value
-    if or lt k Sand gt k Water ::
+    let particle >>> payload.i 8
+    let p origin work particle; let value read cells p; let k kind value
+    let gas or eq k Smoke or eq k Steam eq k Fire
+    if and inv gas or lt k Sand gt k Water ::
       ret
     let tick ctl.DStep; let previous get stamps :2 motionSlot p
     let current motionKey ++ tick 1
     if eq and previous inv 63 current ::
       ret
-    if damp value ::
-      moistureChanged queue p
-    let flow 0
-    if and eq k Water eq and previous inv 63 motionKey tick ::
-      set flow and previous 63
-    let plan planMove cells stamps p k tick ctl.DSeed flow current inv 63
-    if and eq plan 0 eq k Water ::
-      set plan poolOffer cells stamps queue requests streams >>> payload.i 14 xor ctl.DBank BankSize tick ctl.DSeed p
+    let plan 0
+    otherwise gas ::
+      let r hash p tick ctl.DSeed
+      if eq ctl.DRound 0 ::
+        activate queue xor ctl.DBank BankSize block p
+        if and ne k Fire eq and r 7 0 ::
+          put payload i or payload.i xor value -- value 16
+      if or and eq k Fire ne and value 128 0 and ne k Fire eq and >>> r 5 3 0 ::
+        ret
+      set plan planPlume cells state stamps p k r current
+    ::
+      if damp value ::
+        moistureChanged queue p
+      let flow 0
+      if and eq k Water eq and previous inv 63 motionKey tick ::
+        set flow and previous 63
+      set plan planMove cells stamps p k tick ctl.DSeed flow current inv 63
+      if and eq plan 0 eq k Water ::
+        set plan poolOffer cells stamps queue requests streams >>> particle 6 xor ctl.DBank BankSize tick ctl.DSeed p
     if eq plan 0 ::
       if lt ctl.DRound 3 ::
-        retrySource requests counts >>> payload.i 8 i
+        retrySource requests counts particle i
       ret
     put plans i plan
     reservePath claims p plan priority p ctl.DSalt -
@@ -93,17 +123,18 @@ decls :
         activate queue xor ctl.DBank BankSize block p
       ret
     let v read cells p; let other read cells d
-    removed cells queue p kind v
+    if and ne kind v Smoke ne kind v Steam ::
+      removed cells queue p kind v
     if damp v ::
       moistureChanged queue d
     otherwise eq >>> plan 29 6 ::
       put payload i or payload.i v; moistureChanged queue d
       atomAdd state Absorbed 1
     ::
-      put payload i or payload.i xor v other
+      put payload i or and payload.i inv 255 xor v other
       if ne other Air ::
         atomAdd counts ++ 16384 shard 1
-    if ne ctl.FeedActive 0 ::
+    if and ne ctl.FeedActive 0 or eq kind v Sand eq kind v Water ::
       let x and p 8191; let y >>> p 13
       if lt ++ min x -- 8191 x min y -- 8191 y 2112 ::
         atomAdd counts ++ shard select eq kind v Sand 20480 24576 1
@@ -140,20 +171,27 @@ decls :
     let i gid 0
     if ge i ctl.DLive ::
       ret
-    let plan plans.i
-    if eq plan 0 ::
+    let plan plans.i; let delta and payload.i 255
+    if eq or plan delta 0 ::
       ret
     let p origin work >>> payload.i 8; let d and plan PosMask
-    reservePath claims p plan 0 +
-    let delta and payload.i 255
+    if ne plan 0 ::
+      reservePath claims p plan 0 +
     if eq delta 0 ::
       ret
+    if eq and delta 15 0 ::
+      applyByte cells p delta; ret
     if or ne ctl.DCheck 0 eq ctl.DDev 65 ::
       let particle >>> payload.i 8
       if ne and get requests retryWord particle << 1 and particle 31 0 ::
         atomOr status 1 262144
     let speed >>> plan 29
-    applyByte cells p delta; applyByte cells d select eq speed 6 128 delta
+    let change select eq speed 6 128 delta
+    let k kind delta
+    if and eq ctl.DRound 0 or eq k Smoke eq k Steam ::
+      if eq and hash p ctl.DStep ctl.DSeed 7 0 ::
+        set change -- delta 16
+    applyByte cells p delta; applyByte cells d change
     let step motionKey ++ ctl.DStep 1; let bank xor ctl.DBank BankSize
     put stamps :2 motionSlot d or step select ge speed 6 0 >>> plan 26
     atomOr queue flagWord d flagBit d

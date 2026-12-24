@@ -33,8 +33,20 @@ decls :
     if lt i OrderBase ::
       put streams i 0
     ret
-  fn complexCell b g:r q:r p v tick ::
+  fn complexCell b g:r q:r p v tick seed ::
     let k kind v
+    if or eq k Smoke eq k Steam ::
+      if and ne g.WetLive 0 ne understory g p 0 ::
+        return +
+      return and le >>> v 4 1 eq and :4 hash p tick seed 7 0
+    if eq k Fire ::
+      for j 0 4 ::
+        if eq kind read g neighbor p << j 1 Water ::
+          return +
+      let r :4 hash p tick seed
+      if eq and r 3 0 ::
+        return +
+      return and ne and v 128 0 eq and >>> r 7 31 0
     if eq k Lava ::
       for d 0 8 ::
         if ne kind read g neighbor p d Lava ::
@@ -62,18 +74,35 @@ decls :
     return -
   fn reactionFace i g:r p v ::
     let k kind v
-    if or eq k Smoke or eq k Steam eq k Fire ::
+    if or eq k Smoke eq k Steam ::
+      if ne g.WetLive 0 ::
+        if ne understory g p 0 ::
+          return 11
+      return 3
+    if eq k Fire ::
       return 3
     if eq k Lava ::
       return 6
     if permeable v ::
       return 2
-    if and eq k Water ne g.WetLive 0 ::
-      if ne understory g p 0 ::
-        return 1
+    if eq k Water ::
+      if ne g.WetLive 0 ::
+        if ne understory g p 0 ::
+          return 17
+      return 16
     return 0
-  fn linkedReaction b scratch:m q:r p v tick at ::
+  fn linkedReaction b scratch:m q:r p v tick at seed ::
     let k kind v
+    if or eq k Smoke eq k Steam ::
+      if ne and scratch.at 8 0 ::
+        return +
+      return and lt v 32 eq and :4 hash p tick seed 7 0
+    if eq k Fire ::
+      let r :4 hash p tick seed
+      if or eq and r 3 0 and ne and v 128 0 eq and >>> r 7 31 0 ::
+        return +
+      let wet or or get scratch -- at 10 get scratch ++ at 10 or get scratch -- at 1 get scratch ++ at 1
+      return ne and wet 16 0
     if eq k Lava ::
       let top and get scratch -- at 10 and get scratch -- at 11 get scratch -- at 9
       let sides and get scratch -- at 1 get scratch ++ at 1
@@ -83,7 +112,7 @@ decls :
       if ne k Sand ::
         return +
     if eq k Water ::
-      if or gt v 15 or ne scratch.at 0 ne incoming q p tick 0 ::
+      if or gt v 15 or ne and scratch.at 1 0 ne incoming q p tick 0 ::
         return +
     let above or get scratch -- at 10 or get scratch -- at 11 get scratch -- at 9
     let across or get scratch -- at 1 get scratch ++ at 1
@@ -108,9 +137,9 @@ decls :
     barrier
     if ne and Moves :2 bits kind v 0 ::
       atomOr shared ++ 2 >>> laneID 5 << 1 and laneID 31
-      let ordered linkedReaction shared queue p v ctl.DStep center
+      let ordered linkedReaction shared queue p v ctl.DStep center ctl.DSeed
       if or eq ctl.DDev 65 ne ctl.DCheck 0 ::
-        if ne select ordered 1 0 select complexCell cells queue p v ctl.DStep 1 0 ::
+        if ne select ordered 1 0 select complexCell cells queue p v ctl.DStep ctl.DSeed 1 0 ::
           atomOr status 1 16384
       if ordered ::
         if ne ctl.DProfile 0 ::

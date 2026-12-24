@@ -36,7 +36,7 @@ export function parse(log,n,suite=null){
       rows.push(v)
       continue
     }
-    assert.equal(v[2],5)
+    assert.equal(v[2],6)
     assert.equal(v[41],v[53],'incomplete due steps at '+index)
     assert(v[41]>=0&&v[41]<=5&&v[26]>=0&&v[26]<=1_000_000)
     assert(v[43]>=0&&v[43]<=v[131]*v[53])
@@ -481,7 +481,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     // Number of real steps between the original setup and assertion.
     const counts=[12,4,1,1,1,1,12,128,1,277,63,2,2,180,220,256,320,28,16,1]
     const scenes=counts.map((n,i)=>[301+i,n])
-    scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2],[331,2],[332,1],[333,1],[334,1],[335,1],[336,1],[337,1],[338,1],[339,1],[340,1],[341,1],[342,1],[343,1],[344,1],[345,1],[346,1],[347,1],[348,1],[349,1])
+    scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2],[331,2],[332,1],[333,1],[334,1],[335,1],[336,1],[337,1],[338,1],[339,1],[340,1],[341,1],[342,1],[343,1],[344,1],[345,1],[346,1],[347,1],[348,1],[349,1],[350,1],[351,1],[352,1],[353,1],[354,1],[355,1])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -503,6 +503,31 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           assert.equal(r[122],r[163])
           assert.equal(r[123],r[163]+r[166])
           assert.equal(r[165]+r[167],0)
+          if(id===352||id===353){
+            assert.equal(r[108],768)
+            assert.equal(r[110],768)
+            assert.equal(r[50]+r[49],0,'uncomplicated gas entered the ordered queue')
+            assert.equal(r[189],1536)
+            // Independently enumerate the original roll at tick zero.
+            assert.deepEqual([r[153],r[155]],[107,77],'single aging per original gas cell')
+            if(id===352)assert(r[57]>0&&r[58]>0,'plumes must follow vacancies')
+            else assert.equal(r[57]+r[58],0,'sealed box')
+          }
+          if(id===354||id===355){
+            const trapped=Number(id===355)
+            assert.equal(r[10],1)
+            assert.equal(r[110],0)
+            assert.deepEqual([r[13],r[102],r[122]],[1-trapped,trapped,trapped])
+            assert.equal(r[123],1)
+          }
+          if(id===350||id===351){
+            // A second inlet can refill the first one's empty source.
+            // A displaced gas already moved once and must stay there.
+            assert.equal(r[102],53)
+            assert.equal(r[108],Number(id===351))
+            assert.deepEqual(r.slice(128,130),[id===350?2:1,2])
+            assert.equal(r[191],0,'unresolved source refill')
+          }
           if(id===348||id===349){
             // Opposite ends of the first elbow share one slot. Both pipes
             // discharge the same way, only the first must use the exact table.

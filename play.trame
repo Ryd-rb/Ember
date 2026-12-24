@@ -92,7 +92,7 @@ entries ::
   carryTiles 256 1 1 1 1 :1 streams :4 ctl work queue occupants
   reactSection 1 1 1 0 4194304 :3 work requests streams :5 ctl state cells queue stamps
   absorbStamps 256 1 1 0 32 :2 ctl queue :1 stamps
-  offerFlow 64 1 1 0 128 :5 ctl work cells stamps payload :6 plans claims queue requests streams counts
+  offerFlow 64 1 1 0 128 :5 ctl work cells stamps state :7 payload plans claims queue requests streams counts
   resolveFlow 64 1 1 0 32 :5 ctl work cells plans claims :5 payload counts queue state requests
   commitFlow 64 1 1 0 32 :5 ctl work payload plans requests :5 cells stamps claims queue status
   repeatFlow 1 1 1 0 1 :0 :1 ctl

@@ -66,11 +66,17 @@ decls :
     let at ++ FlowMask << rank 1
     let half >>> laneID 5; let bit << 1 and laneID 31
     let mask get work ++ at half
-    let p origin work i; let k kind read cells p
+    let p origin work i; let v read cells p; let k kind v
+    if eq ctl.DRound 0 ::
+      if ne and get stamps :2 motionSlot p inv 63 :2 motionKey ++ ctl.DStep 1 ::
+        let gas or eq k Steam eq k Smoke
+        if or gas or eq k Fire or eq k Water eq k Sand ::
+          if eq and mask bit 0 ::
+            atomOr status 1 4096
+        if gas ::
+          if or ne :3 understory cells p 0 and lt v 32 eq and :4 hash p ctl.DStep ctl.DSeed 7 0 ::
+            atomOr status 1 524288
     if eq and mask bit 0 ::
-      if eq ctl.DRound 0 ::
-        if and or eq k Water eq k Sand ne and get stamps :2 motionSlot p inv 63 :2 motionKey ++ ctl.DStep 1 ::
-          atomOr status 1 4096
       ret
     let before popcount and mask -- bit 1
     if ne half 0 ::

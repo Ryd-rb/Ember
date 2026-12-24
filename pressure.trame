@@ -35,8 +35,10 @@ decls :
   fn prediction i changes:r p before ::
     if eq before 0 ::
       return 0
-    let value changes.p
-    return select lt value before and value 3 0
+    let change changes.p; let emptied and change 2047; let filled >>> change 11
+    if and ne filled 0 lt filled before ::
+      return 3
+    return select lt emptied before and emptied 3 0
   fn pressureCell i g:r changes:r p before ::
     let v prediction changes p before
     if eq v 0 ::
@@ -332,7 +334,7 @@ decls :
         let other << j 3; let end get streams ++ other 2
         if ne end 0 ::
           let start get streams ++ other 3
-          if or or eq start src eq start dest or eq end src eq end dest ::
+          if or eq start src or eq end src eq end dest ::
             atomOr shared 0 1; set j i
         set j ++ j 64
     barrier
@@ -340,7 +342,7 @@ decls :
       let record ++ PoolHistory << i 2
       let oldSrc get requests ++ record 2; let oldDest get requests ++ record 3
       if ne oldDest 0 ::
-        put claims oldSrc 0; put claims oldDest 0
+        atomAnd claims oldSrc 0; atomAnd claims oldDest 0
       let accepted and ne dest 0 eq shared.0 0
       put requests record oldSrc; put requests ++ record 1 oldDest
       put requests ++ record 2 select accepted src 0
@@ -354,9 +356,9 @@ decls :
       let record ++ PoolHistory << i 2; let dest get requests ++ record 3
       if ne dest 0 ::
         let src get requests ++ record 2; let next :3 read cells dest
-        let gas and ne next Air inv :2 permeable next
-        put claims src or << i 2 select gas 2 1
-        put claims dest or << i 2 3
+        let gas and ne and next 15 Water and ne next Air inv :2 permeable next
+        atomOr claims src or << i 2 select gas 2 1
+        atomOr claims dest << or << i 2 3 11
     while lt j i ::
       let other ++ PoolHistory << j 2
       let oldDest get requests ++ other 1; let dest get requests ++ other 3
@@ -438,6 +440,8 @@ decls :
         if and ne get streams ++ at 5 0 inv and eligible outletRoom cells neighbor top ++ nadir top 4 ::
           put status 1 7630
       if stale ::
+        if eq ctl.DCheck 5 ::
+          put status 191 ++ status.191 1
         put ctl DReplayed ++ ctl.DReplayed 1
         set dest 0
         let top crest cells queue bank inletPos
