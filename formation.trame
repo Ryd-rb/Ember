@@ -17,6 +17,7 @@ DTime 26
 DDev 27
 DCheck 28
 DWall 60
+ChuteWidth 78
 )
 decls :
   fn newPlayer v ::
@@ -27,6 +28,7 @@ decls :
     if or lt budget 1 gt budget TileLimit ::
       put status 1 9; put status 150 budget; put status 151 TileLimit; put state Exit 1
     put ctl DBudget min TileLimit budget
+    put ctl ChuteWidth select gt ctl.DBudget 131072 320 256
     if ge mode 1000000 ::
       set mode div mode 1000000
     let town or eq mode 292 eq mode 300
@@ -34,6 +36,8 @@ decls :
     if or fixed or and ge mode 271 le mode 273 or eq mode 291 :2 basinCase -- mode 200 ::
       put ctl DWall mode; put status 150 mode
       set mode -- mode 200
+    if eq mode 95 ::
+      set mode 39; put state Tick 2147450877
     if or eq mode 93 eq mode 94 ::
       put ctl DCheck 6; set mode select eq mode 93 100 1
     if eq mode 81 ::
@@ -55,6 +59,7 @@ decls :
     let isolatedCase or trialMode or eq mode 70 eq mode 71
     if or isolatedCase or :2 basinCase mode or eq mode 90 eq mode 91 ::
       put state Active 0; put ctl DSeed input.3
+      put ctl DBank << and state.Tick 1 15
       if ne ctl.DWall 0 ::
         put status 4 input.3
       if :2 basinCase mode ::
@@ -85,7 +90,7 @@ decls :
     put cells ++ a 10 low; put cells ++ a 11 low
     if and eq and ty 31 31 lt and tx 7 3 ::
       put cells ++ a 14 50529027; put cells ++ a 15 50529027
-    activate queue 0 id; ret
+    activate queue ctl.DBank id; ret
   fn takeInput v ::
     if eq ctl.DCheck 3 ::
       ret
@@ -117,7 +122,8 @@ decls :
       put ctl DForest 0; put ctl DDepth 0; put ctl DCarve 0; put ctl DPockets 0
       put ctl DSeed state.Seed; put ctl DStep 0
       put state Tick 0; put state Animate 0
-    launch feedMap select and reset and ge ctl.DDev 72 le ctl.DDev 77 1024 0 1 1
+    let feedPages >>> ** ctl.ChuteWidth ctl.ChuteWidth 6
+    launch feedMap select and reset and ge ctl.DDev 72 le ctl.DDev 77 feedPages 0 1 1
     launch clearing select reset 19213 0 1 1
     launch reliefMap select reset 128 0 1 1
     launch initial select reset 1 0 1 1
@@ -128,7 +134,10 @@ decls :
     launch clearMotion select and reset gt ctl.DGeneration 1 262144 0 1 1
     ret
   fn resetMotion v ::
-    let i gid 0; put stamps i 0; ret
+    let i gid 0; put stamps i 0
+    if and lt i 1048576 eq ctl.DStep 0 ::
+      put waitSince i 0
+    ret
   fn clearPlanet v ::
     let i gid 0
     if lt i QueueSize ::

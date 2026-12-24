@@ -55,6 +55,11 @@ if(scale){
   for(const name of ['requeue','serviceAudit','batchPages'])
     change(name+' 320 1 1',name+' '+pages+' 1 1')
   change('capturePool 1 1 1 0 131072 ','capturePool 1 1 1 0 393216 ')
+  // The original triangular supply holds 131,584 tiles. Above 131,072
+  // use a wider fixture. Each side needs width² setup lanes, 2 × width
+  // feed lanes and 8 × (width + 16) + 8 × (width + 8) drain lanes.
+  change('feedMap 1024 1 1; sourceRow 8 1 1; drainRows 67 1 1; stocktake 1024 1 1',
+         'feedMap 1600 1 1; sourceRow 10 1 1; drainRows 83 1 1; stocktake 1600 1 1')
 }else if(tests){
   body=load('bench/trials')
   const setup=Array.from(body.matchAll(/^  fn (startTrial|setup\w+|readyTrial) v ::$/gm),m=>m[1])

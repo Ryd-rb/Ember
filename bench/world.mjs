@@ -65,6 +65,7 @@ export function parse(log,n,suite=null){
 
 export function check(rows,mode,seed=6221105) {
   const end=rows.at(-1)
+  const wideSupply=mode>=1_000_000&&mode%1_000_000>131072
   if(mode>=1_000_000){
     const limit=mode%1_000_000
     for(const r of rows)assert.equal(r[131],limit)
@@ -341,7 +342,7 @@ export function check(rows,mode,seed=6221105) {
     }
     mode-=200
   }
-  if((clocked&&mode!==72&&mode!==73)||[100,1,2,3,4,31,39,92].includes(mode)){
+  if((clocked&&mode!==72&&mode!==73)||[100,1,2,3,4,31,39,92,95].includes(mode)){
     for(const r of rows){
       const eligible=r[191]-r[190]
       assert(r[190]>=0&&r[191]<=1048576*r[53])
@@ -416,10 +417,20 @@ export function check(rows,mode,seed=6221105) {
       if(i)assert(r[152]>=rows[i-1][152])
     }
   }
-  if(mode===39){
-    assert.equal(rows[0][44],1022**2)
+  if(mode===39||mode===95){
+    const first=rows[0]
+    assert.equal(first[44],1022**2)
+    assert.equal(first[189],first[43]*8,'eight particles per tile at startup')
+    const last=first[43]-1
+    assert.equal(first[51],(Math.floor(last/1022)+1)*1024+last%1022+2,
+      'cursor after first interior strip')
     for(const [i,r] of rows.entries()){
-      assert.equal(r[8],i+1)
+      // The clock jumps from 2,147,450,879 to 131,070. The oldest
+      // eligible tile still ages by one while the first sweep finishes.
+      const tick=i<2?2147450878+i:131070+i-2
+      assert.equal(r[8],mode===95?tick:i+1)
+      assert.equal(r[52],i?rows[i-1][8]:mode===95?2147450877:0,'service tick')
+      if(i*r[131]<1022**2)assert.equal(r[149],i,'wait during first rotation')
       assert.equal(r[43],Math.min(r[131],r[44]))
       assert.equal(r[50],0)
       assert(r[149]<=Math.ceil(1048576/r[131])-1,'tile rotation bound at step '+r[8])
@@ -501,6 +512,10 @@ export function check(rows,mode,seed=6221105) {
   }
   if(mode>=72&&mode<=77){
     const mixed=Boolean(mode&1), audit=mode>=74
+    // Four triangles of side 256 or 320 tiles. Each 4×4 baffle
+    // replaces one of four grains in its tile, always a sand grain.
+    const expected=wideSupply?[2880,410700,821580,410880,2556]:[1792,263056,526224,263168,2044]
+    const [walls,grains,dry,drops,openings]=expected
     for(const [i,r] of rows.entries()){
       const [inSand,inWater,outSand,outWater,rock,error,startSand,startWater,
         sand,water,rocks,ports,washed,placed,active,checked,age]=r.slice(133,150)
@@ -513,11 +528,11 @@ export function check(rows,mode,seed=6221105) {
       assert.equal(active,1)
       assert.equal(checked,Number(audit))
       assert.equal(error,0)
-      assert.equal(rock,1792)
-      assert.equal(startSand,mixed?263056:526224)
-      assert.equal(startWater,mixed?263168:0)
+      assert.equal(rock,walls)
+      assert.equal(startSand,mixed?grains:dry)
+      assert.equal(startWater,mixed?drops:0)
       const ticks=mode>=76?Math.min(r[8],300):r[8]
-      assert.equal(ports,2044*(Math.ceil(ticks/4)*(mixed?1:2)+(mixed?ticks:0)))
+      assert.equal(ports,openings*(Math.ceil(ticks/4)*(mixed?1:2)+(mixed?ticks:0)))
       assert.equal(placed,inSand+inWater)
       assert(placed<=ports&&washed<=outSand+outWater)
       assert(startSand+inSand>=outSand&&startWater+inWater>=outWater)
@@ -627,6 +642,41 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   if(mode==='finite'||mode==='fixtures'){
     const rows=parse(readFileSync(file,'utf8'),3,mode)
     console.log('Verified',mode,rows.at(-1)[2],'cases')
+  }else if(mode==='supply'){
+    // Keep the 256-tile fixture through the old high cap. Verify its
+    // successor at the first larger budget and beyond available demand.
+    const probes=[
+      [95,131072,16],[95,163840,16],[95,262144,16],
+      [75,131072,64],[75,131073,64],[75,196608,192],[75,262144,64],
+      [76,163840,2100],[77,163840,2100]
+    ]
+    const failures=[]
+    for(const [id,cap,n] of probes){
+      try{
+        const rows=run(file,n,id*1_000_000+cap,['--validation','--frame-times'])
+        if(id===95)continue
+        const tiles=cap>131072?205440:131584
+        assert(rows[0][44]>=tiles,'initial triangle population')
+        const fed=rows.slice(0,300)
+        const wait=Math.max(...fed.map(r=>r[149]))
+        assert(wait<=Math.ceil(1048576/cap)-1,'eligible tile exceeded one rotation')
+        for(const r of fed){
+          assert.equal(r[43],Math.min(cap,r[44]),'ordered work left behind')
+          assert(r[190]>0&&(!(id&1)||r[191]>0),'missing transport')
+          if(cap<=196608)assert.equal(r[43],cap,'insufficient demand')
+          else assert(r[43]<cap,'counted padding at excess capacity')
+        }
+        const last=rows.at(-1)
+        console.log('supply',id,cap,'min served',Math.min(...fed.map(r=>r[43])),
+          'wait',wait,'in',...last.slice(133,135),'out',...last.slice(135,137),
+          'remaining',...last.slice(141,143))
+      }catch(e){
+        if(e.deviceStopped||e.code==='ETIMEDOUT')throw e
+        failures.push([id,cap,e.message])
+      }
+    }
+    assert.deepEqual(failures,[])
+    console.log('Supply checks passed',probes.length,'scenes',probes.reduce((s,[,,n])=>s+n,0),'steps')
   }else if(mode==='trials'){
     // Number of real steps between the original setup and assertion.
     const counts=[12,4,1,1,1,1,12,128,1,277,63,2,2,180,220,256,320,28,16,1]
@@ -944,7 +994,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       const baseline=run(file,n,id,n*88>16384?['--validation','--frame-times']:['--validation'])
       if(id===68)compare(baseline,run(file,n,id,['--validation','--frame-times','--lifecycle']))
     }
-    for(const [id,n] of [[35,16],[36,64],[39,32],[90,80],[91,300],[92,720],[76,2100],[77,2100]]){
+    for(const [id,n] of [[35,16],[36,64],[39,32],[95,26],[90,80],[91,300],[92,720],[76,2100],[77,2100]]){
       run(file,n,id,['--validation','--frame-times'])
     }
     const validated=run(file,112,65,['--validation'])

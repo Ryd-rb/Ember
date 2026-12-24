@@ -22,7 +22,6 @@ FeedAudit 58
 FeedShift 59
 FeedForeign 61
 MeasureService 64
-RimTiles 17152
 )
 decls :
   fn fedMode b id ::
@@ -31,16 +30,18 @@ decls :
     let a select ne and side 1 0 -- 8191 x x
     let b select ne and side 2 0 -- 8191 y y
     return index a b
-  fn fixtureTile i j ::
-    let x ++ 32 << and j 255 3
-    let y ++ 32 << and >>> j 8 255 3
-    return block chuteCell >>> j 16 x y
+  fn fixtureTile i j width ::
+    let rowID div j width; let x rem j width; let y rem rowID width
+    if ge ++ x y width ::
+      return neg 1
+    return block chuteCell div rowID width ++ 32 << x 3 ++ 32 << y 3
   fn grains b mixed:b laneID ::
     return or inv mixed lt laneID 4
   fn layoutFlumes v ::
-    let id gid 0
-    let side >>> id 16; let colID and id 255; let rowID and >>> id 8 255
-    if ge ++ colID rowID 256 ::
+    let id gid 0; let width ctl.ChuteWidth
+    let rowIndex div id width; let side div rowIndex width
+    let colID rem id width; let rowID rem rowIndex width
+    if ge ++ colID rowID width ::
       ret
     let x ++ 32 << colID 3; let y ++ 32 << rowID 3
     let t block chuteCell side x y
@@ -85,14 +86,14 @@ decls :
         atomOr ctl FeedFault 2048
       put status 189 0; put status 190 0; put status 191 0
       put ctl FeedShift 0
-    launch stocktake select audit 1024 0 1 1
+    launch stocktake select audit >>> ** ctl.ChuteWidth ctl.ChuteWidth 6 0 1 1
     ret
   fn feedRows v ::
-    let id gid 0
-    let side >>> id 9; let vertical ne and id 256 0
-    if and vertical eq and id 255 0 ::
+    let axis div gid 0 ctl.ChuteWidth; let column rem gid 0 ctl.ChuteWidth
+    let side >>> axis 1; let vertical ne and axis 1 0
+    if and vertical eq column 0 ::
       ret
-    let x ++ 32 << and id 255 3
+    let x ++ 32 << column 3
     let mixed ne and ctl.DDev 1 0; let tick state.Tick
     let bank << and tick 1 15
     let choices and >>> tick 2 3
@@ -109,25 +110,26 @@ decls :
           atomAdd ctl select sand FeedGrains FeedDrops 1
           activate queue bank block p
     ret
-  fn rimTile i j ::
-    let side div j 4288; let slot rem j 4288
-    if lt slot 2176 ::
-      let x rem slot 272; let y -- ++ 264 div slot 272 x
+  fn rimTile i j width ::
+    let edge ++ width 8; let reach ++ edge 8
+    let diagonal << reach 3; let border << edge 2; let count ++ diagonal << border 1
+    let side div j count; let slot rem j count
+    if ge side 4 ::
+      return neg 1
+    if lt slot diagonal ::
+      let x rem slot reach; let y -- ++ edge div slot reach x
       if lt y 0 ::
         return neg 1
       return block chuteCell side << x 3 << y 3
-    let at -- slot 2176
-    let vertical lt at 1056
-    let x select vertical and at 3 rem at 264
-    let y select vertical >>> at 2 div -- at 1056 264
-    if or ge ++ x y 264 and inv vertical lt x 4 ::
+    let at -- slot diagonal
+    let vertical lt at border
+    let x select vertical and at 3 rem at edge
+    let y select vertical >>> at 2 div -- at border edge
+    if or ge ++ x y edge and inv vertical lt x 4 ::
       return neg 1
     return block chuteCell side << x 3 << y 3
   fn drainFlumes v ::
-    let id gid 0
-    if ge id RimTiles ::
-      ret
-    let t rimTile id
+    let t rimTile gid 0 ctl.ChuteWidth
     if lt t 0 ::
       ret
     let base index << and t 1023 3 << >>> t 10 3
@@ -165,9 +167,8 @@ decls :
       atomAdd ctl DrainDrops waters
     ret
   fn measureFlumes v ::
-    let id gid 0
-    if lt ++ and id 255 and >>> id 8 255 256 ::
-      let t fixtureTile id
+    let t fixtureTile gid 0 ctl.ChuteWidth
+    if ge t 0 ::
       if ne get cells ++ Words t 0 ::
         atomOr ctl FeedFault 16
       let sands 0; let waters 0; let rocks 0
@@ -219,12 +220,16 @@ decls :
           otherwise eq waitSince.id 0 ::
             put waitSince id ++ ctl.DStep 1
           ::
-            if eq ctl.FeedActive 0 ::
-              atomMax ctl FeedShift -- ++ ctl.DStep 1 waitSince.id
+            let age -- ++ ctl.DStep 1 waitSince.id
+            if lt age 0 ::
+              set age ++ age -- 2147450880 131070
+            atomMax shared 2 age
       ::
         if ne ctl.MeasureService 0 ::
           put waitSince id 0
     barrier
+    if and eq local 0 0 ne shared.2 0 ::
+      atomMax ctl FeedShift shared.2
     if and eq and local 0 31 0 ne mask 0 ::
       if and ne ctl.MeasureService 0 eq ctl.FeedActive 0 ::
         atomAdd status 191 popcount mask
@@ -248,12 +253,10 @@ decls :
         if or eq since 0 and eq n 0 eq heatAt state id 0 ::
           atomOr ctl FeedFault 1024
         put waitSince id 0
-        atomMax shared 1 -- ++ ctl.DStep 1 since
         atomAdd shared 0 n
     barrier
     if eq local 0 0 ::
       atomAdd status 189 shared.0
-      atomMax ctl FeedShift shared.1
     ret
   fn feedTotals v ::
     if and ne ctl.MeasureService 0 eq ctl.FeedActive 0 ::
