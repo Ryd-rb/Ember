@@ -172,21 +172,19 @@ decls :
       if ne code 0 ::
         put status 151 code
     ret
-  fn shaftTip i axis ::
-    let v select eq and axis 1 0 319 -- S 319
+  fn shaftCell i axis n ::
+    let v -- 319 n
+    if ne and axis 1 0 ::
+      set v -- S v
     return select lt axis 2 :3 index C v :3 index v C
-  fn shaftStride i axis ::
-    let unit select lt axis 2 S 1
-    return select eq and axis 1 0 unit neg unit
   fn setupShafts v ::
     if and eq ctl.DDev 329 eq input.14 0 ::
       blank state cells queue 1337
       for axis 0 4 ::
-        let front shaftTip axis; let step shaftStride axis
         let wall select lt axis 2 1 S
         let k select lt axis 2 Sand Water
         for n neg 3 7 ::
-          let p -- front ** step n
+          let p shaftCell axis n
           write cells -- p wall Rock; write cells ++ p wall Rock
           if ge n 0 ::
             write cells p select eq n 6 Rock k
@@ -203,10 +201,9 @@ decls :
       ret
     let gap -- ctl.DRound 1
     for axis 0 4 ::
-      let front shaftTip axis; let step shaftStride axis
       let k select lt axis 2 Sand Water
       for n neg 3 7 ::
-        let actual :3 read cells -- front ** step n
+        let actual :3 read cells shaftCell axis n
         let expected select eq n 6 Rock select or lt n neg 1 eq n gap Air k
         if ne actual expected ::
           put status 151 ++ 7710 ++ ** axis 10 ++ n 3

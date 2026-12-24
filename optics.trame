@@ -1,6 +1,6 @@
 !g2 (
 bindings ::
-  words view 32; words cells 19988496; words shapes 16384; words state 524288
+  words view 32; words cells 19988496; words shapes 16384; words state 524288; words terrainSamples 1048576
   image stars; image field; image chart; image letters
 decls :
   fn screen f4 index item ::
@@ -170,6 +170,14 @@ decls :
     let tile ++ x << y 10
     let bits get state ++ 262144 >>> tile 2
     return div float and >>> bits << and tile 3 3 255 f255
+  fn samplesAt i sv:f2 ::
+    let tile or int sv.x << int sv.y 10
+    if ne get view 14 0 ::
+      return get terrainSamples tile
+    let base << tile 4
+    let a and >>> get cells or base 4 16 255; let b and >>> get cells or base 5 16 255
+    let c and >>> get cells or base 12 16 255; let d and >>> get cells or base 13 16 255
+    return or or a << b 8 or << c 16 << d 24
   fn lightPoint f4 v start:f2 ::
     let k kind v
     let hot select or eq k 4 eq k 5 one zero
@@ -181,9 +189,9 @@ decls :
     return v4 hot open wet opacity
   fn light f4 sv:f2 item ::
     let start mul floor sv f8
-    let base << or int sv.x << int sv.y 10 4
-    let a and >>> get cells or base 4 16 255; let b and >>> get cells or base 5 16 255
-    let c and >>> get cells or base 12 16 255; let d and >>> get cells or base 13 16 255
+    let packed samplesAt sv
+    let a and packed 255; let b and >>> packed 8 255
+    let c and >>> packed 16 255; let d and >>> packed 24 255
     let fieldData lightPoint a start
     if ne or xor a b or xor a c xor a d 0 ::
       set fieldData add fieldData lightPoint b start
@@ -231,9 +239,9 @@ decls :
       return vec4 lode >>> v 4 one
     return vec4 zero
   fn survey f4 sv:f2 item ::
-    let base << or int sv.x << int sv.y 10 4
-    let a and >>> get cells or base 4 16 255; let b and >>> get cells or base 5 16 255
-    let c and >>> get cells or base 12 16 255; let d and >>> get cells or base 13 16 255
+    let packed samplesAt sv
+    let a and packed 255; let b and >>> packed 8 255
+    let c and >>> packed 16 255; let d and >>> packed 24 255
     let total orePoint a
     if eq or xor a b or xor a c xor a d 0 ::
       return total

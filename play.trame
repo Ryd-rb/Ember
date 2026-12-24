@@ -41,6 +41,7 @@ kernels :44 planet orbit crust pockets clouds atmosphere matter support rubble h
 memory ::
   events input; words state 524288; words touches 96; words cells 19988496; words queue 4926544
   words view 32; words shapes 16384; metrics type; words trial 6160; words ctl 128; words status 192
+  words terrainSamples 1048576
   words masks 32768; words ranks 32896; words work 17825792
   words plans 6553600; words payload 5242880; words claims 67108864
   words stamps 67108864; words occupants 81920; words requests 327680
@@ -127,6 +128,7 @@ entries ::
   inventoryMotion 256 1 1 4 1 :2 stamps claims :1 status
   storedWater 1 1 1 0 32768 :4 state queue cells ctl :1 status
   layoutFrame 1 1 1 0 16777216 :3 touches type ctl :5 state view shapes status cells
+  gatherTerrain 256 1 1 0 1 :1 cells :1 terrainSamples
   makeStructures 256 1 1 0 4 :1 ctl :1 cells
   placeStructures 1 1 1 0 12 :1 ctl :2 queue cells
   auditStructures 1 1 1 0 16777216 :3 ctl work cells :2 queue status
@@ -177,7 +179,7 @@ indirect ::
   queueStamps 64 1 1
   wakePages 4 1 1; collapseTurn 1 1 1; rainMap 570 1 1
   trunkCuts 12 1 1; branchCuts 45 1 1; previewRock 12 1 1; pressureSweep 512 1 1
-  editInventory 65536 1 1; editSums 1 1 1; poolPages 4 1 1
+  terrainPages 4096 1 1; editInventory 65536 1 1; editSums 1 1 1; poolPages 4 1 1
 startup ::
   run newPlayer 1 1 1
   via isolatedLoad isolated
@@ -313,6 +315,7 @@ frame ::
   via inventoryMotion trajectories
   via storedWater atmosphereCheck
   run layoutFrame 1 1 1
+  via gatherTerrain terrainPages
   run feedTotals 1 1 1
 loop ::
   poll input

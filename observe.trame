@@ -211,6 +211,12 @@ decls :
     if ne clouds drops ::
       put status 1 2
     ret
+  fn gatherTerrain v ::
+    let t gid 0; let base << t 4
+    let a and >>> get cells or base 4 16 255; let b and >>> get cells or base 5 16 255
+    let c and >>> get cells or base 12 16 255; let d and >>> get cells or base 13 16 255
+    put terrainSamples t or or a << b 8 or << c 16 << d 24
+    ret
   fn layoutFrame v ::
     if and eq state.Sleep 0 eq state.Exit 0 ::
       compose state touches view shapes type
@@ -221,6 +227,7 @@ decls :
     put view 11 view.8; put view 12 view.0; put view 13 view.1
     let surveyNeeded or ne and cells.RockChanged 2 0 or ne view.15 ctl.DGeneration eq ctl.DDev 71
     put view 14 select surveyNeeded 1 0
+    launch terrainPages select surveyNeeded 4096 0 1 1
     if eq state.Sleep 0 ::
       put view 15 ctl.DGeneration; put cells RockChanged 0
     put status 0 or state.Exit status.1; put status 8 state.Tick; put status 9 state.Drawn

@@ -59,7 +59,7 @@ loop ::
   draw panel ink display 6 :3 state Drawn 1024 blend always; present
 memory ::
   events input; words state 524288; words touches 96; words cells 19988496; words queue 4918320
-  words view 32; words shapes 16384; metrics type; words trial 6160
+  words view 32; words shapes 16384; metrics type; words trial 6160; words terrainSamples 1048576
 name Ember
 proofs ::
   addressLaw 1024 1024; downLaw 1021 1021 2; orbitLaw 4194304; stickLaw 65536 2; timeLaw 50001 2 4
