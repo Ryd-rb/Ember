@@ -10,6 +10,7 @@ DWaiting 66
 DOffered 67
 DProfile 68
 DOrderedCost 69
+DQuiet 77
 )
 decls :
   fn planWork v ::
@@ -83,6 +84,10 @@ decls :
       return 35
     if eq k Lava ::
       return 6
+    if eq k Air ::
+      return 64
+    if or eq k Soil eq k Sand ::
+      return 128
     if permeable v ::
       return 2
     if eq k Water ::
@@ -142,7 +147,7 @@ decls :
     let diagonal lt ** and r 1023 max abs a abs b << min abs a abs b 10
     let near neighbor p :4 direction a b diagonal
     return ne and Hot :2 bits kind read g near 0
-  fn needsContact b g:r scratch:r at p v r ::
+  fn touchesHeat b g:r scratch:r at p v r ::
     if eq and r 3 0 ::
       if heatRay g p and >>> r 3 7 :3 warmth Lava v >>> r 12 ::
         return +
@@ -151,11 +156,6 @@ decls :
     let direct or or n s or e w
     if ne and direct 16 0 ::
       return +
-    if eq and >>> r 10 :2 mobility v 0 ::
-      let top or get scratch -- at 9 get scratch -- at 11
-      let bottom or get scratch ++ at 9 get scratch ++ at 11
-      if ne and 32 or direct or top bottom 0 ::
-        return +
     let cover >>> ++ ++ and n 4 and s 4 ++ and e 4 and w 4 2
     if eq v MoltenAlloy ::
       return eq and >>> r 6 127 0
@@ -173,6 +173,53 @@ decls :
       return -
     let delay select eq k Wood 31 select eq k Thatch 7 3
     return eq and >>> r 12 delay 0
+  fn canDisplace b scratch:r p at limit ::
+    let a -- C and p 8191; let b -- C >>> p 13
+    if and gt a limit ne and 32 get scratch ++ at 1 0 ::
+      return +
+    if and gt neg a limit ne and 32 get scratch -- at 1 0 ::
+      return +
+    if and gt b limit ne and 32 get scratch ++ at 10 0 ::
+      return +
+    if and gt neg b limit ne and 32 get scratch -- at 10 0 ::
+      return +
+    if and gt ++ a b limit ne and 32 get scratch ++ at 11 0 ::
+      return +
+    if and gt neg ++ a b limit ne and 32 get scratch -- at 11 0 ::
+      return +
+    if and gt -- b a limit ne and 32 get scratch ++ at 9 0 ::
+      return +
+    if and gt -- a b limit ne and 32 get scratch -- at 9 0 ::
+      return +
+    return -
+  fn idleDrop b scratch:r q:r p v at tick ::
+    if ne v Water ::
+      return -
+    let above or get scratch -- at 10 or get scratch -- at 11 get scratch -- at 9
+    let across or get scratch -- at 1 get scratch ++ at 1
+    let below or get scratch ++ at 10 or get scratch ++ at 9 get scratch ++ at 11
+    if ne and 194 or above or across below 0 ::
+      return -
+    return eq incoming q p tick 0
+  fn meltContact i g:r scratch:r at p v r ::
+    if touchesHeat g scratch at p v r ::
+      return 1
+    if ne and >>> r 10 :2 mobility v 0 ::
+      return 0
+    let n get scratch -- at 10; let s get scratch ++ at 10
+    let w get scratch -- at 1; let e get scratch ++ at 1
+    let direct or or n s or e w
+    let top or get scratch -- at 9 get scratch -- at 11
+    let bottom or get scratch ++ at 9 get scratch ++ at 11
+    let allFaces or direct or top bottom
+    if eq and 32 allFaces 0 ::
+      return 0
+    if or eq v MoltenAlloy or eq and r 3 0 ne and allFaces 64 0 ::
+      return 1
+    if canDisplace scratch p at 1 ::
+      return 1
+    let sealed and 4 and and n s and w e
+    return select eq sealed 0 3 2
   fn contactGroup i scratch:r q:r p v at tick seed ::
     let n get scratch -- at 10; let s get scratch ++ at 10
     let w get scratch -- at 1; let e get scratch ++ at 1
@@ -218,8 +265,18 @@ decls :
           atomOr status 1 16384
       if ordered ::
         let k kind v
+        let quiet -
         if eq k Lava ::
-          set ordered needsContact cells shared center p v :4 hash p ctl.DStep ctl.DSeed
+          let contact meltContact cells shared center p v :4 hash p ctl.DStep ctl.DSeed
+          set ordered ne contact 0; set quiet gt contact 1
+          if eq contact 3 ::
+            atomAdd shared 104 1
+        if eq k Water ::
+          if idleDrop shared queue p v center ctl.DStep ::
+            let last get stamps :2 motionSlot p
+            set quiet or eq and last 63 0 ne and last inv 63 :2 motionKey ctl.DStep
+        if and quiet ne ctl.DCompare 1 ::
+          atomOr shared ++ 105 >>> laneID 5 << 1 and laneID 31
         if eq k Snow ::
           set ordered snowDue cells p :4 hash p ctl.DStep ctl.DSeed
         if and eq k Water gt v 15 ::
@@ -237,6 +294,9 @@ decls :
     if eq laneID 0 ::
       let maskAt ++ FlowMask << rank 1
       put work maskAt shared.2; put work ++ maskAt 1 shared.3
+      if ne or shared.0 shared.1 0 ::
+        let pair << rank 1
+        put plans pair shared.105; put plans ++ pair 1 shared.106
       put occupants rank ++ popcount shared.2 popcount shared.3
       let at << rank 2; let heat heatAt state work.rank
       let wake shared.104
@@ -273,7 +333,7 @@ decls :
       set page ++ page 1
     let carry -- ctl.DCount first
     put ctl DFront first; put ctl DBacklog 0; put ctl DOrderedCost cost
-    put ctl DOrder events; put ctl DPosition 0
+    put ctl DOrder events; put ctl DPosition 0; put ctl DQuiet 0
     if ne carry 0 ::
       put ctl DTarget and ++ get work -- first 1 1 1048575
     let pagesNeeded >>> ++ ctl.DCount 255 8
@@ -298,7 +358,7 @@ decls :
     ret
   fn reactSection v ::
     let bank xor ctl.DBank BankSize; let tick ctl.DStep; let start ctl.DPosition
-    let indexID start; let used 0
+    let indexID start; let used 0; let skipped 0
     while and lt indexID ctl.DOrder lt used 64 ::
       let rank get streams ++ OrderBase indexID; let at << rank 2; let tileID work.rank
       let level get requests ++ at 2
@@ -306,23 +366,30 @@ decls :
         linger state cells queue bank tileID origin work << rank 6 tick level
         set used ++ used 1
       for half 0 2 ::
-        let pending get requests ++ at half
+        let pending get requests ++ at half; let quiet get plans ++ << rank 1 half
         while ne pending 0 ::
           let bit firstbit pending
           let i or << rank 6 or << half 5 bit
-          let p origin work i; let value read cells p
-          if ne and Moves :2 bits kind value 0 ::
-            if inv moved queue bank p ::
-              if and eq kind value Water eq and get stamps :2 motionSlot p inv 63 :2 motionKey tick ::
-                let flow and get stamps :2 motionSlot p 63
-                if ne flow 0 ::
-                  rememberFlow queue p -- tick 1 and flow 7 >>> flow 3
-              update state cells queue bank p value tick state.Seed
-              if ne read cells p Air ::
-                put stamps :2 motionSlot p :2 motionKey ++ tick 1
+          let p origin work i; let idle ne and quiet << 1 bit 0
+          if idle ::
+            set idle eq and get queue ++ bank >>> tileID 5 << 1 and tileID 31 0
+          otherwise idle ::
+            put stamps :2 motionSlot p :2 motionKey ++ tick 1
+            set skipped ++ skipped 1
+          ::
+            let value read cells p
+            if ne and Moves :2 bits kind value 0 ::
+              if inv moved queue bank p ::
+                if and eq kind value Water eq and get stamps :2 motionSlot p inv 63 :2 motionKey tick ::
+                  let flow and get stamps :2 motionSlot p 63
+                  if ne flow 0 ::
+                    rememberFlow queue p -- tick 1 and flow 7 >>> flow 3
+                update state cells queue bank p value tick state.Seed
+                if ne read cells p Air ::
+                  put stamps :2 motionSlot p :2 motionKey ++ tick 1
           set pending and pending -- pending 1; set used ++ used 1
       set indexID ++ indexID 1
-    put ctl DPosition indexID; ret
+    put ctl DPosition indexID; put ctl DQuiet ++ ctl.DQuiet skipped; ret
   fn absorbStamps v ::
     let i gid 0; let pending get queue ++ 65536 i
     if eq pending 0 ::

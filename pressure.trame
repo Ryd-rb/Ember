@@ -24,13 +24,12 @@ PoolRun 5669
 PoolLow 5670
 PoolOpen 5671
 PoolLowMask 5672
-PoolHighMask 5673
-PoolBest 5674
-PoolRestart 5675
-PoolDest 5676
-PoolHead 5677
-PoolExtra 5678
-PoolAlias 5679
+PoolBest 5676
+PoolRestart 5677
+PoolDest 5678
+PoolHead 5679
+PoolExtra 5680
+PoolAlias 5681
 DForecast 72
 DOrderedPools 74
 DCompare 75
@@ -214,9 +213,10 @@ decls :
     let at << i 3; let bank xor ctl.DBank BankSize
     let before select initial 0 << i 2
     let p get queue ++ Feeds and ++ queue.FirstIn i 16383
-    let value crestScore cells queue claims bank p rank before
-    if gt value 0 ::
-      atomMax shared PoolHead value
+    if lt rank 64 ::
+      let value crestScore cells queue claims bank p rank before
+      if gt value 0 ::
+        atomMax shared PoolHead value
     barrier
     if eq rank 0 ::
       if initial ::
@@ -238,16 +238,14 @@ decls :
           put shared alternateDrop top 8193
     let first 0; let count 1; let capacity Volume
     syncFor round 1536 5669 ::
-      let size min 16 -- count first
+      let size min 32 -- count first
       if lt first 127 ::
         set size min size -- 127 first
-      if eq first 127 ::
-        set capacity select and le -- count 128 7 le shared.PoolOpen 8 Conduit Volume
-      if eq rank 0 ::
-        put shared PoolLowMask 0; put shared PoolHighMask 0; put shared PoolBest 0
+      let word ++ PoolLowMask >>> rank 5
+      if lt rank 4 ::
+        put shared ++ PoolLowMask rank 0
       let score 0; let energy 0; let ticket 0; let slot Conduit; let otherSlot PoolAlias; let dest 0
       let dir << and rank 3 1
-      barrier
       if lt rank << size 2 ::
         let point get shared ++ first >>> rank 2
         if eq dir 0 ::
@@ -265,7 +263,7 @@ decls :
             atomAdd shared PoolOpen 1; set energy potential dest
             if and lt energy shared.PoolLow inside col dest row dest ::
               if inv pressureMoved queue claims bank dest before ::
-                set score or << -- shared.PoolLow energy 6 -- 63 rank
+                set score or << -- shared.PoolLow energy 7 -- 127 rank
                 atomMax shared PoolBest score
       barrier
       if and gt score 0 eq score shared.PoolBest ::
@@ -284,24 +282,28 @@ decls :
               if ne dropPoint shared backup dest ::
                 atomOr shared PoolRestart 1
         if winner ::
-          atomOr shared ++ PoolLowMask >>> rank 5 << 1 and rank 31
+          atomOr shared word << 1 and rank 31
       barrier
-      let left shared.PoolLowMask; let right shared.PoolHighMask
+      let a popcount shared.PoolLowMask; let b popcount get shared ++ PoolLowMask 1
+      let c popcount get shared ++ PoolLowMask 2; let d popcount get shared ++ PoolLowMask 3
       if winner ::
-        let added select lt rank 32 0 popcount left
-        let bitsHere select lt rank 32 left right
-        let prior popcount and bitsHere -- << 1 and rank 31 1
+        let added ++ select ge rank 32 a 0 ++ select ge rank 64 b 0 select ge rank 96 c 0
+        let prior popcount and shared.word -- << 1 and rank 31 1
         let pos ++ count ++ added prior
         if lt pos capacity ::
           put shared pos dest
-      set count min capacity ++ count ++ popcount left popcount right
+      set count min capacity ++ count ++ ++ a b ++ c d
       set first ++ first size
-      if and eq rank 0 or ne shared.PoolRestart 0 ge first count ::
-        put shared PoolRun 0; put shared VolumeChecked count
+      if eq first 127 ::
+        set capacity select and le -- count 128 7 le shared.PoolOpen 8 Conduit Volume
+      if eq rank 0 ::
+        put shared PoolBest 0
+        if or ne shared.PoolRestart 0 ge first count ::
+          put shared PoolRun 0; put shared VolumeChecked count
     barrier
     if ne shared.PoolRestart 0 ::
-      for j 0 64 ::
-        put shared ++ Conduit ++ << j 6 rank 0
+      for j 0 32 ::
+        put shared ++ Conduit ++ << j 7 rank 0
       if lt rank 32 ::
         put shared ++ PoolMap rank 0
     barrier
@@ -350,7 +352,7 @@ decls :
       return -
     return inSearch records masks at inletPos end
   fn revisitPool v ::
-    let i group 0; let at << i 3
+    let i ++ group 0 max 0 -- ctl.DForecast 1; let at << i 3
     let dest get streams ++ at 2; let src get streams ++ at 3
     let j local 0
     if ne dest 0 ::
@@ -366,17 +368,18 @@ decls :
       let record ++ PoolHistory << i 2
       let oldSrc get requests ++ record 2; let oldDest get requests ++ record 3
       if ne oldDest 0 ::
-        atomAnd claims oldSrc 0; atomAnd claims oldDest 0
+        atomAnd claims oldSrc inv 2047; atomAnd claims oldDest 2047
       let accepted and ne dest 0 eq shared.0 0
       put requests record oldSrc; put requests ++ record 1 oldDest
       put requests ++ record 2 select accepted src 0
       put requests ++ record 3 select accepted dest 0
     ret
   fn conflictingPools v ::
-    let i group 0; let at << i 3
+    let base max 0 -- ctl.DForecast 1
+    let i ++ group 0 base; let at << i 3
     let p streams.at; let reach get streams ++ at 6
-    let j local 0
-    if eq j 0 ::
+    let j ++ base local 0
+    if eq local 0 0 ::
       let record ++ PoolHistory << i 2; let dest get requests ++ record 3
       if ne dest 0 ::
         let src get requests ++ record 2; let next :3 read cells dest
@@ -400,7 +403,7 @@ decls :
         atomOr streams ++ PoolRetry >>> i 5 << 1 and i 31
     ret
   fn refinePools v ::
-    let pending streams.PoolConflicts; let next 0
+    let pending streams.PoolConflicts; let next 0; let sweep 0
     if gt pending 0 ::
       for j 0 16 ::
         let word ++ PoolRetry j; let bitsHere streams.word
@@ -409,9 +412,11 @@ decls :
           set bitsHere and bitsHere -- bitsHere 1; set next ++ next 1
         put streams word 0
       put ctl DReplayed ++ ctl.DReplayed next
-    put ctl DForecast 1; put streams PoolConflicts 0
+      let base streams.PoolIndex
+      put ctl DForecast ++ base 1; put streams PoolConflicts 0
+      set sweep -- ctl.DDischarge base
     launch pressureJobs next 1 1
-    launch pressureSweep select gt next 0 ctl.DDischarge 0 1 1
+    launch pressureSweep sweep 1 1
     ret
   fn certifyPool v ::
     if ne ctl.DDev 65 ::

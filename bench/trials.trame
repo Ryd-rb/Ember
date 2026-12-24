@@ -452,6 +452,37 @@ decls :
       rawWrite cells p select ne and id 1 0 Snow or Water 64
       schedule queue 0 :2 block p
     ret
+  fn setupContacts v ::
+    let id ctl.DDev
+    if or lt id 382 gt id 391 ::
+      ret
+    let y select eq id 386 417 select eq id 389 7855 select eq id 390 343 336
+    let p :3 index C y
+    if ne input.14 0 ::
+      rawWrite cells ++ p S Air
+      wake queue << and state.Tick 1 15 C ++ y 1; ret
+    blank state cells queue 963
+    if or le id 384 eq id 389 ::
+      let v select eq id 382 or Lava 240 select eq id 384 Sand Water
+      rawWrite cells p v
+      rawWrite cells select eq id 389 ++ p S -- p S or Smoke 48
+    if or eq id 385 or eq id 386 eq id 391 ::
+      for j 0 8 ::
+        rawWrite cells :3 neighbor p j Rock
+      rawWrite cells p LivingWood
+      write cells p select eq id 386 or Water 64 Water
+      if eq id 391 ::
+        rememberFlow queue p neg 1 6 3
+    if or eq id 387 eq id 388 ::
+      rawWrite cells p select eq id 387 Water Sand
+      rawWrite cells ++ p S or Smoke 48
+    if eq id 390 ::
+      for j 0 8 ::
+        rawWrite cells :3 neighbor p j Rock
+      rawWrite cells p Sand
+      rawWrite cells ++ p S or Fire 128
+    schedule queue 0 :2 block p
+    ret
   fn enableLoads v ::
     if and ge ctl.DDev 333 le ctl.DDev 341 ::
       put state Fresh 1
@@ -732,6 +763,30 @@ decls :
         set code 7781
       if ne :3 read cells ++ p S select eq id 367 Air or Water 64 ::
         set code 7782
+    if and ge id 382 le id 391 ::
+      let y select eq id 386 417 select eq id 389 7855 select eq id 390 343 336
+      let p :3 index C y
+      if or le id 384 eq id 389 ::
+        let d select eq id 389 neg S S
+        let v select eq id 382 or Lava 240 select eq id 384 Sand Water
+        if or ne :3 read cells p Air ne :3 read cells ++ p d v ::
+          set code 7790
+        if ne :3 read cells -- p d or Smoke 48 ::
+          set code 7791
+      if or eq id 385 or eq id 386 eq id 391 ::
+        let v select eq id 386 or Water 48 Water
+        if ne :3 read cells p select eq count 1 v LivingWood ::
+          set code 7792
+        if ne :3 read cells ++ p S select eq count 1 Rock v ::
+          set code 7793
+        if ne :3 understory cells p select eq count 1 LivingWood 0 ::
+          set code 7794
+      if or eq id 387 eq id 388 ::
+        if or ne :3 read cells p or Smoke 48 ne :3 read cells ++ p S select eq id 387 Water Sand ::
+          set code 7795
+      if eq id 390 ::
+        if or ne :3 read cells p Sand ne :3 read cells ++ p S or Fire 128 ::
+          set code 7796
     if eq id 331 ::
       if eq count 1 ::
         if or ne status.49 16 ne status.50 16 ::

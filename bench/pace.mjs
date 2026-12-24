@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {parse,check,timedScenes} from './world.mjs'
+import {parse,check,timedScenes,craftedTypes} from './world.mjs'
 import {createHash} from 'node:crypto'
 import {spawnSync} from 'node:child_process'
 
@@ -107,7 +107,8 @@ export function measure(log,mode,seed=6221105,gate=false){
     result.settlement={initial:last[151],residents:last[152],traveling:last[153],inventory:last[154],
       cargo:last[155],births:last[62]-old[62],deaths:last[63]-old[63],huts:last[65],
       departures:last[79]-old[79],deals:last[80]-old[80],returns:last[81]-old[81],
-      crafts:last[92]-old[92],trees_felled:last[77]-old[77],excavations:last[78]-old[78]}
+      crafted_types:craftedTypes(last[92]),new_craft_types:craftedTypes(last[92]&~old[92]),
+      trees_felled:last[77]-old[77],excavations:last[78]-old[78]}
   }
   if((scene>=85&&scene<=89)||scene===91){
     const first=r.findIndex(row=>scene===91?row[151]>1:row[151]>=128)

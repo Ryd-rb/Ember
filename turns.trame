@@ -13,6 +13,8 @@ DChief 36
 DDen 37
 DLead 38
 DAfterEdit 73
+RainEmpty 1140
+RainContact 2280
 )
 decls :
   fn accumulate v ::
@@ -65,10 +67,31 @@ decls :
       let p ++ point ++ x ** S y
       let old :3 read cells p; let k :2 stormMaterial source
       if ne :4 deposit old k 0 old ::
-        atomOr shared >>> laneID 5 << 1 and laneID 31
+        let half >>> laneID 5
+        atomOr shared ++ half select eq old Air 2 0 << 1 and laneID 31
+        if or and eq k Lava eq and old 15 Water and eq k Water eq and old 15 Lava ::
+          atomOr streams ++ RainContact source 1
     barrier
     if lt laneID 2 ::
-      put streams ++ << j 1 laneID shared.laneID
+      let addr ++ << j 1 laneID
+      put streams addr shared.laneID
+      put streams ++ RainEmpty addr get shared ++ laneID 2
+    ret
+  fn rainGaps v ::
+    let j group 0; let source div j 57; let laneID local 0
+    let addr ++ << j 1 >>> laneID 5; let gaps get streams ++ RainEmpty addr
+    if ne get streams ++ RainContact source 0 ::
+      if eq and laneID 31 0 ::
+        put streams addr or streams.addr gaps
+      ret
+    if ne and gaps << 1 and laneID 31 0 ::
+      let point :2 stormCenter source
+      let cx and point 8191; let cy >>> point 13
+      let x ++ -- cx 28 laneID; let y ++ -- cy 28 rem j 57
+      let seed hash cx cy xor state.Seed state.Tick
+      let p :3 index x y; let k :2 stormMaterial source
+      applyByte cells p :3 cell k hash x y seed
+      disturb queue ctl.DBank p
     ret
   fn releaseRain v s:m g:m q:m rows:r bank ::
     for i 0 10 ::
@@ -100,7 +123,11 @@ decls :
       put ctl DAfterEdit neg 1
     launch editInventory select auditEdits 65536 0 1 1
     launch editSums select auditEdits 1 0 1 1
-    launch rainMap select and run pourRain ctl state 570 0 1 1
+    let storm and run pourRain ctl state
+    if storm ::
+      for j 0 10 ::
+        put streams ++ RainContact j 0
+    launch rainMap select storm 570 0 1 1
     launch freshTurn select and run ne state.Fresh 0 1 0 1 1
     let trial and run ne ctl.FeedActive 0
     let open and trial or lt ctl.DDev 76 lt state.Tick 300
@@ -212,7 +239,7 @@ decls :
     let served -- ctl.DCount ctl.DBacklog
     put state Active served
     if ne ctl.DProfile 0 ::
-      put status 116 ctl.DOrderedCost
+      put status 122 ctl.DQuiet; put status 116 ctl.DOrderedCost
       put status 117 -- served ctl.DFront
     put state Tick nextTick state.Tick
     put state Animate rem ++ state.Animate 1 491520

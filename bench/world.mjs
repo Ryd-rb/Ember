@@ -8,6 +8,13 @@ import {pathToFileURL} from 'node:url'
 
 export const timedScenes=[202,236,272,273,285,286,287,288,289,291,201,292,300,235]
 
+// industry.smith records the kinds ever made by this world, one bit
+// per slot in villageLife. The mask is cumulative, independent of stock.
+export function craftedTypes(mask){
+  assert(Number.isInteger(mask)&&mask>=0&&mask<=15,'invalid crafting mask')
+  return ['tools','bows','arrows','spears'].filter((_,i)=>mask&(1<<i))
+}
+
 export function parse(log,n,suite=null){
   const domains=[1048576,2084882,4194304,131072,400008,4096,32768,147456,100,40500,64,66000,225,32768]
   assert.doesNotMatch(log,/VUID-|[Vv]alidation (?:[Ee]rror|[Ww]arning)|device compute fault mask|timing samples dropped|exit=[1-9]/)
@@ -227,6 +234,7 @@ export function check(rows,mode,seed=6221105) {
       assert.equal(r[43],r[23])
       const ordered=r.slice(100,116).reduce((a,b)=>a+b,0)
       assert(r[116]<=1024&&ordered>=r[116])
+      assert(r[122]>=0&&r[122]<=r[116],'stationary ordered cells')
       assert(r[117]>=0&&r[117]<=r[43])
       const searches=r[129]-(rows[i-1]?.[129]??0),replays=r[130]-(rows[i-1]?.[130]??0)
       assert(r[119]>=0&&r[119]<=r[118]&&r[118]<=searches+replays)
@@ -251,6 +259,10 @@ export function check(rows,mode,seed=6221105) {
     for(const [i,r] of rows.entries()){
       assert.equal(r[151],people)
       assert(r[152]>=people+r[62]-r[63]&&r[152]<=people)
+      assert(r[92]>=0&&r[92]<=15)
+      if(i)assert.equal(rows[i-1][92]&r[92],rows[i-1][92],'crafting history lost')
+      if(seed===6221105&&r[131]===81920&&r[8]<=720)
+        assert.equal(r[92],r[8]<392?0:r[8]<559?1:9,'first tools and spears at tick '+r[8])
       assert(r[153]>=0&&r[153]<=r[152])
       assert(r[154]>=0&&r[155]>=0)
       if(!clocked){
@@ -487,7 +499,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     const counts=[12,4,1,1,1,1,12,128,1,277,63,2,2,180,220,256,320,28,16,1]
     const scenes=counts.map((n,i)=>[301+i,n])
     scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2],[331,2],[332,1],[333,1],[334,1],[335,1],[336,1],[337,1],[338,1],[339,1],[340,1],[341,1],[342,1],[343,1],[344,1],[345,1],[346,1],[347,1],[348,1],[349,1],[350,1],[351,1],[352,1],[353,1],[354,1],[355,1],
-      [356,1],[357,2],[358,1],[359,1],[360,1],[361,1],[362,1],[363,1],[364,1],[365,1],[366,9],[367,1],[368,1],[369,1],[370,1],[371,1])
+      [356,1],[357,2],[358,1],[359,1],[360,1],[361,1],[362,1],[363,1],[364,1],[365,1],[366,9],[367,1],[368,1],[369,1],[370,1],[371,1],
+      [382,1],[383,1],[384,1],[385,2],[386,2],[387,1],[388,1],[389,1],[390,1],[391,1])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -509,6 +522,19 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           assert.equal(r[122],r[163])
           assert.equal(r[123],r[163]+r[166])
           assert.equal(r[165]+r[167],0)
+          if((id>=382&&id<=384)||id===389){
+            // Gas on the uphill side cannot be displaced, in either hemisphere.
+            // Rule 8 keeps the source in the ordered pass.
+            assert.deepEqual([r[49],r[57],r[58],r[108]],[1,0,0,1])
+          }
+          if(id===385||id===386||id===391){
+            // A sealed stem stays submerged. Cooling and impulses still run.
+            // Removing the floor wakes the grain and releases the saved stem.
+            assert.deepEqual([r[49],r[102],r[122],r[123]],[1,1,1-i,1])
+            assert.equal(r[128],0)
+          }
+          if(id===387||id===388)assert.deepEqual([r[49],r[108],r[57],r[58]],[1,1,0,0])
+          if(id===390)assert.deepEqual([r[49],r[105],r[57],r[58]],[1,1,0,0])
           if(id===364||id===365){
             // Wrapped feed ring. One vacancy under saturation. No lost wake.
             assert.equal(r[102],288)

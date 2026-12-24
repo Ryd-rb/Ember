@@ -6,7 +6,7 @@ import {resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {timeline,stats} from './pace.mjs'
-import {run} from './world.mjs'
+import {run,craftedTypes} from './world.mjs'
 
 const [kind,...paths]=process.argv.slice(2)
 const series=kind==='sustained'
@@ -75,8 +75,8 @@ if(kind==='seed'){
         firstDifferentStep:first<0?null:first+1,peakUnserved:peak(45),peakReactionsHeld:peak(50),
         scheduled:sum(191),inactive:sum(190),deferred:sum(45),serviced:sum(43),maxAge:peak(149),
         ordered:Array.from({length:16},(_,i)=>sum(100+i)),admitted:sum(116),independent:sum(117),
-        maxIntakeAge:last[187],overflow:last[54],births:last[62],deaths:last[63],houses:last[65],
-        rain:last[67],evaporated:last[68],raids:last[70],craft:last[92],deals:last[80]}))
+        maxIntakeAge:last[187],overflow:sum(54),births:last[62],deaths:last[63],houses:last[65],
+        rain:last[67],evaporated:last[68],raids:last[70],craftedTypes:craftedTypes(last[92]),deals:last[80]}))
     }
   }
   const n=3840

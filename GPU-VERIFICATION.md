@@ -805,3 +805,232 @@ limits. An earlier live flood test of the independent scheduler
 managed only 35.46 ticks/s over 60.035 s and clamped 24.219 s. Resolve
 pressure contention, ordered service delay and the full release checks
 before retiring the original entry.
+
+### Plumes and pressure chains, rule 6
+
+The pressure forecast distinguishes the earlier departure and the
+later arrival at a single cell. A second inlet may refill a vacancy
+left by an earlier discharge. It cannot displace the same gas twice.
+The forecast still uses the original crest, search limits, shore order,
+water storage and jet rules. Cases 350 and 351 exercise both outcomes.
+
+Uncovered smoke and steam that cannot expire this tick use the existing
+wind and vacancy arbitration. Age is rolled once at the original cell,
+including a blocked plume or a lost claim. A flame can join this phase
+only when quenching, radiation, fuel events and lifetime changes are
+excluded for this step. Cases 352 and 353 check all 1,536 cells in open
+and sealed chambers. Exactly 107 smoke and 77 steam cells aged in each.
+Cases 354 and 355 check evaporation and condensation above a flooded stem.
+
+The 890M run used seed 6221105, 1920×1080 and inventory
+`af5e2c4c3c996af73001f8277d9c78e91d86b1273f23327be6c0b98294d4b1c1`.
+The late part of the 2,400-step storm script replayed 145 searches in
+the ordered pass, down from 12,688 over the same 1,200 steps of rule 5.
+In the 320-step comparison, the breach, conduit, flooded grove, sand and
+support progress matched. Lava contact delivered 930 units instead of
+928, with 176 quenches instead of 174. The busy town retained 383 of
+384 residents at 720 steps, previously 384. Smiths in both versions made
+tools and spears (craft mask 9). The supply cutoff audits returned to
+624,028 water units by step 2,100. These differences follow the versioned simultaneous
+motion and scheduling changes.
+
+| Real-time development run | Measured seconds | Ticks | Hz | GPU p95 ms | GPU p99 ms | Peak tile wait |
+|---|---:|---:|---:|---:|---:|---:|
+| Painting, 300 | 60.0055 | 3,601 | 60.011 | 15.558 | 16.974 | 78 |
+| Floods, 201 | 60.0112 | 3,600 | 59.989 | 16.861 | 20.395 | 21 |
+
+Each used a ten-second warmup. Neither run clamped elapsed time, dropped
+steps or reached the inlet capacity. The peak queue depths were 580 and
+1,180. Floods still missed the p95 limit. Ordered work accumulated during
+continuous painting. The timing reader now sums each frame's inlet overflow
+count and checks the peak intake depth separately.
+
+### Exposed lava, rule 7
+
+A melt with no seeded cooling, quench, heat transfer or gas displacement
+can use simultaneous vacancy claims. Keep the same mobility roll across
+retries and continue to wake the perimeter. The test chambers include
+128 different positions, a sealed perimeter, lateral spill over four
+cells, a blocked heat ray, a full eight-cell ray, conduction and smoke
+displacement. The pressure search checks a second tag before switching
+to the exact table. A bent pipe with a side branch exercises both aliases.
+All 61 device trials and the paired storm check passed.
+
+At step 320 the hot basin contained 937 units past the threshold and
+156 quenches. The seven water stores still totaled 4,960. Compared with
+rule 6, all observations except the rule number matched for the other
+four basins, falling structure, town and 721-step water audits. The
+source inventory was `d619a9238f7ab09c1851185edbcfba9407588734ae742027b56544030a4fc769`.
+
+At the same clock, resolution and seed as rule 6, painting reached
+60.014 ticks/s, with p95 15.295 ms and p99 16.615 ms over 60.003 s.
+The peak tile wait fell from 78 to 34. Floods serviced new activity
+more quickly, with peak tile wait down from 21 to 6. They sustained
+59.966 ticks/s over 60.001 s but needed 293 catch-up frames and
+missed pacing at 27.142 and 29.858 ms. Neither run clamped elapsed
+time or overflowed the intake queue. These remain development probes.
+A separate profiling run had an 11-second submission gap. The real-time
+painting run did not reproduce it.
+
+### Water and heat scheduling, rule 8
+
+Use the existing movement prefix scratch after its last consumer.
+Groups of 256 tiles pack new inlets, sharing eight words of bits. Scan
+their sizes, then publish the ring in the original cyclic rank order.
+When capacity can be reached, run the original ordered insertion with
+all reactivation checks. Cases 364, 365 and 371 cover ring wrap, twelve
+requests competing for one opening and 24 pre-existing requests on
+two pages. Fourteen pressure refinement rounds leave unresolved joins
+to the ordered search.
+
+Only the eighth tick changes residual heat. The other seven still
+reschedule the tile, even when it contains no movable cell. Use the
+original seeded cooling, snow, moisture, fuel and ray decisions to
+distinguish a local wake from a reaction. Cases 366 to 370 cover both
+branches of snow and warm water plus two scheduled heat losses.
+Across 69 trials and 2,379 steps, all original assertions passed. The
+eight starting seeds matched. The five 320-step basin runs retained
+the same outcomes as rule 7 except for lava, where 950 units crossed
+and 152 quenches occurred. Both cutoff ledgers returned to 624,028 units.
+The 720-step town still ended with 383 residents.
+
+On the same 890M, 4,320-step painting and flood profiles reached GPU
+frame p95 values of 15.782 and 17.893 ms. Late in the flood profile
+the median serial intake stage fell from 562 to 7 µs. Its two parallel
+passes took 7 and 5 µs. The peak painting delay fell to 28 ticks.
+The 2,160-step mixture reached p95 14.447 ms. These are development
+measurements from source inventory
+`cf1654dd2e5a1b8f5ff42bb2e9a7b3b1db998e06151760ea005ec12e753b3eb8`.
+
+### Pressure transfer and shading, rule 8
+
+Pressure searches forecast the earliest safe sequence of transfers.
+Disjoint changes and departure/refill pairs commit as packed byte
+deltas. The device applies plant release, plant storage and jet impulses
+in intake order. It retains the ordered path for unresolved dependencies
+or a tight overlay store. Cases 372 through 381 compare both paths over
+720 storm steps and four refill examples, with and without a submerged
+stem and a displaced gas. All 192 reported fields agreed. The first
+experiment excluded plant updates from parallel execution and only
+handled 306,788 of 1,603,663 requests there. The second kept these
+updates in order and handled 1,585,954 requests in parallel.
+
+The scene shader skips sky, cave and distant rock work behind opaque
+material and skips neighbor exposure lookups when the detail weight
+is zero. No texture, draw or viewport was removed. The same 4,320-step
+flood profile reached median graphics time of 3.693 ms, down from
+3.920 ms. Overall p95 improved from 17.893 to 16.812 ms and p99
+from 19.985 to 19.454 ms. The median cost of applying pressure late
+in the run fell from 889 µs in the first experiment to 25 µs. A chain
+of corrections on step 4,314 still took 14.871 ms to apply. Painting
+reached p95 15.477 ms and the fed mixture 14.292 ms. The 25,744
+steps matched rule 8 before these optimizations, excluding the new
+profiling counters. The source inventory was
+`01a38559790fa6710268778cd6eeee0214e11be612b1968b13c105a0775ecf8e`.
+
+### Rejected movement change
+
+A trial of rule 9 let rising gas and closed pockets leave the ordered
+queue early. Cases 382 to 391 checked gravity in both hemispheres,
+direct displacement, occupied fire, cooling and the release of submerged
+wood. All physical assertions passed, as did the existing supply ledger.
+The flooded grove delivered 1,228 units in 320 steps, down from 1,234.
+The hot basin delivered 979 with 161 quenches, up from 950 and 152.
+The five peak heights matched. Both wet basins retained 4,960 water
+units across their reservoirs.
+
+The storm p95 regressed from 16.812 to 19.383 ms, with p99 26.305 ms.
+The first settlement also missed both early crafts. A separate pair
+of 3,600-step runs tracked town resources with the other 176 fields
+unchanged. In that town a worker in range, wood, a live house and
+enough stone or bars coincided on five ticks, previously 90. At the
+two original craft ticks the town had zero stone instead of eight.
+The baseline craft history is a bit set. It acquired tools on tick
+392 and spears on tick 559. The value 9 means both kinds were made.
+
+Keep rule 8. The ten new physical checks stay. The uphill and sealed
+sources keep their ordered turns under this rule. The settlement
+checks also require the two craft transitions for the original seed.
+The storm brush optimization is independent. Vacant cells in each
+of ten disjoint sources can fill concurrently. Each source with a
+quench pair keeps ordered brush edits. A paired test checks results
+against ten direct pours.
+
+### Pressure search and restored movement order, rule 8
+
+Search up to 32 queue entries at a time with 128 lanes. The first
+64 still elect the original crest. Four masks and a rank within
+each mask preserve breadth-first order. Stop the batch at point
+127 for the original conduit test. The next synchronization already
+waits for readers of the outlet score, so one extra barrier per
+batch can go. The earliest changed inlet bounds the next refinement
+sweep. Clear departure and refill tickets separately so the stable
+prefix retains its claims. After 26 rounds, resolve any outstanding
+conflict in intake order.
+
+A sealed drop or cooling-free melt with no possible motion can take
+its stamp directly. Only use this shortcut while the tile is still
+asleep in the next bank. A change to a neighboring cell wakes the
+tile and invalidates the shortcut. Store these masks in the movement
+plan buffer before proposals need it. Keep the original cap, contact
+order and delayed wakes. The paired 720-step storm disables both
+this shortcut and the parallel pressure commit in its control run.
+
+The 4,320-step storm script now needed 23 ordered corrective searches
+in total. Of 1,532,062 inlet requests, 748 remained for the ordered
+pass. Storm frame p95 was 16.697 ms and p99 was 17.778 ms. The
+95th percentile missed the limit by 27 µs. Painting reached
+15.883 and 17.203 ms. The 2,160-step mixture reached 14.423 and
+15.231 ms. Peak waits were six, 28 and one tick respectively.
+These were scripted profiles of source inventory
+`cdb89700e82a0265ac86404dc767e9be4c306e65b907ee0239f6507f91e4d374`.
+
+All 79 trial cases passed in 2,391 steps. The direct storm, pressure
+and four refill pairs matched. The device matched the eight starting
+seeds. The 25,744-step comparison with rule 8 agreed on 4,837,220
+values outside the counters for shortcut use, forecast replay and
+pressure work. The separate 780-frame memory probe sampled Windows
+GPU process counters 46 times during validation and two swaps of the
+presentation target. Peak reported dedicated and shared usage were
+1,032,753,152 and 30,343,168 bytes. Peak process working set was
+234,016,768 bytes and sampled private bytes peaked at 1,177,337,856.
+These counters may overlap.
+
+A fresh executable name on the 890M took 73.407 s to initialize.
+The same location subsequently took 328 ms. In-place verification
+reproduced 6,815 records across 22 checks with all 192 values equal.
+
+The live player used AC power and no validation or kernel profiling.
+These are one-minute checks after a ten-second warmup. Each measured
+interval had 3,601 frames, zero clamped time, no dropped steps and
+no inlet overflow.
+
+| Case | Ticks | Seconds | Hz | GPU p50 ms | p95 | p99 | Worst | Peak wait, ticks |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Painting, 300 | 3,600 | 60.0035 | 59.997 | 13.729 | 15.581 | 17.032 | 30.469 | 26 |
+| Floods, 201 | 3,601 | 60.0112 | 60.005 | 14.708 | 16.410 | 17.414 | 22.734 | 7 |
+
+The flood interval had no catch-up frames. It had just 260 µs of
+p95 headroom. Frames 4,321 through 5,040 (zero-based) had
+p95 of 17.164 ms. The
+full alternating series and the comparison with the tuned CPU are
+still required. The CPU entry remains the default.
+
+The larger service buffer matched all 192 values over 644 steps at
+the normal budget. Scripted runs with seed 6221105 omit creation
+in the following numbers. In 719 steps of mixed supply per setting,
+caps of 81,920, 90,112, 98,304, 106,496, 114,688 and 131,072 tiles
+gave GPU frame p95 of 15.009, 14.608, 15.062, 15.285, 15.734 and
+16.403 ms. The highest cap serviced 131,072 per step and recorded
+459,497,573 transfers and 1,601,831 swaps. With 1,044,484 tiles
+initially active, the 95-step measurements at 81,920, 131,072,
+196,608, 229,376 and 262,144 tiles reached 503, 644, 757, 799 and
+831 million positions/s respectively. Frame p95 climbed from 9.965
+to 20.155 ms. These are short trials. The one billion stretch goal
+remains open.
+
+The portable CPU replay passed 11 workloads and all 134 checkpoints
+over 8,160 steps. The integrated device suite passed the lifecycle,
+eight seeds, 8,182,819 finite cases, material tests and 61 gameplay
+scenarios. Across 28 scenarios and 5,695 steps all 192 fields agreed
+at every step for 64, 128 and 256 lanes.
