@@ -22,6 +22,7 @@ FeedAudit 58
 FeedShift 59
 FeedForeign 61
 MeasureService 64
+FrameTiles 32768
 )
 decls :
   fn fedMode b id ::
@@ -231,6 +232,8 @@ decls :
     if and eq local 0 0 ne shared.2 0 ::
       atomMax ctl FeedShift shared.2
     if and eq and local 0 31 0 ne mask 0 ::
+      let recent ++ FrameTiles >>> id 5
+      put masks recent or masks.recent mask
       if and ne ctl.MeasureService 0 eq ctl.FeedActive 0 ::
         atomAdd status 191 popcount mask
         if ne mask shared.half ::

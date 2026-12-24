@@ -172,7 +172,7 @@ decls :
     return div float and >>> bits << and tile 3 3 255 f255
   fn samplesAt i sv:f2 ::
     let tile or int sv.x << int sv.y 10
-    if ne get view 14 0 ::
+    if ne get view 16 0 ::
       return get terrainSamples tile
     let base << tile 4
     let a and >>> get cells or base 4 16 255; let b and >>> get cells or base 5 16 255

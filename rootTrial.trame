@@ -15,6 +15,7 @@ decls :
         let first -- ++ center << 74 13 9
         for j 0 19 ::
           rawWrite cells ++ first j select ne gap 0 Air Rock
+          markBit masks FrameTiles block ++ first j
       let p ++ fixtureStart 6 12
       schedule queue xor ctl.DBank BankSize block p
       put queue flagWord p flagBit p

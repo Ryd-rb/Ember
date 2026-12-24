@@ -101,15 +101,30 @@ if(scale){
 }else{
   for(const entry of ['offerFlow','resolveFlow','commitFlow'])
     change('  '+entry+' 64 1 1','  '+entry+' '+variant+' 1 1')
+  // Audit gameplay mutations over a frame, including ticks that already
+  // cleared a service bank. Only the shape checks keep this extra copy.
+  change('words masks 65536','words priorMaterials 16777216; words masks 65536')
+  change('  run layoutFrame 1 1 1','  run auditActivity 65536 1 1\n  run layoutFrame 1 1 1')
   body=`!c2 (
 name trials
 const ()
 decls :
   fn prepareTrial v ::
     put ctl DLanes ${variant}; ret
+  fn auditActivity v ::
+    let i gid 0; let packed cells.i
+    if ne priorMaterials.i packed ::
+      if and ne view.16 0 eq view.15 ctl.DGeneration ::
+        let t >>> i 4; let slot >>> t 5
+        let live or queue.slot get queue ++ BankSize slot
+        if eq and or live get masks ++ FrameTiles slot << 1 and t 31 0 ::
+          atomOr status 1 1048576
+      put priorMaterials i packed
+    ret
 )
 `
-  change('indirect ::','  prepareTrial 1 1 1 0 1 :0 :1 ctl\nindirect ::')
+  change('indirect ::','  prepareTrial 1 1 1 0 1 :0 :1 ctl\n'+
+    '  auditActivity 256 1 1 0 1 :5 cells queue masks view ctl :2 priorMaterials status\nindirect ::')
 }
 if(!scale)change('  run newPlayer 1 1 1','  run newPlayer 1 1 1\n  run prepareTrial 1 1 1')
 try{

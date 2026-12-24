@@ -212,6 +212,14 @@ decls :
       put status 1 2
     ret
   fn gatherTerrain v ::
+    let laneID local 0
+    if lt laneID 8 ::
+      let word ++ << group 0 3 laneID; let recent ++ FrameTiles word
+      put shared laneID or masks.recent or queue.word get queue ++ BankSize word
+      put masks recent 0
+    barrier
+    if and ne view.16 2 eq and get shared >>> laneID 5 << 1 and laneID 31 0 ::
+      ret
     let t gid 0; let base << t 4
     let a and >>> get cells or base 4 16 255; let b and >>> get cells or base 5 16 255
     let c and >>> get cells or base 12 16 255; let d and >>> get cells or base 13 16 255
@@ -227,7 +235,8 @@ decls :
     put view 11 view.8; put view 12 view.0; put view 13 view.1
     let surveyNeeded or ne and cells.RockChanged 2 0 or ne view.15 ctl.DGeneration eq ctl.DDev 71
     put view 14 select surveyNeeded 1 0
-    launch terrainPages select surveyNeeded 4096 0 1 1
+    let reset or eq view.16 0 ne view.15 ctl.DGeneration
+    put view 16 select reset 2 1
     if eq state.Sleep 0 ::
       put view 15 ctl.DGeneration; put cells RockChanged 0
     put status 0 or state.Exit status.1; put status 8 state.Tick; put status 9 state.Drawn
