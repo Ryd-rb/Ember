@@ -320,7 +320,13 @@ decls :
       let wet select ne and v 128 0 v3 .64 .71 .76 vec3 one
       return mul wet add sand mul v3 .17 .18 .16 add edge mul .45 facing
     if eq k 2 ::
-      return ocean p time grain sun edge local mid far
+      let sea ocean p time grain sun edge local mid far
+      if and gt v 63 lt r f2840 ::
+        let bands noise sub mul pos .147 mul normal mul time 2.8
+        let pearl mix v3 .34 .78 .89 v3 one .76 .477 add mul grain .26 mul bands .74
+        let hot select eq v 242 .95 mul .73 t
+        return mix sea pearl hot
+      return sea
     if eq k 3 ::
       if eq v 243 ::
         return alloy p r time grain 1
@@ -380,11 +386,26 @@ decls :
       let grass select or ripe ge get state 36 2 v3 .88 .633 .169 v3 .495 .753 .178
       return mul grass add .73 mul .46 grain
     if eq k 10 ::
+      if lt r f2840 ::
+        return mix air mix v3 .731 .86 .957 v3 one .914 .794 t add .44 mul .48 t
       return mix air v3 .71 .883 .943 mul .52 sat div life f12
     let density mul sat div life f12 add .14 mul .15 t
     let factor add mul .39 t add mul .39 sun mul .22 shade
     let fleck mix v3 .19 .196 .269 v3 .59 .62 .67 factor
     return mix air add fleck mul glow .52 density
+  fn vaporReach f32 p:f2 d:f2 ::
+    let v at add p d
+    if eq kind v 10 ::
+      return add .18 mul .022 float >>> v 4
+    if ne v 0 ::
+      return zero
+    set v at add p mul d f2
+    if eq kind v 10 ::
+      return add .11 mul .013 float >>> v 4
+    if ne v 0 ::
+      return zero
+    set v at add p mul d f3
+    return select eq kind v 10 mul .009 float >>> v 4 zero
   fn scene f4 sv:f2 item ::
     let size bounds; let time div val 2 f120; let uv div sv size; let cs camera
     let pos world sv; let coord add pos f4096; let r length pos; let normal div pos max one r
@@ -447,6 +468,13 @@ decls :
         let level add mul .21 sun add mul .34 mid.y mul .45 plume
         let ash mix v3 .107 .129 .19 v3 .56 .60 .675 level
         set air mix air add ash add mul glow .53 near haze
+      if and eq k 0 and lt r f2840 gt soot .001 ::
+        let ew add vaporReach cell v2 one zero vaporReach cell v2 neg one zero
+        let ns add vaporReach cell v2 zero one vaporReach cell v2 zero neg one
+        let mist sat add ew ns
+        if gt mist zero ::
+          let curl noise sub mul pos .15 mul normal mul time 3.1
+          set air mix air v3 .698 .854 .94 mul mist add .37 mul .48 curl
     let farRock vec4 zero
     if or eq k 0 eq k 3 ::
       set farRock sample chart tc mul .11 max zero sub fixed 6 f5
@@ -602,13 +630,51 @@ decls :
       return vec4 add body mul fire mul .29 corona max visible mul .72 distant
     let mask mix mul .74 distant corona visible
     return vec4 fire mask
+  fn spray f4 index item ::
+    let sampleID get state ++ 259072 item
+    if or eq sampleID 0 ge fixed 6 1.65 ::
+      return v4 f-2 f-2 zero one
+    let pos unpack and sampleID 67108863
+    if ge >>> sampleID 26 16 ::
+      set pos add pos 1.5
+      return quad index pos 2.15
+    return quad index pos 2.4
+  fn currentGlint f4 sv:f2 item ::
+    let marker get state ++ 259072 item
+    let tag >>> marker 26; let site unpack and marker 67108863
+    let pos world sv; let uv add pos f4096
+    if ne kind at uv 2 ::
+      return vec4 zero
+    let fade sub one smooth .68 1.65 fixed 6
+    let dt div float get state 16 f1000000
+    if ge tag 16 ::
+      let point sub pos add site 1.5
+      let side select eq tag 16 one f-1
+      let phase add mul 6.2831853 hash site mul side mul .5235988 add float get state 29 dt
+      let across v2 cos phase sin phase
+      let unitPoint mul across div 1.5 max abs across.x abs across.y
+      let a sub point unitPoint; let b add point unitPoint
+      let strength add exp2 mul f-3 dot a a mul .49 exp2 mul f-4 dot b b
+      return vec4 v3 .69 .972 .989 mul .85 mul fade strength
+    let angle mul .7853982 float >>> tag 1
+    let dir v2 cos angle sin angle
+    let gap sub pos site
+    let span select eq and tag 1 0 .76 1.48
+    let u div add sub dot dir gap mul .55 dt mul .53 span span
+    let v sub mul gap.x dir.y mul gap.y dir.x
+    let strength exp2 add mul f-3 mul u u mul f-5 mul v v
+    return vec4 v3 .51 .908 .988 mul .45 mul strength fade
   fn kelp f4 index item ::
+    if ge item 2048 ::
+      return spray index -- item 2048
     let a ++ 14336 << item 3
     if or ne get state a 3 gt fixed 6 f4 ::
       return v4 f-2 f-2 zero one
     let pos unpack get state ++ a 3
     return quad index pos f24
   fn frond f4 sv:f2 item ::
+    if ge item 2048 ::
+      return currentGlint sv -- item 2048
     let a ++ 14336 << item 3; let seed get state ++ a 5
     let pos unpack get state ++ a 3; let p round relative sv pos
     let dry div float get state ++ a 7 f12

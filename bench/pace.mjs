@@ -58,6 +58,14 @@ export function measure(log,mode,seed=6221105,gate=false){
       assert.deepEqual(rows[i].slice(21,23),[1920,1080])
       assert.equal(rows[i][150],id)
       assert.equal(rows[i][156],60)
+      // Reconstruct the unpaused device clock from the elapsed input.
+      // Include startup. A clamp before measurement still has to balance.
+      const dt=rows[i][157]
+      assert(dt>=0)
+      const pending=(i?rows[i-1][26]:0)+Math.min(dt,50000)*60
+      assert.equal(rows[i][53],Math.floor(pending/1_000_000),'ticks at frame '+i)
+      assert.equal(rows[i][26],pending%1_000_000,'carry at frame '+i)
+      assert.equal(rows[i][158]-(i?rows[i-1][158]:0),Math.max(0,dt-50000),'clamp at frame '+i)
     }
     while(begin<count&&warm<10_000_000)warm+=timing[begin++].host_fence_observed_interval_us
     assert(warm>=10_000_000,'insufficient warmup')
@@ -95,10 +103,23 @@ export function measure(log,mode,seed=6221105,gate=false){
     last_backlog:last[45],last_pressure:last[46],last_ordered:last[50],
     no_step:r.filter(v=>v[53]===0).length,catchup:r.filter(v=>v[53]>1).length,
     worst_substeps:Math.max(...r.map(v=>v[53])),
+    packet_us:stats(r.map(v=>v[157])),
     peak_ordered_carry:Math.max(...r.map(v=>v[50])),
     peak_intake_depth:last[188],
     occupied:total(r.map(v=>v[189])),reaction_tiles:total(r.map(v=>v[49])),
     dropped_timing_samples:0,frame_times_us:durations}
+  if(gate&&(result.clamped_us||result.dropped_units)){
+    // Retain the first failed packet and the immediately preceding
+    // host attempt. Elapsed time is sampled before device submission.
+    const i=begin+r.findIndex((v,j)=>v[158]!==rows[begin+j-1][158]||v[42]!==rows[begin+j-1][42])
+    const t=timing[i-1]
+    result.first_time_loss={packet:i,elapsed_us:rows[i][157],ticks:rows[i][53],
+      previous_gpu_us:t.gpu_frame_us,host_attempt_us:t.host_attempt_us,
+      fence_us:t.host_fence_wait_us,acquire_us:t.host_acquire_us,record_us:t.host_record_us,
+      submit_us:t.host_submit_us,present_us:t.host_present_us,
+      other_host_us:t.host_attempt_us-t.host_fence_wait_us-t.host_acquire_us-
+        t.host_record_us-t.host_submit_us-t.host_present_us}
+  }
   if(!fed){
     const scheduled=total(r.map(v=>v[191])),inactive=total(r.map(v=>v[190]))
     result.activity={scheduled,inactive,deferred:scheduled-inactive-service}
@@ -135,8 +156,8 @@ export function measure(log,mode,seed=6221105,gate=false){
 
 export function requirePacing(run){
   assert(run.rendered&&run.seconds>=60&&run.warm_us>=10_000_000)
-  assert.equal(run.dropped_units,0)
-  assert.equal(run.clamped_us,0)
+  assert.equal(run.dropped_units,0,'simulation time discarded')
+  assert.equal(run.clamped_us,0,'elapsed packet exceeded 50 ms')
   assert.equal(run.pressure_overflow,0,'inlet queue filled during steady work')
   assert(run.peak_intake_depth<16384,'inlet capacity reached')
   assert(Math.abs(run.completed_tps-60)<=0.6,'observed tick rate')

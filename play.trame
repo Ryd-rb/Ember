@@ -42,7 +42,7 @@ memory ::
   events input; words state 524288; words touches 96; words cells 19988496; words queue 4926544
   words view 32; words shapes 16384; metrics type; words trial 6160; words ctl 128; words status 192
   words masks 32768; words ranks 32896; words work 17825792
-  words plans 5242880; words payload 5242880; words claims 67108864
+  words plans 6553600; words payload 5242880; words claims 67108864
   words stamps 67108864; words occupants 81920; words requests 327680
   words streams 9216; words counts 32768; words waitSince 1048576
 report status
@@ -87,20 +87,23 @@ entries ::
   planWork 1 1 1 0 128 :0 :2 ctl ranks
   emitTiles 256 1 1 0 32 :2 masks ranks :3 ctl queue work
   clearFlags 256 1 1 0 1 :1 ctl :3 queue streams stamps
-  identify 64 1 1 107 16 :5 ctl cells state queue stamps :6 streams requests occupants work status plans
+  identify 64 1 1 108 16 :5 ctl cells state queue stamps :6 streams requests occupants work status plans
   orderWork 1 1 1 0 8192 :2 work requests :2 ctl streams
   carryTiles 256 1 1 1 1 :1 streams :4 ctl work queue occupants
   reactSection 1 1 1 0 4194304 :4 work requests streams plans :5 ctl state cells queue stamps
   absorbStamps 256 1 1 0 32 :2 ctl queue :1 stamps
-  offerFlow 64 1 1 0 128 :5 ctl work cells stamps state :7 payload plans claims queue requests streams counts
-  resolveFlow 64 1 1 0 32 :5 ctl work cells plans claims :5 payload counts queue state requests
-  commitFlow 64 1 1 0 32 :5 ctl work payload plans requests :5 cells stamps claims queue status
+  predictFlow 64 1 1 309 64 :5 ctl work cells stamps occupants :1 plans
+  keepCurrent 64 1 1 1 80 :4 ctl work cells occupants :4 plans stamps queue requests
+  flashWater 64 1 1 0 1 :4 ctl work plans requests :3 cells queue stamps
+  offerFlow 64 1 1 0 224 :7 ctl work cells stamps state masks ranks :7 payload plans claims queue requests streams counts
+  resolveFlow 64 1 1 0 96 :6 ctl work cells plans claims stamps :5 payload counts queue state requests
+  commitFlow 64 1 1 0 160 :5 ctl work payload plans requests :6 cells stamps claims queue status state
   repeatFlow 1 1 1 0 1 :0 :1 ctl
   capturePool 1 1 1 0 131072 :4 ctl streams requests cells :3 status queue work
   flowTotals 256 1 1 0 16 :0 :3 counts status ctl
   stepDrain 1 1 1 0 4194304 :1 ctl :3 state cells queue
   poolCount 1 1 1 0 16 :2 work queue :3 ctl status streams
-  probePool 128 1 1 7825 16777216 :4 cells queue ctl claims :3 streams requests status
+  probePool 128 1 1 7978 16777216 :4 cells queue ctl claims :3 streams requests status
   certifyPool 1 1 1 0 4194304 :3 cells ctl streams :2 queue status
   applyPools 1 1 1 7301 16777216 :1 requests :7 streams cells queue ctl stamps status claims
   loadInputs 1 1 1 0 64 :1 state :3 ctl queue cells
@@ -133,11 +136,11 @@ entries ::
   drainFlumes 256 1 1 0 80 :0 :4 cells ctl stamps queue
   measureFlumes 256 1 1 3 80 :1 cells :1 ctl
   feedTotals 1 1 1 0 17 :0 :2 ctl status
-  siftDemand 64 1 1 2 16 :2 cells state :4 queue waitSince ctl status
+  siftDemand 64 1 1 2 16 :1 cells :5 queue waitSince ctl status state
   countServed 256 1 1 2 1 :3 work occupants state :3 ctl waitSince status
-  rankFlow 256 1 1 257 8 :2 ctl occupants :4 work requests status queue
-  flowBatches 1 1 1 0 320 :0 :2 ctl work
-  emitFlow 256 1 1 0 66 :2 ctl work :1 payload
+  rankFlow 256 1 1 257 8 :1 occupants :5 ctl work requests status queue
+  flowBatches 1 1 1 0 1 :1 ctl :0
+  emitFlow 256 1 1 1 70 :1 ctl :2 work payload
   auditFlow 64 1 1 0 1 :6 ctl work payload cells stamps occupants :1 status
   stampIntakes 256 1 1 0 1 :2 ctl queue :1 work
   conflictingPools 64 1 1 1 8 :3 cells requests ctl :2 streams claims
@@ -248,6 +251,7 @@ frame ::
     repeat 16 ::
       via reactSection ordered
     via absorbStamps synchronize
+    via predictFlow candidates
     repeat 4 ::
       via rankFlow batchPages
       run flowBatches 1 1 1
@@ -274,6 +278,8 @@ frame ::
     via checkPoolPrefix poolPages
     via dischargePrefix poolPages
     via applyPools turn
+    via keepCurrent candidates
+    via flashWater candidates
     run loadInputs 1 1 1
     via snapshotLoads loadCopy
     run previewLoads 1 1 1
@@ -313,7 +319,7 @@ loop ::
   draw screen sky stars 3 :3 view 10 1 opaque retain
   draw screen light field 3 1 opaque always; draw screen survey chart 3 :3 view 14 1 opaque retain
   draw screen scene display 3 1 opaque always
-  draw kelp frond display 6 2048 blend always
+  draw kelp frond display 6 5120 blend always
   draw climb rung display 6 256 blend always
   draw outpost station display 6 64 blend always
   draw gallery arcade display 6 384 blend always

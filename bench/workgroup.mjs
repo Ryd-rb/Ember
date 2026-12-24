@@ -1,5 +1,5 @@
 // Build a temporary graph beside the originals. Never rewrite a source
-// unit. Only the two generated units owned by this invocation are removed.
+// unit. Only the generated units owned by this invocation are removed.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync,writeFileSync,lstatSync,unlinkSync,realpathSync} from 'node:fs'
@@ -27,7 +27,7 @@ function change(before,after){
 const tests=variant==='trials',scale=variant==='scale'
 const [original,count]=plan.match(/^kernels :(\d+) .+$/m)
 if(!scale)change(original,original.replace(':'+count+' ',':'+(Number(count)+(tests?2:1))+' ')+' trials')
-if(tests)change(' checks sieve ',' checks waterChecks sieve ')
+if(tests)change(' checks sieve ',' trialChecks trialWater sieve ')
 let body
 if(scale){
   // The number of bits above the material byte limits a packed origin
@@ -47,14 +47,13 @@ if(scale){
     body=body.replace(field,name+' '+value)
   }
   for(const [name,old,value] of [
-    ['work',base,page+pages],['plans',5242880,positions],['payload',5242880,positions],
+    ['work',base,page+pages],['plans',6553600,positions+tiles*16],['payload',5242880,positions],
     ['occupants',81920,tiles],['requests',327680,tiles*4],['streams',9216,order+1024]
   ])change('words '+name+' '+old,'words '+name+' '+value)
   for(const name of ['candidates','jobs','auditBatch'])
     change(name+' 81920 1 1',name+' '+tiles+' 1 1')
   for(const name of ['requeue','serviceAudit','batchPages'])
     change(name+' 320 1 1',name+' '+pages+' 1 1')
-  change('flowBatches 1 1 1 0 320 ','flowBatches 1 1 1 0 '+pages+' ')
   change('capturePool 1 1 1 0 131072 ','capturePool 1 1 1 0 393216 ')
 }else if(tests){
   body=load('bench/trials')
@@ -65,7 +64,11 @@ if(scale){
   const runs=names=>names.map(name=>'  run '+name+' 1 1 1').join('\n')
   change('indirect ::',[
     '  prepareTrial 1 1 1 0 128 :0 :2 state ctl',
-    ...setup.map(name=>'  '+name+' 1 1 1 0 16777216 :1 input :6 ctl state cells queue view status'),
+    ...setup.map(name=>'  '+name+' 1 1 1 0 16777216 :1 input '+(name==='setupBasin'
+      ?':7 ctl state cells queue view status claims':':6 ctl state cells queue view status')),
+    '  seedBanks 64 1 1 0 145 :2 input ctl :2 cells stamps',
+    '  auditSurge 64 1 1 0 64 :8 ctl plans payload cells work stamps masks ranks :1 status',
+    '  gaugeBasin 192 1 1 15 320 :3 ctl cells stamps :1 status',
     '  powerInputs 1 1 1 0 1 :1 ctl :1 trial',
     '  queuedWork 1 1 1 0 1 :1 ctl :1 status',
     '  enableLoads 1 1 1 0 1 :1 ctl :1 state',
@@ -75,7 +78,8 @@ if(scale){
     ...judges.map(name=>'  '+name+' 1 1 1 0 16777216 :3 input ctl stamps :4 state cells queue status'),
     'indirect ::'].join('\n'))
   change('  run exercise 1 1 1','  run exercise 1 1 1\n  run powerInputs 1 1 1')
-  change('  run testWorld 1 1 1','  run testWorld 1 1 1\n'+runs(setup))
+  change('  run testWorld 1 1 1','  run testWorld 1 1 1\n'+runs(setup)+'\n  run seedBanks 3 1 1')
+  change('      via commitFlow jobs','      via commitFlow jobs\n      via auditSurge jobs')
   change('      via repeatFlow turn','      via repeatFlow turn\n      via judgeShaft turn')
   change('    via identify candidates','    via identify candidates\n    via meltMask turn')
   // Only these isolated islands need the live terrain guard. Select
@@ -88,7 +92,7 @@ if(scale){
   change('    via siftDemand maskWords',[
     '    via tally pages','    run planWork 1 1 1','    via queuedWork turn',
     '    via siftDemand maskWords'].join('\n'))
-  change('  run layoutFrame 1 1 1','  run checkEdges 64 1 1\n'+runs(judges)+'\n  run layoutFrame 1 1 1')
+  change('  run layoutFrame 1 1 1','  run checkEdges 64 1 1\n'+runs(judges)+'\n  run gaugeBasin 1 1 1\n  run layoutFrame 1 1 1')
 }else{
   for(const entry of ['offerFlow','resolveFlow','commitFlow'])
     change('  '+entry+' 64 1 1','  '+entry+' '+variant+' 1 1')
@@ -104,6 +108,29 @@ decls :
 }
 if(!scale)change('  run newPlayer 1 1 1','  run newPlayer 1 1 1\n  run prepareTrial 1 1 1')
 try{
+  if(tests){
+    // The scenario and CPU graphs retain every check. Omit their
+    // unused helpers here to stay within Trame's 1,024 functions.
+    const checks=load('checks')
+    const before=checks.indexOf('  fn padChecks ')
+    assert(before>0&&checks.includes("entry 'verify'"))
+    let suite=checks.slice(0,before)+"entry 'terrainChecks'\nname trialChecks\n)\n"
+    for(const [a,b] of [['poles','alloyReaction'],['reactions','matureTrees'],['grove','edgePlanting'],
+        ['margins','cameraChecks'],['controls','edgeScatter'],['conservation','single']]){
+      const from=suite.indexOf('  fn '+a+' '),to=suite.indexOf('  fn '+b+' ')
+      assert(from>0&&to>from)
+      suite=suite.slice(0,from)+suite.slice(to)
+    }
+    install('trialChecks',suite.replace('active:1 bank:1 findTouch:2','bank:1'))
+    const all=load('waterChecks')
+    let water=all
+    for(const [a,b] of [['rainGarden','saturatedFloor'],['lavaContact','massAloft'],['closedWater','riverGrove'],['forestFlood','tidalPier']]){
+      const from=water.indexOf('  fn '+a+' '),to=water.indexOf('  fn '+b+' ')
+      assert(from>0&&to>from)
+      water=water.slice(0,from)+water.slice(to)
+    }
+    install('trialWater',water.replace('name waterChecks','name trialWater'))
+  }
   install('trials',body)
   install('trialPlan',plan)
   execFileSync(process.execPath,[entry,app,resolve(out),'trialPlan'],{windowsHide:true,stdio:'inherit'})

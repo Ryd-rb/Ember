@@ -4,7 +4,7 @@ title 'Ember • Gameplay checks'
 graphics viewer
 kernels :32 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers requestSeed hands interface checks waterChecks commerceChecks scenarios deviceChecks
 memory ::
-  events input; words state 524288; words cells 19922960; words queue 4926544; words status 64
+  events input; words state 524288; words cells 19988496; words queue 4926544; words status 64
 labels :0
 images :0
 report status

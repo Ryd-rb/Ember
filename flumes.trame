@@ -208,6 +208,8 @@ decls :
     return -
   fn siftDemand v ::
     let id gid 0; let wordAt ++ ctl.DBank >>> id 5
+    if lt id 3072 ::
+      put state ++ FlowFlecks id 0
     let half >>> local 0 5
     let mask awakeWord queue wordAt; let bit << 1 and local 0 31
     if ne and mask bit 0 ::

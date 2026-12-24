@@ -11,7 +11,9 @@ decls :
     if eq i 0 ::
       put queue ActionCount 1; put queue ActionError 0
     let at << i 2
-    if lt at 19922960 ::
+    if lt i -- WallEnd WallBase ::
+      put cells ++ WallBase i 0
+    if lt at WallBase ::
       for j 0 4 ::
         put cells ++ at j 0
     ret

@@ -41,6 +41,9 @@ decls :
       if canEnter g last cursor down stamp mask water - ::
         return or dest or << and d 7 26 << 7 29
     return 0
+  fn waterMomentum i stamp ::
+    let v and stamp 63
+    return select ge v 40 -- v 24 v
   fn planMove i g:r last:r p value tick seed flow stamp mask ::
     let k kind value
     let r :4 hash p tick seed; let a -- C and p 8191; let b -- C >>> p 13
@@ -48,6 +51,9 @@ decls :
     let diagonal lt ** and r 1023 force << min abs a abs b 10
     let down direction a b diagonal; let side select eq and r 8192 0 1 neg 1
     let water eq k Water
+    let surge and eq mask inv 63 ge flow 40
+    if surge ::
+      set flow waterMomentum flow
     if and gt force 1 canEnter g last p down stamp mask water eq k Sand ::
       let dest neighbor p down
       if inv water ::
@@ -59,8 +65,11 @@ decls :
         set dest neighbor dest down
       return or dest or << down 26 << speed 29
     if and water ge >>> flow 3 2 ::
-      let prev and flow 7; let bend and -- prev down 7
-      let d select or eq bend 2 eq bend 6 prev ++ down << side 1
+      let axis down
+      if and surge eq kind read g neighbor p down Water ::
+        set axis :2 nadir p
+      let prev and flow 7; let bend and -- prev axis 7
+      let d select or eq bend 2 eq bend 6 prev ++ axis << side 1
       for i 0 2 ::
         let dir and ++ d << i 2 7
         if canEnter g last p dir stamp mask + - ::

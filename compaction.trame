@@ -35,25 +35,29 @@ decls :
     put work ++ FlowRank rank -- sum size
     if eq laneID 255 ::
       put work ++ FlowPage group 0 sum
+      if ne sum 0 ::
+        atomAdd ctl DLive sum
     ret
   fn flowBatches v ::
-    let groupsNeeded >>> ++ ctl.DCount 255 8
-    let n 0
-    for j 0 groupsNeeded ::
-      let at ++ FlowPage j; let size work.at
-      put work at n; set n ++ n size
-    let lanes ctl.DLanes
-    put ctl DLive n
+    let lanes ctl.DLanes; let n ctl.DLive
     launch wakePages select gt ctl.DCount 0 4 0 1 1
     launch jobs div ++ n -- lanes 1 lanes 1 1
     let check or ne ctl.DCheck 0 eq ctl.DDev 65
     launch auditBatch select check ctl.DCount 0 1 1
     ret
   fn emitFlow v ::
-    let rank gid 0
+    let rank gid 0; let page group 0
+    let prefix 0; let other local 0
+    while lt other page ::
+      set prefix ++ prefix get work ++ FlowPage other
+      set other ++ other 256
+    if ne prefix 0 ::
+      atomAdd shared 0 prefix
+    barrier
     if ge rank ctl.DCount ::
       ret
-    let cursor ++ get work ++ FlowPage group 0 get work ++ FlowRank rank
+    let cursor ++ shared.0 get work ++ FlowRank rank
+    put work ++ FlowRank rank cursor
     for half 0 2 ::
       let pending get work ++ FlowMask ++ << rank 1 half
       let base or << rank 6 << half 5
@@ -64,9 +68,19 @@ decls :
     ret
   fn auditFlow v ::
     let rank group 0; let i gid 0; let laneID local 0
+    let at ++ FlowMask << rank 1
+    let base get work ++ FlowRank rank
+    if eq laneID 0 ::
+      let prior 0
+      if ne rank 0 ::
+        set prior ++ get work -- ++ FlowRank rank 1 ++ popcount get work -- at 2 popcount get work -- at 1
+      if ne base prior ::
+        atomOr status 1 8192
+      if eq ++ rank 1 ctl.DCount ::
+        if ne ctl.DLive ++ base ++ popcount work.at popcount get work ++ at 1 ::
+          atomOr status 1 8192
     if lt occupants.rank 0 ::
       ret
-    let at ++ FlowMask << rank 1
     let half >>> laneID 5; let bit << 1 and laneID 31
     let mask get work ++ at half
     let p origin work i; let v read cells p; let k kind v
@@ -84,7 +98,6 @@ decls :
     let before popcount and mask -- bit 1
     if ne half 0 ::
       set before ++ before popcount work.at
-    let base ++ get work ++ FlowPage >>> rank 8 get work ++ FlowRank rank
     let atSlot ++ base before
     if or ge atSlot ctl.DLive ne payload.atSlot << i 8 ::
       atomOr status 1 8192

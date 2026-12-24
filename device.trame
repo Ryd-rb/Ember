@@ -4,7 +4,7 @@ title 'Ember • Material trials'
 graphics viewer
 kernels :9 planet orbit matter sieve loadWorld drift transactions record boundaries
 memory ::
-  events input; words cells 19922960; words queue 4918320
+  events input; words cells 19988496; words queue 4918320
   words ctl 128; words status 64; words masks 32768; words ranks 32896
   words work 1048576; words plans 5242880; words payload 5242880
   words stamps 67108864; words momentum 67108864; words claims 67108864

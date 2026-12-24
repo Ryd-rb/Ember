@@ -171,7 +171,7 @@ decls :
   fn waterVector i q:r marks:r p tick ::
     let value get marks :2 motionSlot p
     if eq and value inv 63 :2 motionKey tick ::
-      let velocity and value 63
+      let velocity :2 waterMomentum value
       if ne velocity 0 ::
         return velocity
     return incoming q p tick

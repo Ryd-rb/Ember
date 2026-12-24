@@ -1,9 +1,11 @@
 !c2 uses origin:2 read:2 kind:1 planMove:9 motionKey:1 priority:2 reservePath:5 owns:4
-  applyByte:3 activate:3 block:1 tile:2 flagWord:1 flagBit:1
+  applyByte:3 activate:3 disturb:3 block:1 tile:2 flagWord:1 flagBit:1
   neighbor:2 nadir:1 damp:1 understory:2 outletRoom:2 uptake:1 corner:3 hash:3
 (
 name transport
-const ()
+const (
+FlowFlecks 259072
+)
 decls :
   fn markBit v q:m base i ::
     atomOr q ++ base >>> i 5 << 1 and i 31; ret
@@ -49,6 +51,22 @@ decls :
     let addr retryWord particle
     atomOr records addr << 1 and particle 31
     atomAdd totals ++ 28672 and i 4095 1; ret
+  fn mantle i g:r p ::
+    let x -- and p 8191 C; let y -- >>> p 13 C
+    let rr ++ ** x x ** y y
+    if ge rr ** 2840 2840 ::
+      return 0
+    if eq :3 wallKind g p 0 ::
+      return 0
+    if lt rr ** 1900 1900 ::
+      return 15
+    if lt rr ** 2130 2130 ::
+      return 14
+    if lt rr ** 2350 2350 ::
+      return 12
+    if lt rr ** 2520 2520 ::
+      return 10
+    return select lt rr ** 2730 2730 8 6
   fn planPlume i g:r s:r marks:r p k r stamp ::
     let a -- C and p 8191; let b -- C >>> p 13
     let diagonal lt ** and r 1023 max abs a abs b << min abs a abs b 10
@@ -58,6 +76,15 @@ decls :
       set side select lt gust 0 neg 1 1
       if ne k Fire ::
         set up ++ up side
+    if and eq k Steam gt mantle g p 0 ::
+      let dest p; let distance 0
+      for j 0 4 ::
+        if eq j distance ::
+          if :9 canEnter g marks dest up stamp inv 63 - - ::
+            set dest neighbor dest up
+            set distance ++ distance 1
+      if ge distance 2 ::
+        return or dest or << and up 7 26 << distance 29
     let lead select eq and >>> r 16 3 0 ++ up side up
     let alt select eq lead up ++ up side up
     let d << side 1
@@ -66,6 +93,366 @@ decls :
       if :9 canEnter g marks p dir stamp inv 63 - - ::
         return neighbor p dir
     return 0
+  fn fluidSample i mark tick ::
+    let v 0
+    if eq and mark inv 63 motionKey tick ::
+      set v and mark 63
+    let speed >>> :2 waterMomentum v 3
+    let x ** :2 vx v speed; let y ** :2 vx -- v 2 speed
+    return or or v 64 or << ++ x 4 8 << ++ y 4 12
+  fn fluidPressure i field:r at ::
+    let a field.at
+    if eq a 0 ::
+      return 0
+    let u and >>> a 8 15; let v >>> a 12
+    let compression 0
+    for d 0 8 ::
+      let x :2 vx d; let y ** 12 :2 vx -- d 2
+      let b get field ++ at ++ x y
+      if ne b 0 ::
+        let side eq and d 1 0
+        if or side ne or get field ++ at x get field ++ at y 0 ::
+          let du -- u and >>> b 8 15; let dv -- v >>> b 12
+          let approach ++ ** du x ** dv :2 vx -- d 2
+          set compression ++ compression ** select side 9 4 approach
+    return max 0 compression
+  fn fluidImpulse i field:r at indexID ::
+    let a field.at
+    if eq a 0 ::
+      return 0
+    let u and >>> a 8 15; let v >>> a 12
+    let px 0; let py 0; let sx 0; let sy 0
+    let contacts 0; let motion and a 63; let pressure field.indexID
+    for d 0 8 ::
+      let x :2 vx d; let y :2 vx -- d 2
+      let b get field ++ at ++ x ** 12 y
+      if ne b 0 ::
+        let side eq and d 1 0
+        if or side ne or get field ++ at x get field ++ at ** 12 y 0 ::
+          let other get field ++ indexID ++ x ** 10 y
+          let force ** select side 9 4 ++ pressure other
+          let drag select side 5 3
+          set px ++ px ** x force; set py ++ py ** y force
+          set sx ++ sx ** drag -- and >>> b 8 15 u
+          set sy ++ sy ** drag -- >>> b 12 v
+          set contacts ++ contacts 1; set motion max motion and b 63
+    let bulk select eq contacts 8 128 0
+    if or lt motion 40 eq contacts 0 ::
+      return bulk
+    let dx ++ -- << -- u 4 10 px << sx 3
+    let dy ++ -- << -- v 4 10 py << sy 3
+    let m max abs dx abs dy
+    let speed min 4 >>> ++ m 512 10
+    if eq speed 0 ::
+      return or bulk 64
+    let dir :4 direction dx dy gt ** 5 min abs dx abs dy ** 2 m
+    let driven and ge motion 40 ge speed 2
+    let flow or dir << select driven ++ 3 speed speed 3
+    return or or bulk 64 flow
+  fn predictFlow v ::
+    let rank group 0; let laneID local 0
+    let wet and ge occupants.rank 0 ne get plans ++ << TileLimit 1 rank 0
+    let tick ctl.DStep
+    if wet ::
+      let start origin work << rank 6
+      for j 0 3 ::
+        let at ++ laneID << j 6
+        if lt at 144 ::
+          let p ++ start ++ -- rem at 12 2 << -- div at 12 2 13
+          if :3 inside and p 8191 >>> p 13 ::
+            if eq read cells p Water ::
+              let sample fluidSample get stamps :2 motionSlot p tick
+              put shared at sample
+              if ge and sample 63 40 ::
+                atomOr shared 244 1
+    barrier
+    if ne shared.244 0 ::
+      for j 0 2 ::
+        let i ++ laneID << j 6
+        if lt i 100 ::
+          let at ++ 13 ++ rem i 10 ** 12 div i 10
+          put shared ++ 144 i fluidPressure shared at
+    barrier
+    let result 0
+    if wet ::
+      let x and laneID 7; let y >>> laneID 3
+      let at ++ 26 ++ x ** 12 y
+      otherwise ne shared.244 0 ::
+        set result fluidImpulse shared at ++ 155 ++ x ** 10 y
+      ::
+        if ne shared.at 0 ::
+          let above and get shared -- at 12 and get shared -- at 11 get shared -- at 13
+          let below and get shared ++ at 12 and get shared ++ at 11 get shared ++ at 13
+          let along and get shared -- at 1 get shared ++ at 1
+          if ne and 64 and along and above below 0 ::
+            set result 128
+    put shared ++ 245 laneID result
+    barrier
+    if lt laneID 16 ::
+      let at ++ 245 << laneID 2
+      let low or shared.at << get shared ++ at 1 8
+      let high or get shared ++ at 2 << get shared ++ at 3 8
+      put plans ++ << TileLimit 6 ++ << rank 4 laneID or low << high 16
+    ret
+  fn hydrothermal i g:r p v source ::
+    let k kind v
+    if and ne k Water ne k Steam ::
+      return 0
+    let level >>> v 4
+    let supply select eq source 15 8 select ge source 12 4 2
+    let heat max level min source ++ level supply
+    if eq k Steam ::
+      return xor v or Steam << heat 4
+    let warm or Water << heat 4
+    if lt heat 4 ::
+      return xor v warm
+    let space 0; let steam 0
+    for j 0 4 ::
+      let hop neighbor 0 << j 1; let q p; let n 0
+      while lt n 8 ::
+        set q ++ q hop
+        let face kind read g q
+        otherwise ne and Breath :2 bits face 0 ::
+          set space ++ space 1; set n ++ n 1
+          if eq face Steam ::
+            set steam ++ steam 1
+        ::
+          set n 8
+    if eq space steam ::
+      return xor v warm
+    let up ++ nadir p 4; let q p; let head 0
+    let covered +
+    while and covered lt head 12 ::
+      set covered :5 flowCorner g q up +
+      set q neighbor q up
+      set covered and covered eq kind read g q Water
+      if covered ::
+        set head ++ head 1
+    let partial div ** steam ++ 40000 ** heat 3000 space
+    let pressure ++ partial ++ 101 ** head 320
+    let saturation select ge heat 8 1555 select ge heat 6 476 101
+    if ge heat 10 ::
+      set saturation select eq heat 15 22064 select ge heat 14 16529 select ge heat 12 8588 3976
+    if ge pressure saturation ::
+      return xor v warm
+    let latent select ge heat 14 2 select ge heat 10 4 5
+    return or 256 xor v or Steam << max 2 -- heat latent 4
+  fn keepCurrent v ::
+    let i gid 0; let rank group 0
+    let next get plans ++ << TileLimit 6 >>> i 2
+    let flow and >>> next << and i 3 3 255
+    let p origin work i
+    let source mantle cells p
+    if and gt source 0 ge occupants.rank 0 ::
+      let delta hydrothermal cells p read cells p source
+      put plans i delta
+      if ge delta 256 ::
+        removed cells queue p Water
+      if ne delta 0 ::
+        atomOr shared 0 3
+    if ge flow 232 ::
+      let slot :2 motionSlot p; let step motionKey ++ ctl.DStep 1
+      if and eq read cells p Water ne and stamps.slot inv 63 step ::
+        let wide and eq read cells -- p 2 Water eq read cells ++ p 2 Water
+        let tall and eq read cells -- p 16384 Water eq read cells ++ p 16384 Water
+        let broad or wide tall
+        if inv broad ::
+          for j 0 4 ::
+            let hop neighbor 0 << j 1
+            if and eq read cells ++ p ** 2 hop Water eq read cells ++ p ** 3 hop Water ::
+              set broad +
+        if broad ::
+          let code and flow 63
+          let speed >>> :2 waterMomentum code 3
+          if eq and ctl.DStep 3 3 ::
+            set speed -- speed 1
+            set code or and code 7 << select and ge code 40 ge speed 2 ++ 3 speed speed 3
+          if ge speed 2 ::
+            put stamps slot or step code
+            atomOr shared 0 1
+    barrier
+    if eq local 0 0 ::
+      put requests rank and shared.0 2
+      if ne shared.0 0 ::
+        activate queue xor ctl.DBank BankSize work.rank
+    ret
+  fn flashWater v ::
+    let rank group 0
+    if eq requests.rank 0 ::
+      ret
+    let i gid 0; let p origin work i
+    if eq mantle cells p 0 ::
+      ret
+    let delta plans.i
+    if eq delta 0 ::
+      ret
+    applyByte cells p and delta 255
+    if ge delta 256 ::
+      disturb queue xor ctl.DBank BankSize p
+      put stamps :2 motionSlot p motionKey ++ ctl.DStep 1
+      atomOr queue flagWord p flagBit p
+    ret
+  fn waterRun i g:r marks:r p d stamp reach ::
+    let edge neighbor p d
+    for j 1 reach ::
+      if inv :9 canEnter g marks edge d stamp inv 63 + - ::
+        return or edge or << d 26 << 5 29
+      set edge neighbor edge d
+    return or edge or << d 26 << 5 29
+  fn waterSpan i g:r marks:r w:r c:r pages:r base:r particle p d stamp ::
+    let tileID block p; let rank >>> particle 6; let step neighbor 0 d
+    let src p; let plants get g ++ Words tileID
+    let limit select eq d :4 direction -- C and p 8191 -- C >>> p 13 - 32 64
+    for j 1 limit ::
+      set src -- src step
+      if inv :3 inside and src 8191 >>> src 13 ::
+        return j
+      if ne read g src Water ::
+        return j
+      if eq and get marks :2 motionSlot src inv 63 stamp ::
+        return j
+      if ne block src tileID ::
+        set tileID block src; set plants get g ++ Words tileID
+        let offset and -- tileID c.DCursor 1048575
+        let word >>> offset 5; let bit << 1 and offset 31
+        if eq and pages.word bit 0 ::
+          return j
+        set rank ++ ++ base.word get base ++ 32768 >>> word 8 popcount and pages.word -- bit 1
+        if ge rank c.DCount ::
+          return j
+      if ne plants 0 ::
+        if ne understory g src 0 ::
+          return j
+      if eq j 48 ::
+        let front ++ p step; let across neighbor 0 ++ d 2; let exposed 1
+        for distance 1 5 ::
+          let side ** distance across
+          let top ++ front side; let basePoint -- front side
+          if inv and :3 inside and top 8191 >>> top 13 :3 inside and basePoint 8191 >>> basePoint 13 ::
+            return j
+          let e read g top; let f read g basePoint
+          if or and ne e Air ne e Water and ne f Air ne f Water ::
+            return j
+          if and eq e Air eq read g -- top step Water ::
+            set exposed ++ exposed 1
+          if and eq f Air eq read g -- basePoint step Water ::
+            set exposed ++ exposed 1
+        if lt exposed 3 ::
+          return j
+      let laneID and :2 motionSlot src 63
+      let at ++ FlowMask ++ << rank 1 >>> laneID 5
+      if eq and w.at << 1 and laneID 31 0 ::
+        return j
+    return limit
+  fn carryWater i g:r marks:r p flow stamp tick ::
+    let x -- and p 8191 C; let y -- >>> p 13 C
+    let down :4 direction neg x neg y -
+    let prev and flow 7; let speed >>> flow 3
+    let bend and -- prev down 7; let dir prev; let reach -- speed 1
+    otherwise or eq bend 2 eq bend 6 ::
+      let bed read g neighbor p down
+      let rise ++ ** x :2 vx prev ** y :2 vx -- prev 2
+      let level le ** 6 rise max abs x abs y
+      let ledge -
+      if and level and eq bed Air eq speed 4 ::
+        let up neighbor 0 ++ down 4; let rear neighbor 0 ++ prev 4
+        let fast or motionKey tick or 56 prev
+        let back p; let connected +
+        for j 0 ++ speed 1 ::
+          if connected ::
+            let top ++ back up
+            set connected and eq read g top Water eq read g ++ top up Air
+            if connected ::
+              set connected and eq get marks :2 motionSlot top fast eq get marks :2 motionSlot back fast
+            if and connected gt j 0 ::
+              let foot read g -- back up
+              set ledge ne and Seal :2 bits kind foot 0
+              set connected eq foot Air
+            if connected ::
+              set back ++ back rear
+              set connected and :3 inside and back 8191 >>> back 13 eq read g back Water
+      otherwise and eq bed Air inv ledge ::
+        set dir and ++ down select eq bend 2 1 neg 1 7; set reach speed
+      ::
+        if and level and eq bed Water ne and tick 7 0 ::
+          set reach speed
+        if and level and ge speed 3 or eq bed Water ledge ::
+          let feed neighbor p ++ prev 4
+          let current get marks :2 motionSlot feed
+          if and eq and current inv 63 motionKey tick and ge and current 63 56 eq and current 7 prev ::
+            if eq read g feed Water ::
+              set reach ++ speed 2
+    ::
+      if and ne bend 1 ne bend 7 ::
+        return 0
+    if inv :9 canEnter g marks p dir stamp inv 63 + - ::
+      return 0
+    return waterRun g marks p dir stamp reach
+  fn bankFlow i g:r marks:r p stamp plan ::
+    let down :4 direction -- C and p 8191 -- C >>> p 13 -
+    let up neighbor 0 ++ down 4; let along neighbor 0 ++ down 2
+    let fall and ge >>> plan 29 1 lt >>> plan 29 5
+    if fall ::
+      if ne read g ++ p up Water ::
+        return 0
+    let a read g ++ p along; let b read g -- p along
+    let d down; let base p
+    otherwise fall ::
+      if or ne and >>> plan 26 7 down and ne a Water ne b Water ::
+        return 0
+    ::
+      let right and eq a Air eq b Water
+      if inv or right and eq b Air eq a Water ::
+        return 0
+      set d and ++ down select right 2 6 7
+      set base -- p neighbor 0 d
+      if inv :9 canEnter g marks p d stamp inv 63 + - ::
+        return 0
+    for j 0 3 ::
+      set base ++ base up
+      if inv :3 inside and base 8191 >>> base 13 ::
+        return 0
+      if ne read g base Water ::
+        return 0
+    if ne g.WetLive 0 ::
+      if ne understory g p 0 ::
+        return 0
+    let reach 4; let crown base
+    for j 0 4 ::
+      let top ++ crown up
+      if :3 inside and top 8191 >>> top 13 ::
+        if eq read g top Water ::
+          set reach ++ reach 1; set crown top
+    let result waterRun g marks p d stamp reach
+    let dest and result PosMask
+    if lt max abs -- and dest 8191 and p 8191 abs -- >>> dest 13 >>> p 13 4 ::
+      return 0
+    if inv fall ::
+      let radial max abs -- C and p 8191 abs -- C >>> p 13
+      if lt -- :2 potential crown :2 potential dest ** -- reach 1 radial ::
+        return 0
+    return result
+  fn flowTail i p plan parcel ::
+    if eq >>> plan 29 5 ::
+      return -- p ** neighbor 0 and >>> plan 26 7 and >>> parcel 2 63
+    return p
+  fn runLength i p dest ::
+    return max abs -- and dest 8191 and p 8191 abs -- >>> dest 13 >>> p 13
+  fn flowToken i g:r p plan parcel salt ::
+    let score priority p salt
+    if eq >>> plan 29 5 ::
+      let down :4 direction -- C and p 8191 -- C >>> p 13 -
+      let bend and -- >>> plan 26 down 7
+      let across or eq bend 2 eq bend 6
+      let broad ge and parcel 252 192
+      if and across eq runLength p and plan PosMask 6 ::
+        if eq read g neighbor p down Air ::
+          let rear neighbor p ++ >>> plan 26 4
+          let top neighbor rear ++ down 4
+          if eq read g neighbor top ++ down 4 Air ::
+            set broad +
+      return or score select broad 335544320 select across 134217728 268435456
+    return score
   fn offerFlow v ::
     let i gid 0
     if ge i ctl.DLive ::
@@ -100,7 +487,30 @@ decls :
       let flow 0
       if and eq k Water eq and previous inv 63 motionKey tick ::
         set flow and previous 63
-      set plan planMove cells stamps p value tick ctl.DSeed flow current inv 63
+      if eq value Water ::
+        let currents get plans ++ << TileLimit 6 >>> particle 2
+        let projected and >>> currents << and particle 3 3 255
+        if and ge projected 128 eq ctl.DRound 0 ::
+          retrySource requests counts particle i; ret
+        if ne and projected 64 0 ::
+          set flow and projected 63
+      if and ge flow 40 eq value Water ::
+        if or eq cells.WetLive 0 eq understory cells p 0 ::
+          set plan carryWater cells stamps p :2 waterMomentum flow current tick
+      if eq plan 0 ::
+        set plan planMove cells stamps p value tick ctl.DSeed flow current inv 63
+        if eq value Water ::
+          let surge bankFlow cells stamps p current plan
+          if ne surge 0 ::
+            set plan surge
+      if eq >>> plan 29 5 ::
+        let dir and >>> plan 26 7
+        if eq and dir 1 0 ::
+          let n waterSpan cells stamps work ctl masks ranks particle p dir current
+          if lt n 8 ::
+            if gt runLength p and plan PosMask 4 ::
+              set plan or and plan inv PosMask ++ p ** neighbor 0 dir 4
+          put payload i or payload.i << -- n 1 2
       if and eq plan 0 eq k Water ::
         set plan poolOffer cells stamps queue requests streams >>> particle 6 xor ctl.DBank BankSize tick ctl.DSeed p
     if eq plan 0 ::
@@ -108,34 +518,112 @@ decls :
         retrySource requests counts particle i
       ret
     put plans i plan
-    reservePath claims p plan priority p ctl.DSalt -
+    reservePath claims flowTail p plan payload.i plan flowToken cells p plan payload.i ctl.DSalt -
     ret
+  fn turnWater i g:r marks:r keys:r w:r fields:r particle tick ::
+    let at ++ FlowMask ++ << >>> particle 6 1 and >>> particle 5 1
+    let mask << 252645135 and particle 4
+    if ne and w.at mask mask ::
+      return 0
+    let p origin w particle; let torque 0; let energy 0; let shear -; let meanX 0; let meanY 0
+    let fade eq and ++ tick ++ >>> p 2 >>> p 15 15 0
+    for j 0 16 ::
+      let x and j 3; let y >>> j 2
+      let src ++ p ++ x ** S y
+      let slot :2 motionSlot src
+      if or ne read g src Water ne keys.slot 0 ::
+        return 0
+      if ne g.WetLive 0 ::
+        if ne understory g src 0 ::
+          return 0
+      let last marks.slot; let flow and last 63
+      if eq and last inv 63 motionKey ++ tick 1 ::
+        return 0
+      if and or ge flow 16 and inv fade eq >>> flow 3 1 eq and last inv 63 motionKey tick ::
+        let rx -- << x 1 3; let ry -- << y 1 3
+        if eq max abs rx abs ry 3 ::
+          let speed >>> :2 waterMomentum flow 3
+          set meanX ++ meanX ** speed :2 vx flow
+          set meanY ++ meanY ** speed :2 vx -- flow 2
+          if ge flow 16 ::
+            set shear +
+          let impulse -- ** rx :2 vx -- flow 2 ** ry :2 vx flow
+          set torque ++ torque ** speed impulse
+          set energy ++ energy ** speed speed
+    if or lt energy 12 lt abs torque 36 ::
+      let start ++ << TileLimit 6 >>> particle 2
+      let near or fields.start get fields ++ start 2
+      set near or near or get fields ++ start 4 get fields ++ start 6
+      if eq and near 1077952576 0 ::
+        return 0
+      let spin 0; let effort 0
+      for arm 0 4 ::
+        let d << arm 1; let hop neighbor 0 d
+        let joint ++ p ++ select or eq arm 1 eq arm 2 3 0 select ge arm 2 ** 3 S 0
+        let outside neighbor joint -- d 2
+        let mean ++ ** meanX :2 vx d ** meanY :2 vx -- d 2
+        for j 0 4 ::
+          let edge ++ outside ** j hop
+          let mark get marks :2 motionSlot edge
+          if and eq and mark inv 63 motionKey tick ge and mark 63 40 ::
+            if eq read g edge Water ::
+              let v ** >>> :2 waterMomentum mark 3 :2 vx -- mark d
+              let relative -- ** v 12 mean
+              if gt ** relative v 0 ::
+                set spin ++ spin relative; set effort ++ effort ** v v
+      if ge effort 16 ::
+        set shear +; set energy ++ energy >>> effort 2
+        set torque ++ torque div spin 4
+    if or or lt energy 12 lt abs torque 36 and inv shear ne abs torque 36 ::
+      return 0
+    return select gt torque 0 1 2
+  fn rollWater v marks:m q:m p tick bank sense ::
+    let step or motionKey ++ tick 1 8
+    for arm 0 4 ::
+      let joint ++ p ++ select or eq arm 1 eq arm 2 3 0 select ge arm 2 ** 3 S 0
+      let d << arm 1; let hop neighbor 0 d
+      let motion or step select eq sense 1 d xor d 4
+      for j 0 3 ::
+        let dest ++ joint ** hop ++ j select eq sense 1 1 0
+        put marks :2 motionSlot dest motion
+        atomOr q flagWord dest flagBit dest
+    markBit q bank block p; ret
   fn resolveFlow v ::
     let i gid 0
     if ge i ctl.DLive ::
       ret
     let plan plans.i
     if eq plan 0 ::
+      if and eq ctl.DRound 3 eq and payload.i or << 27 8 255 0 ::
+        let sense turnWater cells stamps claims work plans >>> payload.i 8 ctl.DStep
+        if ne sense 0 ::
+          put payload i or payload.i sense
       ret
     let p origin work >>> payload.i 8; let d and plan PosMask; let shard and i 4095
     let round min 1 ctl.DRound
     atomAdd counts ++ shard << round 12 1
-    if inv owns claims p plan priority p ctl.DSalt ::
+    if inv owns claims flowTail p plan payload.i plan flowToken cells p plan payload.i ctl.DSalt ::
       otherwise lt ctl.DRound 3 ::
         retrySource requests counts >>> payload.i 8 i
       ::
         activate queue xor ctl.DBank BankSize block p
       ret
     let v read cells p; let other read cells d
-    if and ne kind v Smoke ne kind v Steam ::
-      removed cells queue p kind v
+    otherwise eq >>> plan 29 5 ::
+      let hop neighbor 0 and >>> plan 26 7
+      let source flowTail p plan payload.i
+      for j 0 min runLength p d ++ 1 and >>> payload.i 2 63 ::
+        removed cells queue ++ source ** hop j Water
+    ::
+      if and ne kind v Smoke ne kind v Steam ::
+        removed cells queue p kind v
     if damp v ::
       moistureChanged queue d
     otherwise eq >>> plan 29 6 ::
       put payload i or payload.i v; moistureChanged queue d
       atomAdd state Absorbed 1
     ::
-      put payload i or and payload.i inv 255 xor v other
+      put payload i or and payload.i select eq >>> plan 29 5 inv 3 inv 255 xor v other
       if ne other Air ::
         atomAdd counts ++ 16384 shard 1
     if and ne ctl.FeedActive 0 or eq kind v Sand eq kind v Water ::
@@ -179,8 +667,14 @@ decls :
     if eq or plan delta 0 ::
       ret
     let p origin work >>> payload.i 8; let d and plan PosMask
+    if and eq plan 0 ne and delta 3 0 ::
+      rollWater stamps queue p ctl.DStep xor ctl.DBank BankSize delta
+      let at ++ FlowFlecks rem >>> :2 mix p 1 3072
+      atomMax state at or p << ++ 15 delta 26; ret
     if ne plan 0 ::
-      reservePath claims p plan 0 +
+      reservePath claims flowTail p plan payload.i plan 0 +
+      if eq >>> plan 29 5 ::
+        set delta and delta 3
     if eq delta 0 ::
       ret
     if eq and delta 15 0 ::
@@ -195,9 +689,32 @@ decls :
     if and eq ctl.DRound 0 or eq k Smoke eq k Steam ::
       if eq and hash p ctl.DStep ctl.DSeed 7 0 ::
         set change -- delta 16
-    applyByte cells p delta; applyByte cells d change
     let step motionKey ++ ctl.DStep 1; let bank xor ctl.DBank BankSize
-    put stamps :2 motionSlot d or step select ge speed 6 0 >>> plan 26
+    if eq speed 5 ::
+      let width runLength p d; let dir and >>> plan 26 7; let hop neighbor 0 dir
+      let size ++ and >>> payload.i 2 63 1; let src flowTail p plan payload.i
+      let force select eq width 1 1 max min width 4 select gt size 48 4 select ge size 8 3 1
+      let velocity or << select eq force 1 1 ++ force 3 3 dir
+      for j 0 size ::
+        let dest -- d ** hop j
+        if lt j width ::
+          applyByte cells ++ src ** hop j Water; applyByte cells dest Water
+        if eq and j 7 0 ::
+          markBit queue bank block dest
+        put stamps :2 motionSlot dest or step velocity
+        atomOr queue flagWord dest flagBit dest
+      pulseEnds queue bank src ++ src ** -- min width size 1 hop
+      let axis select eq and dir 2 0 and d 8191 >>> d 13
+      let along select eq and dir 4 0 axis neg axis
+      let phase and -- along ** ctl.DStep width 7
+      let speck -- d ** hop min phase -- size 1
+      let at ++ FlowFlecks rem >>> :2 mix speck 1 3072
+      let trail or << dir 1 min 1 -- width 1
+      atomMax state at or speck << trail 26
+      pulseEnds queue bank p d; ret
+    applyByte cells p delta; applyByte cells d change
+    let motion select ge speed 6 0 >>> plan 26
+    put stamps :2 motionSlot d or step motion
     atomOr queue flagWord d flagBit d
     if or eq speed 6 eq and delta 15 xor Sand Water ::
       put stamps :2 motionSlot p step
@@ -208,7 +725,7 @@ decls :
       put ctl DOffered ++ ctl.DOffered ctl.DLive
     ::
       put ctl DRetried ++ ctl.DRetried ctl.DLive
-    put ctl DRound ++ ctl.DRound 1; ret
+    put ctl DRound ++ ctl.DRound 1; put ctl DLive 0; ret
   fn gatherIntakes v ::
     let rank gid 0; let laneID local 0
     let word >>> laneID 5; let bit << 1 and rank 31

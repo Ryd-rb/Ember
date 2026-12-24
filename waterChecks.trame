@@ -720,6 +720,40 @@ decls :
     write g inlet Water; paint s g q 0 x 840 0 Sand 432
     if or ne material g inlet Sand or inv :2 damp read g inlet eq q.Seeping 0 ::
       return 1462
+    let deep index C 2496; let roof sub deep S; let gap sub roof S
+    let tileID :2 block deep; let addr add WallBase >>> tileID 4
+    let saved g.addr; let ready g.WallReady
+    put g addr or saved << 1 << and tileID 15 1; put g WallReady 1
+    let density add :3 ambient s deep Vapour; let seen s.density
+    for side 0 4 ::
+      write g :3 neighbor deep << side 1 Rock
+    write g deep Water; paint s g q 0 C 2496 0 Lava 615
+    if or ne read g deep Water ne s.density seen ::
+      return 1463
+    write g add deep 1 Air; paint s g q 0 C 2496 0 Lava 615
+    if or ne read g deep rock ne material g add deep 1 Steam ::
+      return 1464
+    write g deep or Soil 160
+    ventPore s g q 0 deep 4
+    if or inv :2 damp read g deep ne s.density seen ::
+      return 1465
+    write g roof hot; write g gap Air
+    ventPore s g q 0 deep 4
+    if or :2 damp read g deep or ne material g gap Steam ne s.density seen ::
+      return 1466
+    put g addr saved
+    let slant index add C 1024 sub C 1024; let out add sub slant S 1
+    let t :2 block slant; let slot add WallBase >>> t 4; let prior g.slot
+    put g slot or prior << 1 << and t 15 1
+    write g slant or Soil 160; write g out Air
+    write g add slant 1 Rock; write g sub slant S Rock
+    ventPore s g q 0 slant 4
+    if or inv :2 damp read g slant ne material g out Air ::
+      return 1467
+    write g sub slant S Air; ventPore s g q 0 slant 4
+    if or :2 damp read g slant ne material g out Steam ::
+      return 1468
+    put g slot prior; put g WallReady ready
     return 0
   fn floodBeds i s:m g:m q:m ::
     blank s g q 4421

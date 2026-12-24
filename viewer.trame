@@ -1,7 +1,7 @@
 !g2 (
 name viewer
 bindings ::
-  words cells 19922960; words status 64
+  words cells 19988496; words status 64
 decls :
   fn triangle f4 i instance ::
     let p v2 float and << i 1 2 float and i 2

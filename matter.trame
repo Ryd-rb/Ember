@@ -72,19 +72,35 @@ decls :
     ::
       addCloud s p Steam
     ret
+  fn vaporGap i g:r p ::
+    let up ++ direction -- C col p -- C row p - 4
+    for j 0 4 ::
+      let d ++ up select eq j 0 0 select eq j 1 2 select eq j 2 neg 2 4
+      let dest neighbor p d
+      if and inside col dest row dest eq material g dest Air ::
+        return dest
+    return 0
   fn brushCell v s:m g:m q:m bank x y k seed counted:b ::
     let p index x y; let r hash x y seed; let old read g p; let v :4 deposit old k r
     if ne old v ::
       let prior kind old
+      let quenching or and eq prior Lava eq k Water and eq prior Water eq k Lava
+      let gas or quenching and eq prior Steam ne k Air
+      let trapped and and inv counted gas ne :3 wallKind g p 0
+      if trapped ::
+        let gap vaporGap g p
+        if eq gap 0 ::
+          ret
+        place g q bank gap select quenching cell Steam r old
       if and counted eq k Air ::
         if ne understory g p 0 ::
           clearPlant g p; loosen q p
-      otherwise or and eq prior Lava eq k Water and eq prior Water eq k Lava ::
+      otherwise quenching ::
         chillEdge s g q bank p p
-        if inv counted ::
+        if and inv counted inv trapped ::
           flashSteam s g q bank p r
       ::
-        if and inv counted and ne k Air and ne prior k or eq prior Steam eq prior Smoke ::
+        if and and inv counted inv trapped and ne k Air and ne prior k or eq prior Steam eq prior Smoke ::
           addCloud s p prior
         vacated g q p prior kind v
         write g p v; wake q bank x y
@@ -151,8 +167,24 @@ decls :
       if eq and Breath :2 bits k 0 ::
         ret
     ret
+  fn flowCorner b g:r p dir liquid:b ::
+    if eq and dir 1 0 ::
+      return +
+    let left read g neighbor p -- dir 1; let right read g neighbor p ++ dir 1
+    if or eq and Seal :2 bits kind left 0 eq and Seal :2 bits kind right 0 ::
+      return +
+    return and liquid or permeable left permeable right
   fn ventPore v s:m g:m q:m bank p r ::
     let dir ++ :2 nadir p 4; let u neighbor p dir; let layer 0
+    let backed ne :3 wallKind g p 0
+    if backed ::
+      let above u; let blocked inv flowCorner g p dir -
+      for j 0 4 ::
+        if eq material g above Lava ::
+          set blocked or blocked inv flowCorner g above dir -
+          set above neighbor above dir
+      if or blocked ne material g above Air ::
+        wetSite q p; ret
     place g q bank p and read g p 127
     put s Fumaroles ++ s.Fumaroles 1
     for j 0 5 ::
@@ -162,7 +194,7 @@ decls :
       if eq k Air ::
         if ge layer 2 ::
           let plume neighbor u dir
-          if and inside col plume row plume eq material g plume Air ::
+          if and and inside col plume row plume eq material g plume Air or inv backed flowCorner g u dir - ::
             let neck neighbor u ++ dir 4
             place g q bank plume read g neck; place g q bank neck cell Steam r
             put s Bursts ++ s.Bursts 1; ret
@@ -360,13 +392,6 @@ decls :
   fn incoming i q:r p tick ::
     let slot slotFor p; let v q.slot
     return select and eq >>> v 6 p eq tick get q ++ slot 1 and v 63 0
-  fn flowCorner b g:r p dir liquid:b ::
-    if eq and dir 1 0 ::
-      return +
-    let left read g neighbor p -- dir 1; let right read g neighbor p ++ dir 1
-    if or eq and Seal :2 bits kind left 0 eq and Seal :2 bits kind right 0 ::
-      return +
-    return and liquid or permeable left permeable right
   fn corner b g:r p dir ::
     return flowCorner g p dir eq material g p Water
   fn uptake i v ::

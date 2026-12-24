@@ -198,8 +198,14 @@ decls :
     let above or get scratch -- at 10 or get scratch -- at 11 get scratch -- at 9
     let across or get scratch -- at 1 get scratch ++ at 1
     let below or get scratch ++ at 10 or get scratch ++ at 9 get scratch ++ at 11
-    if ne and 194 or above or across below 0 ::
+    let faces or above or across below
+    if ne and 66 faces 0 ::
       return -
+    if ne and 128 faces 0 ::
+      let dest neighbor p :2 nadir p
+      let x -- and dest 8191 and p 8191; let y -- >>> dest 13 >>> p 13
+      if ne and 128 get scratch ++ at ++ x ** 10 y 0 ::
+        return -
     return eq incoming q p tick 0
   fn meltContact i g:r scratch:r at p v r ::
     if touchesHeat g scratch at p v r ::
@@ -259,6 +265,12 @@ decls :
     barrier
     if ne and Moves :2 bits kind v 0 ::
       atomOr shared ++ 2 >>> laneID 5 << 1 and laneID 31
+      if eq v Water ::
+        let side or get shared -- center 1 get shared ++ center 1
+        let ends or get shared -- center 10 get shared ++ center 10
+        let corners or or get shared -- center 11 get shared ++ center 11 or get shared -- center 9 get shared ++ center 9
+        if ne and 16 or corners or side ends 0 ::
+          atomOr shared 107 1
       let ordered linkedReaction shared queue p v ctl.DStep center ctl.DSeed
       if or eq ctl.DDev 65 ne ctl.DCheck 0 ::
         if ne select ordered 1 0 select complexCell cells queue p v ctl.DStep ctl.DSeed 1 0 ::
@@ -292,6 +304,7 @@ decls :
         atomOr shared >>> laneID 5 << 1 and laneID 31
     barrier
     if eq laneID 0 ::
+      put plans ++ << TileLimit 1 rank shared.107
       let maskAt ++ FlowMask << rank 1
       put work maskAt shared.2; put work ++ maskAt 1 shared.3
       if ne or shared.0 shared.1 0 ::
@@ -333,7 +346,7 @@ decls :
       set page ++ page 1
     let carry -- ctl.DCount first
     put ctl DFront first; put ctl DBacklog 0; put ctl DOrderedCost cost
-    put ctl DOrder events; put ctl DPosition 0; put ctl DQuiet 0
+    put ctl DOrder events; put ctl DPosition 0; put ctl DQuiet 0; put ctl DLive 0
     if ne carry 0 ::
       put ctl DTarget and ++ get work -- first 1 1 1048575
     let pagesNeeded >>> ++ ctl.DCount 255 8
@@ -356,6 +369,20 @@ decls :
     if and eq local 0 0 ne shared.0 0 ::
       atomAdd ctl DBacklog shared.0
     ret
+  fn escapeSteam b g:r p ::
+    if lt :2 radial p Sea ::
+      return -
+    let up ++ :2 nadir p 4
+    for step 0 2048 ::
+      if inv :5 flowCorner g p up - ::
+        return -
+      set p neighbor p up
+      if inv :3 inside and p 8191 >>> p 13 ::
+        return +
+      let k kind read g p
+      if and ne k Fire eq and Breath :2 bits k 0 ::
+        return -
+    return -
   fn reactSection v ::
     let bank xor ctl.DBank BankSize; let tick ctl.DStep; let start ctl.DPosition
     let indexID start; let used 0; let skipped 0
@@ -381,10 +408,17 @@ decls :
             if ne and Moves :2 bits kind value 0 ::
               if inv moved queue bank p ::
                 if and eq kind value Water eq and get stamps :2 motionSlot p inv 63 :2 motionKey tick ::
-                  let flow and get stamps :2 motionSlot p 63
+                  let flow :2 waterMomentum get stamps :2 motionSlot p
                   if ne flow 0 ::
                     rememberFlow queue p -- tick 1 and flow 7 >>> flow 3
-                update state cells queue bank p value tick state.Seed
+                let expires and eq kind value Steam and lt value 32 eq and :4 hash p tick state.Seed 7 0
+                otherwise expires ::
+                  otherwise escapeSteam cells p ::
+                    addCloud state p Steam; place cells queue bank p Air
+                  ::
+                    place cells queue bank p Water
+                ::
+                  update state cells queue bank p value tick state.Seed
                 if ne read cells p Air ::
                   put stamps :2 motionSlot p :2 motionKey ++ tick 1
           set pending and pending -- pending 1; set used ++ used 1

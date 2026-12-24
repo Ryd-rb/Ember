@@ -4,7 +4,7 @@ title 'Ember • Physical laws'
 graphics viewer
 kernels :29 planet orbit crust pockets clouds atmosphere matter support rubble hydraulics weather hydrology flora villageLife woodcraft industry rampart paths life depths underfolk raids commerce powers referenceSeed hands interface laws domains
 memory ::
-  events input; words cells 19922960; words status 64
+  events input; words cells 19988496; words status 64
 labels :0
 images :0
 report status

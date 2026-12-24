@@ -43,7 +43,7 @@ export function parse(log,n,suite=null){
       rows.push(v)
       continue
     }
-    assert.equal(v[2],8)
+    assert.equal(v[2],13)
     assert.equal(v[41],v[53],'incomplete due steps at '+index)
     assert(v[41]>=0&&v[41]<=5&&v[26]>=0&&v[26]<=1_000_000)
     assert(v[43]>=0&&v[43]<=v[131]*v[53])
@@ -69,6 +69,133 @@ export function check(rows,mode,seed=6221105) {
     const limit=mode%1_000_000
     for(const r of rows)assert.equal(r[131],limit)
     mode=Math.floor(mode/1_000_000)
+  }
+  if(mode>=440&&mode<=457){
+    const packet=mode<445||mode>=450,jet=mode===449
+    const [x,y]=mode===443||mode===447?[3344,640]:[441,442,444,446].includes(mode)?
+      [1584,2944]:mode===448?[2272,2336]:[0,3376]
+    const radius=Math.hypot(x,y)
+    const start=packet?Math.hypot(mode===443?x:x+23,mode===443?y+23:y):
+      jet?radius:radius+15+([446,448].includes(mode)?24:12)
+    const limit=Math.ceil((start+10+(mode===444?8:0))**2)
+    for(const [i,r] of rows.entries()){
+      assert.deepEqual([r[8],r[42],r[53],r[150],r[151]],[i+1,0,1,mode,0])
+      assert.deepEqual([r[10],r[102]],[r[152],r[152]],'airborne water budget')
+      if(packet||jet)assert.equal(r[10],jet?1:mode===444?192:48)
+      if(!packet&&!jet&&i>=16)assert.equal(r[10],rows[15][10])
+      assert(Math.max(r[168],r[175])<=limit,'unsupported water gained altitude at tick '+(i+1))
+      if(packet&&i>=12)assert.equal(r[174],0,'packet still at launch height')
+      // Gravity is radial. Height along just one map axis is misleading off the poles.
+      if(!jet&&i>=(packet?40:95)){
+        assert(Math.max(r[168],r[175])<(radius-10)**2,'airborne current failed to come down')
+      }
+    }
+    if(mode>=450){
+      const reach=mode===450||mode===452||mode===456
+      const supports=mode<452||mode>=456?1:mode===455?23:22
+      assert.deepEqual([rows[0][103],rows[0][155],end[103]],[supports,reach?2:0,0],
+        'only a strong current with a nearby ledge can sustain a sheet over the lip')
+    }
+    if(jet)assert.deepEqual(rows.slice(0,8).map(r=>r[155]),[4,7,9,10,9,7,4,0],'pressure jet must fall back')
+    if(packet){
+      assert.equal(end[173],0,'water must fall away from the launch point')
+      assert(end[170]>=60,'falling front did not advance')
+    }
+  }
+  if(mode===430){
+    assert.deepEqual([end[10],end[13],end[102],end[110],end[122],end[123]],[1,0,1,0,1,1],
+      'tall cave must condense locally and keep the plant')
+  }
+  if(mode>=431&&mode<=437){
+    const total=mode>=434&&mode<=436?16:28
+    for(const [i,r] of rows.entries()){
+      const closed=mode!==433&&mode!==435&&!(mode===432&&i>=32)
+      assert.deepEqual([r[8],r[42],r[53],r[150],r[151]],[i+1,0,1,mode,0])
+      assert.deepEqual([r[10],r[11]+r[17],r[13],r[15],r[103]],[total,total,0,0,90+4*Number(closed)],
+        'chamber inventory at tick '+(i+1))
+      assert.deepEqual([r[171],r[172]],[r[102],r[110]],'escaped chamber')
+      if(closed)assert.equal(r[169],0,'steam crossed a rock plug')
+      if(closed&&(mode===431||mode===432)&&i>=2)assert.equal(r[168],total,'confined hot water')
+      if(mode===437)assert.deepEqual([r[170],r[110]],[0,0],'ungenerated heat source')
+      if((mode===434||mode===436)&&i>=12){
+        assert(r[110]>0&&r[110]<total,'closed chamber lost phase balance at '+(i+1))
+        assert.equal(r[170],mode===434?8:15)
+      }
+    }
+    const opening=mode===432?32:0
+    if((mode===433||mode===432)&&rows.length>opening+16){
+      assert(rows[opening+1][110]>0,'no flash on pressure relief')
+      assert(rows[opening+16][169]>0,'steam did not rise through the vent')
+      assert(end[110]>=total/2,'hot exposed water stayed put')
+    }
+    if(mode===435&&rows.length>=60)assert(end[169]>4,'vent did not relieve saturation')
+  }
+  if(mode>=425&&mode<=428){
+    const sign=mode===425?1:mode===426?2:0
+    assert.deepEqual([end[10],end[151],end[152],end[155]],[20,0,sign,sign?12:0],'edge shear, threshold or wall')
+  }
+  if(mode===423||mode===424){
+    const deep=mode===423
+    assert.deepEqual([end[10],end[151],end[153],end[155]],[deep?16:14,0,deep?8:4,deep?8:7],'head and run length')
+  }
+  if(mode===419)assert.deepEqual([end[151],end[152],end[153],end[155]],[0,72,104,114],'compression and shear')
+  if(mode===420){
+    for(const r of rows)assert.deepEqual([r[10],r[102],r[57],r[58],r[151]],[128,128,0,0,0])
+    assert.deepEqual([rows[0][152],rows[0][153],rows[0][155]],[2,4,84],'current crossing a tile boundary')
+    if(rows.length>=32)assert.equal(end[155],0,'undriven current did not decay')
+  }
+  if(mode===421||mode===422){
+    assert.deepEqual([end[10],end[151],end[153],end[155]],[3,0,2,mode===421?40:44],'shear slows the emerging jet')
+  }
+  if(mode===415)assert.deepEqual([end[151],end[152],end[155],end[102],end[103]],[0,16,15,48,0],'vent under free fall')
+  if(mode>=410&&mode<=414){
+    // Top-row shear in both directions. Uniform motion, insufficient
+    // energy and an obstructed interior must all stay still.
+    const turn=mode===410?1:mode===411?2:0
+    const water=mode===414?15:16
+    for(const [i,r] of rows.entries()){
+      assert.deepEqual([r[8],r[10],r[102],r[103]],[i+1,water,water,36-water])
+      assert.deepEqual([r[57],r[58],r[128],r[152],r[155]],[0,0,0,turn*Math.min(i+1,16),i>=16||!turn?0:12])
+    }
+  }
+  if(mode>=400&&mode<408){
+    // Opposite sloping banks, a lidded shaft, a dam break with and
+    // without an obstacle, still water, deep banks and a quarter turn.
+    const water=[6096,6096,6096,6840,6584,6080,8848,6096][mode-400]
+    const sealed=mode>=402&&mode<=405
+    const rock=670+32*Number(sealed)+256*Number(mode===404)
+    for(const [i,r] of rows.entries()){
+      assert.deepEqual([r[8],r[42],r[53],r[150],r[151],r[154]],[i+1,0,1,mode,0,i+1])
+      assert.deepEqual([r[10],r[11],r[102],r[103],r[174],r[180]],
+        [water,water,water,rock,water,0],'basin material or wall at tick '+(i+1))
+      if(sealed)assert.equal(r[168],0,'water below the lid')
+      assert(r[168]>=0&&r[168]<=2048&&r[169]<=Math.min(1024,r[168]))
+      assert(r[170]<=32&&r[171]<=32&&r[172]<=512)
+      assert(r[155]<=79&&r[153]*190>=(water-r[168])**2,'inconsistent column gauge')
+      assert(Math.abs(r[173])<=water-r[168]&&r[179]<=water)
+      if(mode===404){
+        const turns=r[152]&65535,lee=r[152]>>>16
+        assert(lee<=turns&&turns*12<=water*r[8],'excess rotation')
+      }
+      if(mode===405)assert.deepEqual([r[155],r[179],r[57],r[58],r[152]],[33,0,0,0,0],'calm water')
+    }
+    if(mode===400||mode===401||mode===407){
+      // A full shaft beneath a high bank is still a failed release.
+      for(const [tick,spread] of [[120,12],[240,3]]){
+        if(rows.length<tick)continue
+        const r=rows[tick-1],left=water-r[168]
+        assert(190*r[153]-left**2<=(190*spread)**2,'uneven water surface at tick '+tick)
+      }
+    }
+    if(!sealed&&rows.length>=120){
+      assert(rows[29][169]>=64&&rows.slice(0,30).some(r=>r[170]>=8),'dry shaft center')
+      assert(rows[119][168]>=1844&&end[168]===2048,'shaft still empty')
+    }
+    if(mode===403&&rows.length>=360){
+      const surplus=Math.max(...rows.slice(0,120).map(r=>-r[173]))
+      assert(surplus>water*.04&&Math.abs(end[173])<water*.01,'wave must overshoot and settle')
+    }
+    if(mode===404&&rows.length>=240)assert(end[152]>>>16,'no roll behind the obstacle')
   }
   if(mode===328){
     // G clears held contacts and the fractional accumulator. A press
@@ -361,6 +488,10 @@ export function check(rows,mode,seed=6221105) {
       wet=Math.max(wet,r[153])
       thermal=Math.max(thermal,r[85])
     }
+    if(!clocked&&!taskOnly&&seed===6221105&&rows.length>=720){
+      const peak=Math.max(...rows.slice(0,720).map(r=>r[151]&127))
+      assert.equal(peak,[46,58,46,126,62][mode-85],'reference release height')
+    }
     if(end[8]>=release+256){
       assert(rows.some(r=>r[151]>>>7),'material reached the catch basin')
       if(mode===86)assert(end[128]>0,'connected flow')
@@ -503,6 +634,11 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2],[331,2],[332,1],[333,1],[334,1],[335,1],[336,1],[337,1],[338,1],[339,1],[340,1],[341,1],[342,1],[343,1],[344,1],[345,1],[346,1],[347,1],[348,1],[349,1],[350,1],[351,1],[352,1],[353,1],[354,1],[355,1],
       [356,1],[357,2],[358,1],[359,1],[360,1],[361,1],[362,1],[363,1],[364,1],[365,1],[366,9],[367,1],[368,1],[369,1],[370,1],[371,1],
       [382,1],[383,1],[384,1],[385,2],[386,2],[387,1],[388,1],[389,1],[390,1],[391,1],[392,1],[393,1],[394,1],[395,1],[396,1],[397,1],[398,1],[399,1])
+    scenes.push([400,240],[401,240],[402,180],[403,360],[404,240],[405,120],[406,180],[407,240],[408,1],[409,1],
+      [410,24],[411,24],[412,24],[413,24],[414,24],[415,1],[416,1],[417,1],[418,1],[419,1],[420,32],[421,1],[422,1],[423,1],[424,1],[425,1],[426,1],[427,1],[428,1],
+      [430,1],[431,40],[432,96],[433,64],[434,256],[435,96],[436,192],[437,40],
+      [440,64],[441,64],[442,64],[443,64],[444,64],[445,112],[446,112],[447,112],[448,112],[449,24],[450,64],[451,64],[452,64],[453,64],
+      [454,64],[455,64],[456,64],[457,64])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -526,7 +662,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           assert.equal(r[165]+r[167],0)
           if((id>=382&&id<=384)||id===389){
             // Gas on the uphill side cannot be displaced, in either hemisphere.
-            // Rule 8 keeps the source in the ordered pass.
+            // Keep the source in the ordered pass even if the gas is uphill.
             assert.deepEqual([r[49],r[57],r[58],r[108]],[1,0,0,1])
           }
           if(id===385||id===386||id===391){
@@ -537,6 +673,15 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           }
           if(id===387||id===388)assert.deepEqual([r[49],r[108],r[57],r[58]],[1,1,0,0])
           if(id===390)assert.deepEqual([r[49],r[105],r[57],r[58]],[1,1,0,0])
+          if(id>=416&&id<=418){
+            // Spill from a submerged stem through air or leaves. Side soil stays dry.
+            assert.deepEqual([r[102],r[106],r[122],r[128]],[1,Number(id!==418),Number(id!==416),0])
+          }
+          if(id===408||id===409){
+            // Equally high banks and two low outlets favor the left walk.
+            // A higher right bank and lower right outlet must win both comparisons.
+            assert.deepEqual([r[102],r[103],r[128],r[129],r[130]],[id===408?1480:1458,209,1,1,0])
+          }
           if(id===392||id===393){
             // A preceding grain opens a pocket within a tile or across its edge.
             assert.deepEqual([r[49],r[101],r[102],r[122],r[123]],[id===392?1:2,1,1,0,1])

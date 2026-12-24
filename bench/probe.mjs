@@ -10,14 +10,24 @@ import {run,craftedTypes} from './world.mjs'
 
 const [kind,...paths]=process.argv.slice(2)
 const series=kind==='sustained'
-assert(series?paths.length===4:['seed','behavior','tasks'].includes(kind)?paths.length===2:
+assert(series?paths.length===4:['seed','behavior','tasks','present'].includes(kind)?paths.length===2:
   ['observe','time','race'].includes(kind)&&paths.length===3,
-       'probe.mjs seed|behavior|tasks REFERENCE DEVICE, observe|time|race ORIGINAL_OR_DEVICE SERVICE TRANSFERS, or sustained DEVICE SERVICE TRANSFERS TUNED_SERVICE')
+       'probe.mjs seed|behavior|tasks REFERENCE DEVICE, present ORIGINAL DEVICE, observe|time|race ORIGINAL_OR_DEVICE SERVICE TRANSFERS, or sustained DEVICE SERVICE TRANSFERS TUNED_SERVICE')
 const [original,service,transfers,tuned]=paths.map(x=>resolve(x))
 const digest=file=>createHash('sha256').update(readFileSync(file)).digest('hex')
 const sources=paths.map(digest)
 for(const [i,file] of paths.entries())console.log(file,sources[i])
 const seed=6221105
+function readTimes(output,label,n){
+  const row=output.split(/\r?\n/).find(line=>line.startsWith(label+' n='))
+  assert(row,'missing '+label)
+  const values=row.slice(label.length).match(/^ n=(\d+) median=([\d.]+)ms p95=([\d.]+)ms p99=([\d.]+)ms max=([\d.]+)ms$/)
+  assert(values,label)
+  const [count,median,p95,p99,worst]=values.slice(1).map(Number)
+  assert.equal(count,n)
+  assert(0<=median&&median<=p95&&p95<=p99&&p99<=worst)
+  return {median,p95,p99,worst}
+}
 function profile(exe,mode,n,sample=false,planet=seed) {
   const args=['--profile',String(n),'--seed',String(planet),'--case',String(mode)]
   if(sample)args.push('--samples')
@@ -41,9 +51,56 @@ function profile(exe,mode,n,sample=false,planet=seed) {
     assert.equal(values.length,n)
     assert.equal(values.reduce((a,b)=>a+b,0),sum)
   }
-  const median=Number(r.stdout.match(/^CPU workload .*median=([\d.]+)ms/m)?.[1])
-  assert(Number.isFinite(median))
-  return {values,sum,ms,median}
+  return {values,sum,ms,...readTimes(r.stdout,'CPU workload',n)}
+}
+function measureTask(task){
+  const run=limit=>{
+    const times=[]
+    let elapsed=0
+    do{
+      const r=task()
+      assert(r.minWork>0&&r.minWork<=r.ms)
+      times.push(r)
+      elapsed+=r.minWork
+    }while(elapsed<limit)
+    return {times,elapsed}
+  }
+  const start=new Date().toISOString()
+  const warm=run(10000)
+  const {times,elapsed}=run(60000)
+  return {start,warm,times,elapsed}
+}
+// Compare the two players over the same sequence of submitted workloads.
+// The timers start after input polling and end at the return from present.
+// Neither build can observe display scanout. Both run without sample output.
+function presented(exe,mode,device,expected){
+  const n=720
+  const args=['--probe',String(n),'--workload','--seed',String(seed),'--case',String(mode)]
+  if(device)args.push('--frame-times')
+  const start=performance.now()
+  const p=spawnSync(exe,args,{encoding:'utf8',windowsHide:true,timeout:240000})
+  if(p.error)throw p.error
+  const ms=performance.now()-start
+  assert.equal(p.status,0,p.stderr.slice(-1200))
+  const output=p.stdout+'\n'+p.stderr
+  assert.doesNotMatch(output,/VUID-|device compute fault mask|timing samples dropped|[Vv]alidation [Ee]rror/)
+  assert.match(output,/^Vulkan device: AMD Radeon\(TM\) 890M Graphics /m)
+  const init=output.match(/1920x1080 seed=6221105 initialization=([\d.]+)(s|ms|µs) /)
+  assert(init)
+  const initMs=Number(init[1])*({s:1000,ms:1,µs:0.001}[init[2]])
+  if(device){
+    assert.match(output,/^submitted=720 retries=0\r?$/m)
+    const row=output.match(/^device report ([-\d ]+)\r?$/m)[1].split(' ').map(Number)
+    assert.equal(row.length,192)
+    assert.deepEqual([0,1,4,8,21,22,42,61,158].map(i=>row[i]),[0,0,seed,n,1920,1080,0,expected,0])
+    readTimes(output,'GPU graphics',n)
+  }else{
+    assert.match(output,/^presented=720 /m)
+    assert(output.includes('workload case='+mode+' sum='+expected+' retries=0'))
+  }
+  const host=readTimes(output,device?'host submit through present':'update through present',n)
+  const gpu=readTimes(output,device?'GPU frame execution':'GPU commands',n)
+  return {ms,minWork:n/2*(host.median-0.001),initMs,host,gpu}
 }
 const old=[1737604,3602873,492819,730560,2047]
 if(kind==='seed'){
@@ -79,16 +136,49 @@ if(kind==='seed'){
         rain:last[67],evaporated:last[68],raids:last[70],craftedTypes:craftedTypes(last[92]),deals:last[80]}))
     }
   }
-  const n=3840
-  const cpu=profile(original,31,n,true)
-  const rows=run(service,n,31,['--frame-times'])
-  // One observation per step, 64 steps per journal cycle. Never
-  // substitute the GPU totals for the original CPU expectations.
-  for(const i of [64,960,1920,n]){
-    const frozen=cpu.values.slice(i-64,i)
-    const current=rows.slice(i-64,i).map(r=>r[60])
-    assert.equal(frozen[0],current[0])
-    console.log('journal',JSON.stringify({step:i,cpu:frozen,gpu:current}))
+  // Channel 17 accumulates incidents lasting three consecutive walker
+  // turns. Check all 135 journal cycles over one day on each planet.
+  for(const planet of [seed,20261222,-123456789]){
+    const n=8640
+    const a=profile(original,31,n,true,planet).values
+    const rows=run(service,n,31,['--frame-times'],planet)
+    const b=rows.map(r=>r[60])
+    for(const [i,r] of rows.entries()){
+      assert.equal(r[4],planet)
+      assert.equal(r[8],i+1)
+      assert.equal(r[42],0)
+      assert.equal(r[158],0)
+    }
+    for(let i=0;i<n;i+=64){
+      for(const values of [a,b]){
+        assert.equal(values[i],i+1)
+        const result=values[i+17]
+        assert.equal(result&65535,0,'unsupported walker at step '+(i+18))
+        assert((result>>>16)<3,'unsupported group or sustained gap')
+      }
+      const step=i+64
+      if(step===n||planet===seed&&[64,960,1920,3840].includes(step)){
+        console.log('journal',JSON.stringify({planet,step,cpu:a.slice(i,step),gpu:b.slice(i,step)}))
+      }
+    }
+  }
+}else if(kind==='present'){
+  const modes=[2,3],targets=new Map()
+  for(const mode of modes){
+    const rows=run(service,720,mode,['--frame-times'])
+    targets.set(mode,rows.at(-1)[61])
+  }
+  for(const trial of [1,2,3]){
+    for(const mode of trial===2?modes.slice().reverse():modes){
+      for(const device of trial===2?[true,false]:[false,true]){
+        const player=device?service:original
+        const target=device?targets.get(mode):old[mode]
+        const {start,warm,times,elapsed}=measureTask(()=>presented(player,mode,device,target))
+        console.log('presented',JSON.stringify({trial,mode,device,start,finish:new Date().toISOString(),
+          target,warmLowerMs:warm.elapsed,lowerMs:elapsed,frames:times.length*720,
+          initMs:stats(times.map(r=>r.initMs)),windows:times.map(({host,gpu})=>({host,gpu}))}))
+      }
+    }
   }
 }else if(kind==='tasks'){
   const failures=[]
@@ -114,7 +204,8 @@ if(kind==='seed'){
         peakWetPages:Math.max(...rows.map(r=>r[122])),quenched:last[85],steamPeak:Math.max(...rows.map(r=>r[17])),
         lastObservedActivity:1+rows.findLastIndex(r=>r[57]+r[58]+r[46]+r[48]+r[49]>0)}))
       assert(a.first&&b.first)
-      if(a.target)assert(b.target,'CPU reached a target the GPU missed')
+      assert(a.target&&b.target,'missing physical completion')
+      assert.equal(b.peakHeight,a.peakHeight,'material peak height changed')
       if(mode===91)assert.deepEqual(gpu,cpu.values,'structural progress changed')
       const args=['--probe',String(n),'--seed',String(seed),'--case',String(mode+100),
         '--workload','--samples','--frame-times']
@@ -223,7 +314,8 @@ if(kind==='seed'){
           }
           const r=profile(binary,id,ticks)
           assert.equal(r.sum,ticks*81920)
-          return {ms:r.ms,minWork:Math.floor(ticks/2)*(r.median-0.001),median:r.median}
+          return {ms:r.ms,minWork:Math.floor(ticks/2)*(r.median-0.001),
+            median:r.median,p95:r.p95,p99:r.p99,worst:r.worst}
         }
         suites.push({mode,name,task,ticks:render?finish.ticks:ticks,moved:render?finish.moved:moved})
       }
@@ -231,24 +323,13 @@ if(kind==='seed'){
     const records=[]
     for(const trial of [1,2,3]){
       for(const {mode,name,task,ticks,moved} of (trial===2?suites.slice().reverse():suites)){
-        const run=limit=>{
-          const times=[]
-          let elapsed=0
-          do{
-            const r=task()
-            assert(r.minWork>0&&r.minWork<=r.ms)
-            times.push(r)
-            elapsed+=r.minWork
-          }while(elapsed<limit)
-          return {times,elapsed}
-        }
-        const start=new Date().toISOString()
-        const warm=run(10000)
-        const {times,elapsed}=run(60000)
+        const {start,warm,times,elapsed}=measureTask(task)
         const record={trial,start,finish:new Date().toISOString(),mode,name,ticks,moved,
           warmLowerMs:warm.elapsed,lowerMs:elapsed,completionMs:stats(times.map(r=>r.ms)),
           minimumMs:stats(times.map(r=>r.minWork)),
-          stepMedianMs:name==='render'?null:stats(times.map(r=>r.median))}
+          stepMedianMs:name==='render'?null:stats(times.map(r=>r.median)),
+          slowestStepMs:name==='render'?null:Object.fromEntries(['p95','p99','worst']
+            .map(key=>[key,Math.max(...times.map(r=>r[key]))]))}
         console.log('sustained',JSON.stringify(record))
         records.push(record)
       }
@@ -273,11 +354,11 @@ if(kind==='seed'){
     const cpu=()=>targets.map(target=>{
       const ticks=1+counts.findIndex(v=>v>=target)
       assert(ticks>0,'CPU did not finish '+id)
-      const {sum:tiles,ms,median}=profile(service,id,ticks)
+      const {sum:tiles,ms,median,p95,p99,worst}=profile(service,id,ticks)
       assert(tiles>0&&tiles<=ticks*cap)
       // Truncated median times at least half the sample count gives
       // a conservative lower bound independent of process startup.
-      return {target,ticks,moved:counts[ticks-1],tiles,ms,median,floorMs:median*(ticks-Math.ceil(ticks/2)+1)}
+      return {target,ticks,moved:counts[ticks-1],tiles,ms,median,p95,p99,worst,floorMs:Math.floor(ticks/2)*(median-0.001)}
     })
     for(let trial=1;trial<=3;trial++){
       const tests=[cpu,()=>gpu(id,n,false),()=>gpu(id,n,true)]
