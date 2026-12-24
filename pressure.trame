@@ -32,6 +32,11 @@ PoolHead 5677
 PoolExtra 5678
 PoolAlias 5679
 DForecast 72
+DOrderedPools 74
+DCompare 75
+DParallelPools 76
+PoolEffects 7360
+PoolClear 4194304
 )
 decls :
   fn prediction i changes:r p before ::
@@ -180,7 +185,11 @@ decls :
         put status 187 max status.187 age
       put status 188 max status.188 n
     launch pressureJobs count 1 1; launch pressureSweep count 1 1
+    let parallel or eq ctl.DCompare 2 and eq ctl.DCompare 0 and eq ctl.DCheck 0 ne ctl.DDev 65
+    put ctl DOrderedPools select parallel 0 count
+    launch poolPages select parallel >>> ++ count 127 7 0 1 1
     for j 0 16 ::
+      put streams ++ PoolEffects j 0
       put streams ++ PoolRetry j 0
     launch queueStamps >>> ++ max 0 -- n ctl.DPending 255 8 1 1
     ret
@@ -417,6 +426,90 @@ decls :
         if and ne dest 0 ne queue.Outflow get streams ++ at 4 ::
           put status 1 8
     ret
+  fn jetFlow i src dest jet ::
+    if ne jet and ++ nadir dest 4 7 ::
+      return 0
+    let pressure -- potential src potential dest
+    let radius max 1 max abs -- col dest C abs -- row dest C
+    if lt pressure ** radius 10 ::
+      return 0
+    let speed select ge pressure ** radius 32 4 select ge pressure ** radius 18 3 2
+    return or << speed 3 jet
+  fn checkPoolPrefix v ::
+    let i gid 0; let count ctl.DDischarge
+    if ge i count ::
+      ret
+    let at << i 3; let record ++ PoolHistory << i 2
+    let dest get streams ++ at 2; let src get streams ++ at 3
+    let conflict get streams ++ at 7
+    let exact and eq dest get requests ++ record 3 or eq dest 0 eq src get requests ++ record 2
+    if or inv exact or ne and conflict 1 0 ge cells.WetLive -- WetLimit count ::
+      atomMax ctl DOrderedPools -- count i; ret
+    let wake ne and pressureCell cells claims streams.at << ++ i 1 2 15 Water
+    let flags select wake 1024 0
+    if ne dest 0 ::
+      let old pressureCell cells claims dest << i 2
+      let v :3 read cells src
+      if ne and v 15 Water ::
+        atomMax ctl DOrderedPools -- count i; ret
+      let saved Air
+      if ne cells.WetLive 0 ::
+        set saved :3 understory cells src
+        if eq old Air ::
+          set old :3 understory cells dest
+      let layer :2 permeable old
+      if and inv layer eq and Breath :2 bits and old 15 0 ::
+        atomMax ctl DOrderedPools -- count i; ret
+      let top neighbor src ++ 4 nadir src; let k material cells top
+      let release ne and Buoyant :2 bits k 0
+      if and ne cells.WetLive 0 ne and Carriers :2 bits k 0 ::
+        if ne :3 understory cells top 0 ::
+          set release +
+      if release ::
+        set flags or flags 512
+      let leave saved
+      otherwise and ne old Air inv layer ::
+        set flags or flags 256; set leave old
+      ::
+        if ne saved Air ::
+          set flags or flags PoolClear
+        if layer ::
+          set flags or flags << old 24
+      let refill >>> claims.src 11
+      set flags or flags or xor v leave << refill 11
+      let flow jetFlow src dest get streams ++ at 4
+      put requests ++ record 1 or flow << xor v old 8
+    put requests record flags; ret
+  fn dischargePrefix v ::
+    let i gid 0; let count -- ctl.DDischarge ctl.DOrderedPools
+    if ge i count ::
+      ret
+    let at << i 3; let record ++ PoolHistory << i 2
+    let inletID block streams.at; let flags requests.record
+    let bank xor ctl.DBank BankSize
+    atomAnd queue ++ IntakeMask >>> inletID 5 inv << 1 and inletID 31
+    if ne and flags 1024 0 ::
+      activate queue bank inletID
+    let dest get streams ++ at 2
+    if eq dest 0 ::
+      ret
+    let src get streams ++ at 3; let effect get requests ++ record 1; let flow and effect 63
+    let delta and flags 255; let tag :2 motionKey ++ ctl.DStep 1
+    atomAnd claims src 0; atomAnd claims dest 0
+    applyByte cells src delta; applyByte cells dest >>> effect 8
+    let refill and >>> flags 11 2047
+    if or eq refill 0 ge refill << count 2 ::
+      put stamps :2 motionSlot src tag
+    put stamps :2 motionSlot dest or tag flow
+    if ne or flow >>> flags 22 0 ::
+      markBit streams PoolEffects i
+    if ne and flags 256 0 ::
+      atomOr queue :2 flagWord src :2 flagBit src
+    if ne and flags 512 0 ::
+      supportChanged queue src
+    atomOr queue :2 flagWord dest :2 flagBit dest
+    disturb queue bank src; disturb queue bank dest
+    atomAdd ctl DInitial 1; ret
   fn applyPools v ::
     let bank xor ctl.DBank BankSize
     let count ctl.DDischarge; let revised 0
@@ -424,7 +517,28 @@ decls :
     put ctl DSearched ++ ctl.DSearched count
     put queue Headers -- queue.Headers count; put ctl DPending queue.Headers
     put queue FirstIn and ++ queue.FirstIn count 16383
-    for i 0 count ::
+    let prefix -- count ctl.DOrderedPools
+    if gt prefix 0 ::
+      if ne ctl.DCompare 0 ::
+        put ctl DParallelPools ++ ctl.DParallelPools prefix
+      for word 0 >>> ++ prefix 31 5 ::
+        let pending get streams ++ PoolEffects word
+        while ne pending 0 ::
+          let i or << word 5 firstbit pending
+          let dest get streams ++ << i 3 2
+          let record ++ PoolHistory << i 2; let flags requests.record
+          if ne and flags PoolClear 0 ::
+            clearPlant cells get streams ++ << i 3 3
+          let layer >>> flags 24
+          if ne layer Air ::
+            keepPlant cells dest layer
+          let flow and get requests ++ record 1 63
+          if ne flow 0 ::
+            rememberFlow queue dest ctl.DStep and flow 7 >>> flow 3
+          set pending and pending -- pending 1
+    if ne ctl.DProfile 0 ::
+      put status 150 ++ status.150 prefix; put status 151 ++ status.151 ctl.DOrderedPools
+    for i prefix count ::
       let at << i 3; let inletPos streams.at
       unset queue IntakeMask block inletPos
       let src get streams ++ at 3; let dest get streams ++ at 2; let jet get streams ++ at 4
@@ -484,15 +598,12 @@ decls :
           put streams ++ Corrections revised src; set revised ++ revised 1
           put streams ++ Corrections revised dest; set revised ++ revised 1
       if ne dest 0 ::
-        let pressure -- potential src potential dest
-        let radius max 1 max abs -- col dest C abs -- row dest C
+        let flow jetFlow src dest jet
         exchange cells queue bank src dest
         let tag :2 motionKey ++ ctl.DStep 1
-        put stamps :2 motionSlot src tag; put stamps :2 motionSlot dest tag
-        if and eq jet and ++ nadir dest 4 7 ge pressure ** radius 10 ::
-          let speed select ge pressure ** radius 32 4 select ge pressure ** radius 18 3 2
-          rememberFlow queue dest ctl.DStep jet speed
-          put stamps :2 motionSlot dest or tag or << speed 3 jet
+        put stamps :2 motionSlot src tag; put stamps :2 motionSlot dest or tag flow
+        if ne flow 0 ::
+          rememberFlow queue dest ctl.DStep and flow 7 >>> flow 3
         put ctl DInitial ++ ctl.DInitial 1
       if ne material cells inletPos Water ::
         schedule queue bank block inletPos

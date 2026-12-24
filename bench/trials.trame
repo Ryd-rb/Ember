@@ -4,6 +4,12 @@ const ()
 decls :
   fn prepareTrial v ::
     put ctl DCheck 5
+    if or eq ctl.DDev 372 eq ctl.DDev 373 ::
+      put ctl DCompare -- ctl.DDev 371
+      put ctl DDev 1; put ctl DCheck 0; ret
+    if and ge ctl.DDev 374 le ctl.DDev 381 ::
+      put ctl DCompare select eq and -- ctl.DDev 374 2 0 2 1; put ctl DCheck 0
+      put ctl DDev ++ 350 and ctl.DDev 1
     if eq ctl.DDev 328 ::
       ret
     if or eq ctl.DDev 321 eq ctl.DDev 322 ::
@@ -31,6 +37,8 @@ decls :
     let id ctl.DDev; let frame input.14
     if eq id 328 ::
       put status 150 id; ret
+    if or eq input.15 372 eq input.15 373 ::
+      ret
     if or eq input.15 321 eq input.15 322 ::
       if and eq input.15 321 lt rem state.Tick 480 240 ::
         flood state cells queue
@@ -377,7 +385,15 @@ decls :
           rawWrite cells :3 index right y Water
       for x left ++ right 1 ::
         rawWrite cells :3 index x 350 Water
-      rawWrite cells :3 index right 351 select eq id 350 Air Smoke
+      let out :3 index right 351
+      rawWrite cells out select eq id 350 Air Smoke
+      if ge input.15 378 ::
+        let source :3 index right 344; let feeder :3 index left 320
+        rawWrite cells source LivingWood; write cells source or Water 64
+        rawWrite cells feeder LivingWood; write cells feeder or Water 32
+        rawWrite cells out Leaves
+        if eq id 351 ::
+          write cells out Water; write cells out Smoke
       inlet queue 0 :3 index right 344
       inlet queue 0 :3 index left 320
     ret
@@ -525,6 +541,13 @@ decls :
     put status 154 count; ret
   fn judgeWater v ::
     let id ctl.DDev; let frame input.14; let count ++ frame 1
+    if eq ctl.DCompare 2 ::
+      if and eq id 1 eq count 720 ::
+        if lt ctl.DParallelPools 10000 ::
+          put status 1 7786
+      if or eq id 350 eq id 351 ::
+        if ne ctl.DParallelPools 2 ::
+          put status 1 7787
     let code 0
     if eq id 323 ::
       if eq count 110 ::
@@ -628,12 +651,22 @@ decls :
         set code 7769
     if or eq id 350 eq id 351 ::
       let left -- C 8; let right ++ C 8
-      if ne :3 read cells :3 index right 351 Water ::
+      let source :3 index right 344; let feeder :3 index left 320
+      let out :3 index right 351; let layered ge input.15 378
+      if ne :3 read cells out select layered or Water 64 Water ::
         set code 7764
-      if ne :3 read cells :3 index right 344 select eq id 350 Water Smoke ::
+      let feed select layered or Water 32 Water
+      if ne :3 read cells source select eq id 350 feed Smoke ::
         set code 7765
-      if ne :3 read cells :3 index left 320 select eq id 350 Air Water ::
+      if ne :3 read cells feeder select eq id 350 select layered LivingWood Air feed ::
         set code 7766
+      if layered ::
+        if or ne :3 understory cells out Leaves ne :3 understory cells source LivingWood ::
+          set code 7788
+        if ne :3 understory cells feeder select eq id 350 Air LivingWood ::
+          set code 7789
+      if and ne ctl.DCompare 0 ne code 0 ::
+        put status 1 code
     if or eq id 356 eq id 357 ::
       let cooled 0; let shifted 0
       for j 0 128 ::

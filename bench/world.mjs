@@ -230,6 +230,11 @@ export function check(rows,mode,seed=6221105) {
       assert(r[117]>=0&&r[117]<=r[43])
       const searches=r[129]-(rows[i-1]?.[129]??0),replays=r[130]-(rows[i-1]?.[130]??0)
       assert(r[119]>=0&&r[119]<=r[118]&&r[118]<=searches+replays)
+      assert(r[150]>=0&&r[151]>=0)
+      assert.equal(r[150]+r[151],searches,'pressure batch accounting')
+      assert.equal(r[102],r.slice(159,164).reduce((a,b)=>a+b,0),'ordered water')
+      assert.equal(r[104],r.slice(164,168).reduce((a,b)=>a+b,0),'ordered melt')
+      for(const field of [153,154])assert(r[field]>=(rows[i-1]?.[field]??0),'support count')
       assert(r[120]>=0&&r[120]<=replays&&r[121]>=r[120]&&r[121]<=1536*r[120])
       if(r[50])assert(r[116]>=960&&ordered>1024)
       else assert.deepEqual(r.slice(116,118),[ordered,0])
@@ -686,6 +691,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     try{
       const storm=run(file,540,321,['--validation','--frame-times'])
       compare(storm,run(file,540,322,['--frame-times']))
+      compare(run(file,720,372,['--validation','--frame-times']),run(file,720,373,['--frame-times']))
+      for(const id of [374,375,378,379])compare(run(file,1,id+2,['--frame-times']),run(file,1,id,['--validation','--frame-times']))
     }catch(e){failures.push(['storm',e.message]);console.error('storm',e.message)}
     assert.deepEqual(failures,[])
     console.log('Original simulation contracts passed',scenes.length,'scenes',scenes.reduce((s,[,n])=>s+n,0),'steps')

@@ -39,11 +39,14 @@ decls :
     put ctl DRemaining count; put ctl DTimeCount count
     put ctl DRetried 0; put ctl DWaiting 0; put ctl DOffered 0
     let mode ctl.DDev
-    let profile and eq ctl.DWall 0 and eq ctl.DCheck 0 or eq mode 100 and ge mode 1 le mode 4
+    let profile and eq ctl.DCompare 0 and eq ctl.DWall 0 and eq ctl.DCheck 0 or eq mode 100 and ge mode 1 le mode 4
     put ctl DProfile select profile 1 0
     if profile ::
       for j 100 122 ::
         put status j 0
+      for j 159 168 ::
+        put status j 0
+      put status 150 0; put status 151 0
     put status 41 count; put status 42 ctl.DDropped
     put status 43 0; put status 44 0; put status 45 0
     put status 46 0; put status 47 0; put status 48 0

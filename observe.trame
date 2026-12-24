@@ -25,7 +25,7 @@ decls :
       put status 151 >>> :2 motionKey ++ ctl.DStep 1 6
     if eq ctl.DCheck 6 ::
       put ctl DAfterEdit status.10
-    let deep or eq ctl.DDev 65 eq ctl.DCheck 6
+    let deep or and ne ctl.DCompare 0 eq ctl.DCheck 0 or eq ctl.DDev 65 eq ctl.DCheck 6
     if deep ::
       put status 150 0; put status 151 0
     put status 128 ctl.DInitial; put status 129 ctl.DSearched; put status 130 ctl.DReplayed
@@ -44,8 +44,9 @@ decls :
     launch wetLedger select test 4096 0 1 1
     for i 181 187 ::
       put status i 0
-    for i 159 168 ::
-      put status i 0
+    if eq ctl.DProfile 0 ::
+      for i 159 168 ::
+        put status i 0
     ret
   fn inventoryTile v ::
     let i gid 0; let word cells.i

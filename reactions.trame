@@ -173,6 +173,26 @@ decls :
       return -
     let delay select eq k Wood 31 select eq k Thatch 7 3
     return eq and >>> r 12 delay 0
+  fn contactGroup i scratch:r q:r p v at tick seed ::
+    let n get scratch -- at 10; let s get scratch ++ at 10
+    let w get scratch -- at 1; let e get scratch ++ at 1
+    let direct or or n s or e w
+    let diagonal or or get scratch -- at 11 get scratch -- at 9 or get scratch ++ at 9 get scratch ++ at 11
+    let k kind v
+    if eq k Water ::
+      if ne and scratch.at 1 0 ::
+        return 159
+      if ne incoming q p tick 0 ::
+        return 160
+      if ne and direct 4 0 ::
+        return 161
+      return select ne and or direct diagonal 32 0 162 163
+    if ne and direct 16 0 ::
+      return 164
+    let r :4 hash p tick seed
+    if and eq and >>> r 10 :2 mobility v 0 ne and or direct diagonal 32 0 ::
+      return 165
+    return select eq and r 3 0 166 167
   fn identify v ::
     let rank group 0; let laneID local 0; let p origin work gid 0
     let v read cells p; let x and laneID 7; let y >>> laneID 3
@@ -210,6 +230,8 @@ decls :
       if ordered ::
         if ne ctl.DProfile 0 ::
           atomAdd status ++ 100 kind v 1
+          if or eq kind v Water eq kind v Lava ::
+            atomAdd status contactGroup shared queue p v center ctl.DStep ctl.DSeed 1
         atomOr shared >>> laneID 5 << 1 and laneID 31
     barrier
     if eq laneID 0 ::

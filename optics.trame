@@ -389,60 +389,76 @@ decls :
     let size bounds; let time div val 2 f120; let uv div sv size; let cs camera
     let pos world sv; let coord add pos f4096; let r length pos; let normal div pos max one r
     let dir solar; let facingSun dot normal dir; let sun smooth -.29 .55 facingSun
-    let twilight sub one smooth zero .36 abs facingSun
-    let skyUV add add mul sub uv .5 .961 .5 mul cs.yx v2 .017 .009
-    let air :2 xyz sample stars skyUV zero
-    let fog exp2 mul max zero sub r f3350 -.0038; let rim exp2 mul abs sub r f3380 -.0072
-    let atmosphere mix v3 .053 .122 .271 v3 .179 .53 .727 sun
-    set atmosphere mix atmosphere v3 .925 .426 .259 mul twilight .75
-    let fade mul add mul .29 fog mul .65 rim add .93 mul .07 sin mul time .27
-    set air moonlight add air mul atmosphere fade pos
-    set air add air mul v3 .035 .09 .145 exp2 mul abs sub r f3700 -.004
-    if or lt min coord.x coord.y zero ge max coord.x coord.y f8192 ::
-      return vec4 air one
-    let cell floor coord; let v at cell; let k kind v
+    let outside or lt min coord.x coord.y zero ge max coord.x coord.y f8192
+    let cell floor coord; let v 0
+    if inv outside ::
+      set v at cell
+    let k kind v
     if and le fixed 6 f4 or eq k 2 or eq k 8 eq k 10 ::
       let plant floodedPlant cell
       if ne plant 0 ::
         set v plant; set k kind plant
+    let resolve smooth 1.15 f6 fixed 6
+    let transparent or eq k 0 or eq k 8 eq k 10
+    let atmosphereVisible or transparent and eq k 3 gt resolve zero
+    let air vec3 zero
+    if atmosphereVisible ::
+      let twilight sub one smooth zero .36 abs facingSun
+      let skyUV add add mul sub uv .5 .961 .5 mul cs.yx v2 .017 .009
+      set air :2 xyz sample stars skyUV zero
+      let fog exp2 mul max zero sub r f3350 -.0038; let rim exp2 mul abs sub r f3380 -.0072
+      let atmosphere mix v3 .053 .122 .271 v3 .179 .53 .727 sun
+      set atmosphere mix atmosphere v3 .925 .426 .259 mul twilight .75
+      let fade mul add mul .29 fog mul .65 rim add .93 mul .07 sin mul time .27
+      set air moonlight add air mul atmosphere fade pos
+      set air add air mul v3 .035 .09 .145 exp2 mul abs sub r f3700 -.004
+      if outside ::
+        return vec4 air one
     let detail sub one smooth .57 2.45 fixed 6
     let p mix pos sub cell 4095.5 detail; let t div float >>> v 4 f15; let life float >>> v 4
     let grain mix .5 hash add cell mul salt f17 detail; let tc div coord f8192
     let local sample field tc zero; let mid sample field tc 1.4; let far sample field tc 3.4
     let heat sat add mul .9 local.x add mul .62 mid.x mul .38 far.x
     let glow mul v3 one .268 .044 heat; let near mul v3 .10 .033 .014 far.x
-    let cover mul sub one smooth f3110 f3450 r sub one smooth .15 .55 far.y
-    let ground max sub one smooth f2980 f3220 r cover
-    let caves add v3 .04 .038 .079 mul v3 .028 .029 .047 noise mul p .008
-    let seams noise add mul spin p .026 mul f2 noise mul p .008
-    let cavernShade add mul seams .18 mul local.y .58
-    set caves add caves mul v3 .055 .071 .128 mul cavernShade mid.y
-    let backing backStratum cell
-    if ne backing 0 ::
-      let slate select eq backing 1 v3 .061 .079 .121 select eq backing 2 v3 .118 .099 .138 v3 .125 .141 .166
-      let grainLine fract add mul r .079 mul seams 1.46
-      let bedding mul sub one smooth .012 .098 grainLine sub one smooth .74 2.4 fixed 6
-      let recess add .66 add mul .29 mid.y mul .21 grain
-      set caves mul slate sub recess mul .21 bedding
-      set ground one
-    set air mix air caves ground; let flicker add .59 mul .20 sin add mul time f3 mul pos.y .036
-    set air add air add mul glow flicker near
-    let soot add mul local.w .91 add mul mid.w 1.12 mul far.w .16
-    if and gt soot .001 or eq k 0 or eq k 8 eq k 10 ::
-      let plume noise sub mul pos .088 mul normal mul time 3.7
-      let haze sub one exp2 mul neg soot add 1.15 mul 1.5 plume
-      let level add mul .21 sun add mul .34 mid.y mul .45 plume
-      let ash mix v3 .107 .129 .19 v3 .56 .60 .675 level
-      set air mix air add ash add mul glow .53 near haze
-    let farRock sample chart tc mul .11 max zero sub fixed 6 f5
-    let resolve smooth 1.15 f6 fixed 6
+    if atmosphereVisible ::
+      let cover mul sub one smooth f3110 f3450 r sub one smooth .15 .55 far.y
+      let ground max sub one smooth f2980 f3220 r cover
+      let backing backStratum cell
+      if or ne backing 0 gt ground zero ::
+        let stoneNoise noise mul p .008
+        let caves add v3 .04 .038 .079 mul v3 .028 .029 .047 stoneNoise
+        let seams noise add mul spin p .026 mul f2 stoneNoise
+        let cavernShade add mul seams .18 mul local.y .58
+        set caves add caves mul v3 .055 .071 .128 mul cavernShade mid.y
+        if ne backing 0 ::
+          let slate select eq backing 1 v3 .061 .079 .121 select eq backing 2 v3 .118 .099 .138 v3 .125 .141 .166
+          let grainLine fract add mul r .079 mul seams 1.46
+          let bedding mul sub one smooth .012 .098 grainLine sub one smooth .74 2.4 fixed 6
+          let recess add .66 add mul .29 mid.y mul .21 grain
+          set caves mul slate sub recess mul .21 bedding
+          set ground one
+        set air mix air caves ground
+      let flicker add .59 mul .20 sin add mul time f3 mul pos.y .036
+      set air add air add mul glow flicker near
+      let soot add mul local.w .91 add mul mid.w 1.12 mul far.w .16
+      if and gt soot .001 transparent ::
+        let plume noise sub mul pos .088 mul normal mul time 3.7
+        let haze sub one exp2 mul neg soot add 1.15 mul 1.5 plume
+        let level add mul .21 sun add mul .34 mid.y mul .45 plume
+        let ash mix v3 .107 .129 .19 v3 .56 .60 .675 level
+        set air mix air add ash add mul glow .53 near haze
+    let farRock vec4 zero
+    if or eq k 0 eq k 3 ::
+      set farRock sample chart tc mul .11 max zero sub fixed 6 f5
     let empty eq k 0
     if and empty le mul resolve farRock.w .001 ::
       return vec4 air one
     let side sample field add tc mul dir div f7 f8192 .15
-    let facing mix side.y exposed add cell round mul dir 1.58 detail
+    let facing side.y; let edge local.y
+    if gt detail zero ::
+      set facing mix side.y exposed add cell round mul dir 1.58 detail
+      set edge mix local.y exposed add cell round mul normal 1.24 detail
     let shade add mul .68 side.y mul .32 mid.y
-    let edge mix local.y exposed add cell round mul normal 1.24 detail
     let visible select empty 3 k
     let col paint visible v p pos r normal time t grain life edge sun facing shade local mid far glow near air farRock detail
     if and ne k 4 ne k 5 ::
