@@ -104,9 +104,9 @@ entries ::
   flowTotals 256 1 1 0 16 :0 :3 counts status ctl
   stepDrain 1 1 1 0 4194304 :1 ctl :3 state cells queue
   poolCount 1 1 1 0 16 :2 work queue :3 ctl status streams
-  probePool 128 1 1 7978 16777216 :4 cells queue ctl claims :3 streams requests status
+  probePool 128 1 1 5170 16777216 :4 cells queue ctl claims :3 streams requests status
   certifyPool 1 1 1 0 4194304 :3 cells ctl streams :2 queue status
-  applyPools 1 1 1 7301 16777216 :1 requests :7 streams cells queue ctl stamps status claims
+  applyPools 1 1 1 6533 16777216 :1 requests :7 streams cells queue ctl stamps status claims
   loadInputs 1 1 1 0 64 :1 state :3 ctl queue cells
   snapshotLoads 256 1 1 0 1 :1 queue :1 work
   previewLoads 1 1 1 0 4096 :0 :2 ctl work

@@ -3,13 +3,20 @@
 (
 name pressure
 const (
-HighWater 5632
-PoolJet 5633
-VolumeChecked 5634
-PoolRoot 5635
-PoolRadius 5636
-PoolMap 5637
-PoolSlots 5765
+SearchMask 255
+SearchSlots 256
+PoolAlias 4352
+PoolCandidates 4416
+ExtraCount 4544
+ExtraMask 4545
+ExtraList 4608
+HighWater 4864
+PoolJet 4865
+VolumeChecked 4866
+PoolRoot 4867
+PoolRadius 4868
+PoolMap 4869
+PoolSlots 4997
 DSearched 39
 DReplayed 40
 DDischarge 63
@@ -20,18 +27,17 @@ PoolConflicts 6800
 PoolRetry 6816
 PoolIndex 6832
 PoolHistory 65536
-PoolRun 5765
-PoolLow 5766
-PoolOpen 5767
-PoolLowMask 5768
-PoolBest 5772
-PoolRestart 5773
-PoolDest 5774
-PoolHead 5775
-PoolExtra 5776
-PoolAlias 5777
-PoolShore 5777
-ShoreShift 2200
+PoolRun 4997
+PoolLow 4998
+PoolOpen 4999
+PoolLowMask 5000
+PoolBest 5004
+PoolRestart 5005
+PoolDest 5006
+PoolHead 5007
+PoolExtra 5008
+PoolShore 5009
+ShoreShift 160
 DForecast 72
 DOrderedPools 74
 DCompare 75
@@ -81,7 +87,7 @@ decls :
     put scratch radius max scratch.radius ++ distanceTo root p 4
     rememberPool scratch p offset; ret
   fn queueDrop b scratch:m p n reset:b ::
-    let at and mix p 4095
+    let at and mix p 2047
     for probeIndex 0 ++ n 1 ::
       let slot ++ Conduit at
       if eq scratch.slot 0 ::
@@ -90,7 +96,7 @@ decls :
         put scratch slot p; put scratch n p; return +
       if eq scratch.slot p ::
         return -
-      set at and ++ at 1 4095
+      set at and ++ at 1 2047
     put scratch VolumeChecked neg 1; return -
   fn traceShore i g:r q:r scratch:m bank p down side limit changes:r before offset ::
     let up ++ down 4; let best 0; let mark ++ HighWater offset; let high potential scratch.mark
@@ -216,9 +222,9 @@ decls :
       put work mark ctl.DStep
     ret
   fn localDrop i p ::
-    return ++ Conduit and ++ col p ** row p 71 4095
+    return ++ SearchSlots and ++ col p ** row p 71 4095
   fn alternateDrop i p ::
-    return ++ PoolAlias and ++ row p ** col p 43 2047
+    return and ++ row p ** col p 43 2047
   fn dropTag i dest edgeRank ::
     return or << edgeRank 15 >>> dest 11
   fn ventFace i g:r changes:r p before ::
@@ -288,20 +294,22 @@ decls :
           put shared PoolLow -- potential top max 1 >>> gravity 2
           put shared HighWater top; put shared PoolJet neg 1
           let mark dropTag top 8193; put shared 0 top
-          put shared localDrop top mark; put shared alternateDrop top mark
+          put shared localDrop top mark
+          let slot alternateDrop top
+          put shared ++ PoolAlias >>> slot 5 << 1 and slot 31
     let first 0; let count 1; let capacity Volume
-    syncFor round 1536 5765 ::
+    syncFor round 1536 4997 ::
       let root eq first 0
       let size min select root 1 42 -- count first
       if lt first 127 ::
         set size min size -- 127 first
       let word ++ PoolLowMask >>> rank 5
       if lt rank 4 ::
-        put shared ++ PoolLowMask rank 0
-      let score 0; let energy 0; let ticket 0; let slot Conduit; let otherSlot PoolAlias; let dest 0
+        put shared ++ PoolLowMask rank 0; put shared ++ ExtraMask rank 0
+      let score 0; let energy 0; let ticket 0; let slot SearchSlots; let dest 0
       let dir 0
       if lt rank select root 4 ** size 3 ::
-        let packed get shared ++ first select root 0 div rank 3
+        let packed get shared and ++ first select root 0 div rank 3 SearchMask
         let point and packed PosMask
         let edge select root rank rem rank 3
         let skip and inv root ge edge >>> packed 26
@@ -316,8 +324,7 @@ decls :
         otherwise eq and v 15 Water ::
           if lt count capacity ::
             set slot localDrop dest; set ticket dropTag dest -- 8192 ++ << first 2 rank
-            set otherSlot alternateDrop dest
-            atomMax shared slot ticket; atomMax shared otherSlot ticket
+            atomMax shared slot ticket
         ::
           if :4 acceptsWater cells dest v ::
             atomAdd shared PoolOpen 1; set energy potential dest
@@ -325,6 +332,7 @@ decls :
               if inv pressureMoved queue claims bank dest before ::
                 set score or << -- shared.PoolLow energy 7 -- 127 rank
                 atomMax shared PoolBest score
+      put shared ++ PoolCandidates rank select gt ticket 0 dest neg 1
       barrier
       if and gt score 0 eq score shared.PoolBest ::
         put shared PoolLow energy; put shared PoolDest dest; put shared PoolJet dir
@@ -334,16 +342,34 @@ decls :
         set winner eq earliest ticket
         if inv winner ::
           if ne and earliest 32767 >>> dest 11 ::
-            let backup shared.otherSlot
-            set winner eq backup ticket
-            if eq ctl.DCheck 5 ::
-              atomOr shared PoolExtra 1
-            if inv winner ::
-              if ne and backup 32767 >>> dest 11 ::
+            atomOr shared PoolExtra 1
+            let key alternateDrop dest
+            let prior get shared ++ PoolAlias >>> key 5
+            otherwise ne and prior << 1 and key 31 0 ::
+              let known -
+              for j 0 shared.ExtraCount ::
+                if eq get shared ++ ExtraList j dest ::
+                  set known +
+              if inv known ::
                 atomOr shared PoolRestart 1
+            ::
+              set winner +
+              let j 0
+              while and winner lt j rank ::
+                let other get shared ++ PoolCandidates j
+                if and ge other 0 eq alternateDrop other key ::
+                  set winner -
+                  if ne other dest ::
+                    atomOr shared PoolRestart 1
+                set j ++ j 1
+              if winner ::
+                atomOr shared ++ ExtraMask >>> rank 5 << 1 and rank 31
         if winner ::
           atomOr shared word << 1 and rank 31
       barrier
+      if gt ticket 0 ::
+        let key alternateDrop dest
+        atomOr shared ++ PoolAlias >>> key 5 << 1 and key 31
       let a popcount shared.PoolLowMask; let b popcount get shared ++ PoolLowMask 1
       let c popcount get shared ++ PoolLowMask 2; let d popcount get shared ++ PoolLowMask 3
       if winner ::
@@ -351,23 +377,38 @@ decls :
         let prior popcount and shared.word -- << 1 and rank 31 1
         let pos ++ count ++ added prior
         if lt pos capacity ::
-          put shared pos or dest << xor >>> dir 1 2 26
+          put shared and pos SearchMask or dest << xor >>> dir 1 2 26
       set count min capacity ++ count ++ ++ a b ++ c d
       set first ++ first size
       if eq first 127 ::
         set capacity select and le -- count 128 7 le shared.PoolOpen 8 Conduit Volume
       if eq rank 0 ::
         put shared PoolBest 0
+        if ne shared.PoolExtra 0 ::
+          let extra shared.ExtraCount
+          for j 0 4 ::
+            let flags get shared ++ ExtraMask j
+            while ne flags 0 ::
+              otherwise ge extra SearchSlots ::
+                put shared PoolRestart 1
+              ::
+                let candidate ++ << j 5 firstbit flags
+                put shared ++ ExtraList extra get shared ++ PoolCandidates candidate
+                set extra ++ extra 1
+              set flags and flags -- flags 1
+          put shared ExtraCount extra
+        if gt -- count first SearchSlots ::
+          put shared PoolRestart 1
         if or ne shared.PoolRestart 0 ge first count ::
           put shared PoolRun 0; put shared VolumeChecked count
     barrier
     if ne shared.PoolRestart 0 ::
-      for j 0 32 ::
+      for j 0 16 ::
         put shared ++ Conduit ++ << j 7 rank 0
       put shared ++ PoolMap rank 0
     let paired and and eq shared.PoolRestart 0 eq shared.PoolDest 0 and ge shared.VolumeChecked Volume ge shared.PoolOpen 12
     if and paired or eq rank 0 eq rank 64 ::
-      let top shared.0; let d :4 direction -- C col top -- C row top -
+      let top get streams ++ at 1; let d :4 direction -- C col top -- C row top -
       let delta select eq rank 0 0 ShoreShift
       if ne delta 0 ::
         put shared ++ HighWater delta top
@@ -378,7 +419,7 @@ decls :
     barrier
     if eq rank 0 ::
       if ne shared.VolumeChecked 0 ::
-        let top shared.0; let outlet 0
+        let top get streams ++ at 1; let outlet 0
         otherwise ne shared.PoolRestart 0 ::
           set outlet searchPool cells queue shared bank top - claims before
         ::
@@ -388,7 +429,7 @@ decls :
         ::
           if and eq ctl.DCheck 5 ne shared.PoolExtra 0 ::
             atomAdd status 190 1
-            if and ne shared.PoolRestart 0 eq ctl.DDev 363 ::
+            if and ne shared.PoolRestart 0 or eq ctl.DDev 363 and ge ctl.DDev 478 le ctl.DDev 486 ::
               atomAdd status 153 1
           if ne ctl.DProfile 0 ::
             atomAdd status 118 1

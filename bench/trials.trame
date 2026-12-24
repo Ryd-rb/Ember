@@ -318,6 +318,35 @@ decls :
     ret
   fn setupOutlet v ::
     let id ctl.DDev
+    if and eq input.14 0 or and ge id 470 le id 475 and ge id 481 le id 483 ::
+      blank state cells queue 963
+      let length select ge id 481 ++ 255 -- id 481 select le id 472 ++ 511 -- id 470 select eq id 473 1025 ++ 1536 -- id 474
+      for j 0 length ::
+        let p :3 index C ++ 320 j
+        rawWrite cells p Water
+        rawWrite cells -- p 1 Rock; rawWrite cells ++ p 1 Rock
+      rawWrite cells :3 index C ++ 321 length Rock
+      inlet queue 0 :3 index C 320
+    if and eq input.14 0 and ge id 476 le id 478 ::
+      blank state cells queue 963
+      let x ++ C select eq id 477 40 41
+      for y 320 336 ::
+        rawWrite cells :3 index x y Water
+        rawWrite cells :3 index ++ x 1 y Rock
+        if lt y 335 ::
+          rawWrite cells :3 index -- x 1 y Rock
+      for j C x ::
+        rawWrite cells :3 index j 334 Rock
+        rawWrite cells :3 index j 335 Water
+        rawWrite cells :3 index ++ j 1 336 Rock
+      rawWrite cells :3 index -- C 1 335 Rock
+      if eq id 478 ::
+        rawWrite cells :3 index ++ C 23 327 Rock
+        for j ++ C 24 x ::
+          rawWrite cells :3 index j 326 Rock
+          rawWrite cells :3 index j 327 Water
+          rawWrite cells :3 index j 328 Rock
+      inlet queue 0 :3 index x 320
     if and eq input.14 0 or eq id 458 eq id 459 ::
       blank state cells queue 963
       for y 319 341 ::
@@ -399,7 +428,7 @@ decls :
           rawWrite cells :3 index x y Water
       rawWrite cells :3 index C ++ 320 length Rock
       inlet queue 0 :3 index C 320
-    if and eq input.14 0 or eq id 363 or eq id 348 eq id 349 ::
+    if and eq input.14 0 or or or eq id 363 or eq id 348 eq id 349 and ge id 479 le id 480 and ge id 484 le id 486 ::
       blank state cells queue 963
       let x ++ C select eq id 349 21 22
       for y 320 379 ::
@@ -412,6 +441,26 @@ decls :
         rawWrite cells :3 index j 378 Water
         rawWrite cells :3 index ++ j 1 379 Rock
       rawWrite cells :3 index -- C 1 378 Rock
+      if and ge id 484 le id 486 ::
+        rawWrite cells :3 index ++ x 1 323 Water
+        rawWrite cells :3 index ++ x 2 323 Rock
+        let detour -- id 463
+        let p :3 index -- x 1 335
+        for j 0 ++ 21 ** 2 detour ::
+          rawWrite cells p Water
+          for i 0 4 ::
+            let wall :3 neighbor p << i 1
+            if eq :3 read cells wall Air ::
+              rawWrite cells wall Rock
+          let d select eq j 0 4 select le j detour 6 select lt j ++ detour 20 4 2
+          set p :3 neighbor p d
+      if or eq id 479 eq id 480 ::
+        let side ++ C select eq id 479 12 13
+        rawWrite cells :3 index -- side 1 374 Rock
+        for j side x ::
+          rawWrite cells :3 index j 373 Rock
+          rawWrite cells :3 index j 374 Water
+          rawWrite cells :3 index j 375 Rock
       if eq id 363 ::
         rawWrite cells :3 index C 335 Rock
         for j ++ C 1 x ::
@@ -1299,6 +1348,20 @@ decls :
           let p :3 index ++ C x ++ 320 ** y 3
           if or ne :3 read cells p Air ne :3 read cells ++ p S select eq rem x 3 2 Air Wood ::
             set code 7759
+    if or and ge id 470 le id 475 and ge id 481 le id 483 ::
+      let length select ge id 481 ++ 255 -- id 481 select le id 472 ++ 511 -- id 470 select eq id 473 1025 ++ 1536 -- id 474
+      let top :3 index C 320
+      if ne :3 read cells top select eq id 475 Water Air ::
+        set code 7916
+      if ne :3 read cells :3 index C ++ 320 length select eq id 475 Air Water ::
+        set code 7917
+      for j 1 length ::
+        if ne :3 read cells ++ top ** j S Water ::
+          set code 7918
+    if and ge id 476 le id 478 ::
+      let x ++ C select eq id 477 40 41
+      if or ne :3 read cells :3 index C 336 Water ne :3 read cells :3 index x 320 Air ::
+        set code 7919
     if or eq id 458 eq id 459 ::
       if ne :3 read cells :3 index C 320 Air ::
         set code 7910
@@ -1361,10 +1424,13 @@ decls :
       let sum ++ :3 read cells -- p 1 :3 read cells ++ p 1
       if ne sum Water ::
         set code 7762
-    if or eq id 363 or eq id 348 eq id 349 ::
+    if or or or eq id 363 or eq id 348 eq id 349 and ge id 479 le id 480 and ge id 484 le id 486 ::
       let x ++ C select eq id 349 21 22
       if or ne :3 read cells :3 index C 379 Water ne :3 read cells :3 index x 320 Air ::
         set code 7763
+      if and ge id 484 le id 486 ::
+        if ne :3 read cells :3 index ++ C 1 335 Water ::
+          set code 7920
     if or eq id 352 eq id 353 ::
       let haze 0; let wet 0
       for y 319 353 ::

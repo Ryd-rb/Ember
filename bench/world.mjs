@@ -639,7 +639,9 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       [430,1],[431,40],[432,96],[433,64],[434,256],[435,96],[436,192],[437,40],
       [440,64],[441,64],[442,64],[443,64],[444,64],[445,112],[446,112],[447,112],[448,112],[449,24],[450,64],[451,64],[452,64],[453,64],
       [454,64],[455,64],[456,64],[457,64],[458,1],[459,1],[460,1],[461,1],
-      [462,1],[463,1],[464,1],[465,1],[466,1],[467,1],[468,1],[469,1])
+      [462,1],[463,1],[464,1],[465,1],[466,1],[467,1],[468,1],[469,1],
+      [470,1],[471,1],[472,1],[473,1],[474,1],[475,1],[476,1],[477,1],[478,1],
+      [479,1],[480,1],[481,1],[482,1],[483,1],[484,1],[485,1],[486,1])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -688,6 +690,29 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           if(id===468||id===469){
             // An awake melt can displace gas below it, never gas above it.
             assert.deepEqual([r[104],r[108],r[153],r[155]],[1,1,244,8],'live lava contact')
+          }
+          if((id>=470&&id<=475)||(id>=481&&id<=483)){
+            // Preserve the first inlet through ring reuse. Stop after the last reachable water cell.
+            const length=id>=481?id-226:[511,512,513,1025,1536,1537][id-470]
+            assert.deepEqual([r[102],r[103],r[128],r[129],r[130],r[190]],[length,2*length+1,Number(id!==475),1,0,0])
+          }
+          if(id>=476&&id<=478){
+            // The 2,048-slot trial collided across 15 rows and 41 columns.
+            // Restoring 4,096 slots separates both elbows, including the side branch.
+            assert.deepEqual([r[102],r[128],r[129],r[130]],[[57,56,74][id-476],1,1,0])
+            assert.deepEqual([r[190],r[153]],[0,0],'unexpected duplicate search')
+          }
+          if(id===479||id===480){
+            // The 512-slot backup collided here. Both branch lengths fit the full key space.
+            assert.deepEqual([r[102],r[128],r[129],r[130]],[id===479?91:90,1,1,0])
+            assert.deepEqual([r[190],r[153]],[1,0],'unexpected second collision')
+          }
+          if(id>=484&&id<=486){
+            // The branch reaches the backup slot two hops before, on the same hop
+            // as, or two hops after the main pipe. The main pipe wins a tie.
+            // A one-cell spur keeps both fronts together past the conduit check.
+            assert.deepEqual([r[102],r[128],r[129],r[130]],[145+2*(id-484),1,1,0])
+            assert.deepEqual([r[190],r[153]],[1,Number(id===484)],'backup lookup order')
           }
           if(id===458||id===459){
             // After a wide front reaches two openings, choose the first on a tie.
