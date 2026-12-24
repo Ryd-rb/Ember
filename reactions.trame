@@ -398,16 +398,6 @@ decls :
       if and ne k Fire eq and Breath :2 bits k 0 ::
         return -
     return -
-  fn stillQuiet b g:r q:r scratch:m p v tick seed ::
-    if and ne v Water ne kind v Lava ::
-      return -
-    for d 0 8 ::
-      let dest neighbor p d
-      let x -- and dest 8191 and p 8191; let y -- >>> dest 13 >>> p 13
-      put scratch ++ 11 ++ x ** 10 y reactionFace g dest read g dest
-    if eq v Water ::
-      return idleDrop scratch q p v 11 tick
-    return gt meltContact g scratch 11 p v :4 hash p tick seed 1
   fn reactSection v ::
     let bank xor ctl.DBank BankSize; let tick ctl.DStep; let start ctl.DPosition
     let indexID start; let used 0; let skipped 0
@@ -434,22 +424,18 @@ decls :
           ::
             let value read cells p
             if and ne and Moves :2 bits kind value 0 inv and awake ne and queue.flags mask 0 ::
-              let rest -
-              if planned ::
-                set rest stillQuiet cells queue shared p value tick seed
-              if inv rest ::
-                if and eq kind value Water eq and stamps.slot inv 63 :2 motionKey tick ::
-                  let flow :2 waterMomentum stamps.slot
-                  if ne flow 0 ::
-                    rememberFlow queue p -- tick 1 and flow 7 >>> flow 3
-                let expires and eq kind value Steam and lt value 32 eq and :4 hash p tick seed 7 0
-                otherwise expires ::
-                  otherwise escapeSteam cells p ::
-                    addCloud state p Steam; place cells queue bank p Air
-                  ::
-                    place cells queue bank p Water
+              if and eq kind value Water eq and stamps.slot inv 63 :2 motionKey tick ::
+                let flow :2 waterMomentum stamps.slot
+                if ne flow 0 ::
+                  rememberFlow queue p -- tick 1 and flow 7 >>> flow 3
+              let expires and eq kind value Steam and lt value 32 eq and :4 hash p tick seed 7 0
+              otherwise expires ::
+                otherwise escapeSteam cells p ::
+                  addCloud state p Steam; place cells queue bank p Air
                 ::
-                  update state cells queue bank p value tick seed
+                  place cells queue bank p Water
+              ::
+                update state cells queue bank p value tick seed
               if ne read cells p Air ::
                 put stamps slot stamp
           set pending and pending -- pending 1; set used ++ used 1

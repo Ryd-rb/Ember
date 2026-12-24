@@ -299,25 +299,18 @@ decls :
           put shared ++ PoolAlias >>> slot 5 << 1 and slot 31
     let first 0; let count 1; let capacity Volume
     syncFor round 1536 4997 ::
-      let root eq first 0
-      let size min select root 1 42 -- count first
+      let size min 32 -- count first
       if lt first 127 ::
         set size min size -- 127 first
       let word ++ PoolLowMask >>> rank 5
       if lt rank 4 ::
         put shared ++ PoolLowMask rank 0; put shared ++ ExtraMask rank 0
       let score 0; let energy 0; let ticket 0; let slot SearchSlots; let dest 0
-      let dir 0
-      if lt rank select root 4 ** size 3 ::
-        let packed get shared and ++ first select root 0 div rank 3 SearchMask
-        let point and packed PosMask
-        let edge select root rank rem rank 3
-        let skip and inv root ge edge >>> packed 26
-        set dir << ++ edge select skip 1 0 1
-        if eq edge 0 ::
+      let dir << and rank 3 1
+      if lt rank << size 2 ::
+        let point get shared and ++ first >>> rank 2 SearchMask
+        if eq dir 0 ::
           atomMax shared PoolRadius ++ distanceTo p point 4
-        if and eq first 1 eq rank 0 ::
-          atomOr shared ++ PoolMap witnessAt shared.0 << 1 and shared.0 31
         set dest neighbor point dir
         atomOr shared ++ PoolMap witnessAt dest << 1 and dest 31
         let v pressureCell cells claims dest before
@@ -367,17 +360,16 @@ decls :
         if winner ::
           atomOr shared word << 1 and rank 31
       barrier
-      if gt ticket 0 ::
-        let key alternateDrop dest
-        atomOr shared ++ PoolAlias >>> key 5 << 1 and key 31
       let a popcount shared.PoolLowMask; let b popcount get shared ++ PoolLowMask 1
       let c popcount get shared ++ PoolLowMask 2; let d popcount get shared ++ PoolLowMask 3
       if winner ::
+        let key alternateDrop dest
+        atomOr shared ++ PoolAlias >>> key 5 << 1 and key 31
         let added ++ select ge rank 32 a 0 ++ select ge rank 64 b 0 select ge rank 96 c 0
         let prior popcount and shared.word -- << 1 and rank 31 1
         let pos ++ count ++ added prior
         if lt pos capacity ::
-          put shared and pos SearchMask or dest << xor >>> dir 1 2 26
+          put shared and pos SearchMask dest
       set count min capacity ++ count ++ ++ a b ++ c d
       set first ++ first size
       if eq first 127 ::

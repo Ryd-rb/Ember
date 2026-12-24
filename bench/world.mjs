@@ -703,7 +703,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       [454,64],[455,64],[456,64],[457,64],[458,1],[459,1],[460,1],[461,1],
       [462,1],[463,1],[464,1],[465,1],[466,1],[467,1],[468,1],[469,1],
       [470,1],[471,1],[472,1],[473,1],[474,1],[475,1],[476,1],[477,1],[478,1],
-      [479,1],[480,1],[481,1],[482,1],[483,1],[484,1],[485,1],[486,1])
+      [479,1],[480,1],[481,1],[482,1],[483,1],[484,1],[485,1],[486,1],[487,1],[488,1],[489,1])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -780,9 +780,10 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
             assert.deepEqual([r[102],r[128],r[129],r[130]],[145+2*(id-484),1,1,0])
             assert.deepEqual([r[190],r[153]],[1,Number(id===484)],'backup lookup order')
           }
-          if(id===458||id===459){
-            // After a wide front reaches two openings, choose the first on a tie.
-            // One cell of extra depth on the opposite side reverses that decision.
+          if(id===458||id===459||(id>=487&&id<=489)){
+            // At equal depth the first opening wins, even across a batch (487).
+            // Lowering the west opening wins at the last visit (488, index 383).
+            // One step farther away the lower outlet is beyond the search (489).
             assert.deepEqual([r[102],r[103],r[128],r[129],r[130]],[818,125,1,1,0])
           }
           if(id===460||id===461){

@@ -91,7 +91,7 @@ entries ::
   identify 64 1 1 108 16 :5 ctl cells state queue stamps :6 streams requests occupants work status plans
   orderWork 1 1 1 0 8192 :2 work requests :2 ctl streams
   carryTiles 256 1 1 1 1 :1 streams :4 ctl work queue occupants
-  reactSection 1 1 1 23 4194304 :4 work requests streams plans :5 ctl state cells queue stamps
+  reactSection 1 1 1 0 4194304 :4 work requests streams plans :5 ctl state cells queue stamps
   absorbStamps 256 1 1 0 32 :2 ctl queue :1 stamps
   predictFlow 64 1 1 309 64 :6 ctl work cells stamps occupants queue :1 plans
   keepCurrent 64 1 1 1 80 :4 ctl work cells occupants :4 plans stamps queue requests

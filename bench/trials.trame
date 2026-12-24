@@ -349,15 +349,18 @@ decls :
           rawWrite cells :3 index j 327 Water
           rawWrite cells :3 index j 328 Rock
       inlet queue 0 :3 index x 320
-    if and eq input.14 0 or eq id 458 eq id 459 ::
+    if and eq input.14 0 or or eq id 458 eq id 459 and ge id 487 le id 489 ::
       blank state cells queue 963
       for y 319 341 ::
         for x neg 21 22 ::
           let wall or eq abs x 21 or eq y 319 eq y 340
           rawWrite cells :3 index ++ C x y select wall Rock Water
       rawWrite cells :3 index C 319 Air
-      rawWrite cells :3 index ++ C 1 337 Air
-      rawWrite cells :3 index -- C 1 select eq id 458 337 338 Air
+      let offset select lt id 487 1 select eq id 487 8 -- id 483
+      let level select lt id 487 337 select eq id 487 330 -- 339 offset
+      let deeper or eq id 459 ge id 488
+      rawWrite cells :3 index ++ C offset level Air
+      rawWrite cells :3 index -- C offset ++ level select deeper 1 0 Air
       inlet queue 0 :3 index C 320
     if and eq input.14 0 or eq id 460 eq id 461 ::
       blank state cells queue 963
@@ -696,6 +699,12 @@ decls :
     if eq id 448 ::
       return :3 index ++ C 2272 1760
     return :3 index C 720
+  fn restingMelt b g:r scratch:m p v ::
+    for d 0 8 ::
+      let dest :3 neighbor p d
+      let x -- and dest 8191 and p 8191; let y -- >>> dest 13 >>> p 13
+      put scratch ++ 11 ++ x ** 10 y :4 reactionFace g dest :3 read g dest
+    return gt :7 meltContact g scratch 11 p v :4 hash p 0 964 1
   fn setupBasin v ::
     let id ctl.DDev
     if and ge id 468 le id 469 ::
@@ -706,12 +715,12 @@ decls :
           rawWrite cells ++ p ++ x ** S y Rock
       rawWrite cells p v
       rawWrite cells -- p S or Smoke 48
-      if inv :8 stillQuiet cells queue claims p v 0 964 ::
+      if inv restingMelt cells claims p v ::
         put status 151 7951
       if eq id 469 ::
         rawWrite cells -- p S Rock
         rawWrite cells ++ p S or Smoke 48
-        if :8 stillQuiet cells queue claims p v 0 964 ::
+        if restingMelt cells claims p v ::
           put status 151 7952
       schedule queue 0 :2 block p
       schedule queue BankSize :2 block p
@@ -1364,12 +1373,16 @@ decls :
       let x ++ C select eq id 477 40 41
       if or ne :3 read cells :3 index C 336 Water ne :3 read cells :3 index x 320 Air ::
         set code 7919
-    if or eq id 458 eq id 459 ::
+    if or or eq id 458 eq id 459 and ge id 487 le id 489 ::
+      let offset select lt id 487 1 select eq id 487 8 -- id 483
+      let level select lt id 487 337 select eq id 487 330 -- 339 offset
+      let deeper or eq id 459 ge id 488
+      let west or eq id 459 eq id 488
       if ne :3 read cells :3 index C 320 Air ::
         set code 7910
-      if ne :3 read cells :3 index ++ C 1 337 select eq id 458 Water Air ::
+      if ne :3 read cells :3 index ++ C offset level select west Air Water ::
         set code 7911
-      if ne :3 read cells :3 index -- C 1 select eq id 458 337 338 select eq id 458 Air Water ::
+      if ne :3 read cells :3 index -- C offset ++ level select deeper 1 0 select west Water Air ::
         set code 7912
     if or eq id 460 eq id 461 ::
       if ne :3 read cells :3 index ++ C 24 320 select eq id 460 Air Water ::
