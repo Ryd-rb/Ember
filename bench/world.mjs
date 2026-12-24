@@ -36,7 +36,7 @@ export function parse(log,n,suite=null){
       rows.push(v)
       continue
     }
-    assert.equal(v[2],6)
+    assert.equal(v[2],7)
     assert.equal(v[41],v[53],'incomplete due steps at '+index)
     assert(v[41]>=0&&v[41]<=5&&v[26]>=0&&v[26]<=1_000_000)
     assert(v[43]>=0&&v[43]<=v[131]*v[53])
@@ -481,7 +481,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     // Number of real steps between the original setup and assertion.
     const counts=[12,4,1,1,1,1,12,128,1,277,63,2,2,180,220,256,320,28,16,1]
     const scenes=counts.map((n,i)=>[301+i,n])
-    scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2],[331,2],[332,1],[333,1],[334,1],[335,1],[336,1],[337,1],[338,1],[339,1],[340,1],[341,1],[342,1],[343,1],[344,1],[345,1],[346,1],[347,1],[348,1],[349,1],[350,1],[351,1],[352,1],[353,1],[354,1],[355,1])
+    scenes.push([323,291],[324,3],[325,384],[326,46],[327,1],[328,74],[329,1],[330,2],[331,2],[332,1],[333,1],[334,1],[335,1],[336,1],[337,1],[338,1],[339,1],[340,1],[341,1],[342,1],[343,1],[344,1],[345,1],[346,1],[347,1],[348,1],[349,1],[350,1],[351,1],[352,1],[353,1],[354,1],[355,1],
+      [356,1],[357,2],[358,1],[359,1],[360,1],[361,1],[362,1],[363,1])
     const failures=[]
     for(const [id,n] of scenes){
       try{
@@ -503,6 +504,41 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           assert.equal(r[122],r[163])
           assert.equal(r[123],r[163]+r[166])
           assert.equal(r[165]+r[167],0)
+          if(id===362){
+            // Final neighbor exposed, followed by an eight-cell heat ray.
+            assert.equal(r[104],8)
+            assert.equal(r[189],8)
+            assert.equal(r[50],0)
+          }
+          if(id===363){
+            // The side branch also aliases the backup slot for the outlet.
+            assert.equal(r[102],102)
+            assert.deepEqual(r.slice(128,130),[1,1])
+            assert.deepEqual([r[190],r[153]],[1,1],'exact search after two collisions')
+          }
+          if(id===356||id===357){
+            // Tick zero at x=4096, 128 isolated temperatures 16 cells apart.
+            // Recompute the scheduled coolings and moves per position on device.
+            assert.equal(r[104],128)
+            assert.equal(r[189],128,'exposed melt must stay awake')
+            assert.equal(r[50],0)
+            assert.deepEqual([r[153],r[155]],id===356?[4,28]:[2*i,0])
+            assert.deepEqual(r.slice(57,59),[r[155],0])
+            if(id===356)assert.equal(r[49],4)
+          }
+          if(id===358){
+            assert.equal(r[104],2)
+            assert.deepEqual(r.slice(57,59),[1,0],'four-cell spill requires the hotter melt')
+            assert.equal(r[49]+r[50],0)
+          }
+          if(id===359||id===361){
+            assert.equal(r[49],1)
+            assert.deepEqual([r[104],r[113],r[102]],[1,0,1],id===359?'radiation':'conduction')
+          }
+          if(id===360){
+            assert.equal(r[49],1)
+            assert.deepEqual([r[104],r[108]],[1,1],'displace the plume once')
+          }
           if(id===352||id===353){
             assert.equal(r[108],768)
             assert.equal(r[110],768)
@@ -530,7 +566,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           }
           if(id===348||id===349){
             // Opposite ends of the first elbow share one slot. Both pipes
-            // discharge the same way, only the first must use the exact table.
+            // discharge the same way, only the first needs the second table.
             assert.equal(r[102],id===348?81:80)
             assert.deepEqual(r.slice(128,130),[1,1],'bent channel')
             assert.equal(r[190],Number(id===348),'local search collision')
@@ -592,6 +628,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           }
           if(id===330){
             assert.equal(r[155],16,'only the perimeter has thermal exposure')
+            if(!i)assert.equal(r[153],16,'inert perimeter has no ordered contact')
             assert.equal(r[85],i,'quench on interior contact')
             assert.equal(r[10],i)
             assert.equal(r[103]+r[104],49-i)

@@ -91,9 +91,12 @@ export function measure(log,mode,seed=6221105,gate=false){
     attempts:total(r.map(v=>v[55]+v[56])),accepted:total(r.map(v=>v[57]+v[58])),
     swaps:total(r.map(v=>v[59])),p95_headroom_us:16670-durations.gpu_frame.p95,
     pressure_discharges:last[128]-old[128],pressure_requests:last[129]-old[129],pressure_replays:last[130]-old[130],
-    pressure_overflow:last[54]-old[54],max_intake_age:last[187],max_service_age:Math.max(...r.map(v=>v[149])),
+    pressure_overflow:total(r.map(v=>v[54])),max_intake_age:last[187],max_service_age:Math.max(...r.map(v=>v[149])),
     last_backlog:last[45],last_pressure:last[46],last_ordered:last[50],
     no_step:r.filter(v=>v[53]===0).length,catchup:r.filter(v=>v[53]>1).length,
+    worst_substeps:Math.max(...r.map(v=>v[53])),
+    peak_ordered_carry:Math.max(...r.map(v=>v[50])),
+    peak_intake_depth:last[188],
     occupied:total(r.map(v=>v[189])),reaction_tiles:total(r.map(v=>v[49])),
     dropped_timing_samples:0,frame_times_us:durations}
   if(!fed){
@@ -133,6 +136,8 @@ export function requirePacing(run){
   assert(run.rendered&&run.seconds>=60&&run.warm_us>=10_000_000)
   assert.equal(run.dropped_units,0)
   assert.equal(run.clamped_us,0)
+  assert.equal(run.pressure_overflow,0,'inlet queue filled during steady work')
+  assert(run.peak_intake_depth<16384,'inlet capacity reached')
   assert(Math.abs(run.completed_tps-60)<=0.6,'observed tick rate')
   assert(Math.abs(run.device_tps-60)<=0.6,'GPU tick rate')
   const gpu=run.frame_times_us.gpu_frame
@@ -153,7 +158,6 @@ export function requirePacing(run){
     assert(s.occupied>0&&s.grainsIn>0&&s.grainsOut>0&&s.sandMoves>0)
     if(id===273)assert(s.waterIn>0&&s.waterOut>0&&s.waterMoves>0)
     assert.equal(run.ordered_carry,0)
-    assert.equal(run.pressure_overflow,0)
     assert(s.maxWait<=Math.ceil(1048576/limit)-1,'service took longer than a full rotation at this budget')
   }
 }

@@ -216,9 +216,46 @@ decls :
     ret
   fn meltMask v ::
     if and eq ctl.DDev 330 eq ctl.DStep 0 ::
-      put status 155 ++ popcount requests.0 popcount requests.1
+      put status 155 ++ requests.3 ++ popcount requests.0 popcount requests.1
+      put status 153 requests.3
       if or ne ctl.DCount 1 ne occupants.0 25 ::
         put status 151 7751
+    ret
+  fn setupHeatFlow v ::
+    let id ctl.DDev
+    if and eq id 362 eq input.14 0 ::
+      blank state cells queue 963
+      let p :3 index C 560
+      for j 0 8 ::
+        let site select eq j 7 p :3 neighbor p j
+        rawWrite cells site or Lava 240
+        schedule queue 0 :2 block site
+    if or ne input.14 0 or lt id 356 gt id 361 ::
+      ret
+    blank state cells queue 963
+    if le id 357 ::
+      for j 0 128 ::
+        let p :3 index C ++ 320 << j 4
+        if eq id 357 ::
+          for k 0 8 ::
+            rawWrite cells :3 neighbor p k Rock
+        rawWrite cells p or Lava << select eq id 357 15 and j 15 4
+        schedule queue 0 :2 block p
+    if eq id 358 ::
+      for j 0 2 ::
+        let p :3 index C ++ 336 << j 4
+        rawWrite cells p or Lava select eq j 0 240 176
+        for dx neg 4 4 ::
+          rawWrite cells ++ p ++ S dx Rock
+        schedule queue 0 :2 block p
+    if ge id 359 ::
+      let p :3 index C select eq id 359 2240 select eq id 360 336 368
+      rawWrite cells p or Lava 240
+      otherwise eq id 360 ::
+        rawWrite cells ++ p S or Smoke 48
+      ::
+        rawWrite cells -- p ** S select eq id 359 4 1 Ice
+      schedule queue 0 :2 block p
     ret
   fn setupBacklog v ::
     if and eq ctl.DDev 331 eq input.14 0 ::
@@ -306,9 +343,9 @@ decls :
           rawWrite cells :3 index x y Water
       rawWrite cells :3 index C ++ 320 length Rock
       inlet queue 0 :3 index C 320
-    if and eq input.14 0 or eq id 348 eq id 349 ::
+    if and eq input.14 0 or eq id 363 or eq id 348 eq id 349 ::
       blank state cells queue 963
-      let x ++ C select eq id 348 22 21
+      let x ++ C select eq id 349 21 22
       for y 320 379 ::
         rawWrite cells :3 index x y Water
         rawWrite cells :3 index ++ x 1 y Rock
@@ -319,6 +356,12 @@ decls :
         rawWrite cells :3 index j 378 Water
         rawWrite cells :3 index ++ j 1 379 Rock
       rawWrite cells :3 index -- C 1 378 Rock
+      if eq id 363 ::
+        rawWrite cells :3 index C 335 Rock
+        for j ++ C 1 x ::
+          rawWrite cells :3 index j 334 Rock
+          rawWrite cells :3 index j 335 Water
+          rawWrite cells :3 index j 336 Rock
       inlet queue 0 :3 index x 320
     if and eq input.14 0 or eq id 350 eq id 351 ::
       blank state cells queue 963
@@ -525,8 +568,8 @@ decls :
       let sum ++ :3 read cells -- p 1 :3 read cells ++ p 1
       if ne sum Water ::
         set code 7762
-    if or eq id 348 eq id 349 ::
-      let x ++ C select eq id 348 22 21
+    if or eq id 363 or eq id 348 eq id 349 ::
+      let x ++ C select eq id 349 21 22
       if or ne :3 read cells :3 index C 379 Water ne :3 read cells :3 index x 320 Air ::
         set code 7763
     if or eq id 352 eq id 353 ::
@@ -558,6 +601,38 @@ decls :
         set code 7765
       if ne :3 read cells :3 index left 320 select eq id 350 Air Water ::
         set code 7766
+    if or eq id 356 eq id 357 ::
+      let cooled 0; let shifted 0
+      for j 0 128 ::
+        let p :3 index C ++ 320 << j 4
+        let v or Lava << select eq id 357 15 and j 15 4
+        let r :4 hash p frame 963
+        let lower and ne v MoltenAlloy eq and >>> r 4 select eq id 357 127 31 0
+        if lower ::
+          set v -- v 16; set cooled ++ cooled 1
+        let sink and eq id 356 and inv lower eq and >>> r 10 :2 mobility v 0
+        if sink ::
+          set shifted ++ shifted 1
+        if ne :3 read cells p select sink Air v ::
+          set code 7773
+        if ne :3 read cells ++ p S select sink v select eq id 357 Rock Air ::
+          set code 7774
+      put status 153 cooled; put status 155 shifted
+    if eq id 358 ::
+      let p :3 index C 336; let q :3 index C 352
+      if or ne :3 read cells p Air ne :3 read cells ++ p ++ S 4 or Lava 240 ::
+        set code 7775
+      if or ne :3 read cells q or Lava 176 ne :3 read cells ++ q ++ S 4 Air ::
+        set code 7776
+    if or eq id 359 eq id 361 ::
+      let p :3 index C select eq id 359 2240 368
+      let target -- p ** S select eq id 359 4 1
+      if or ne :3 read cells p or Lava 240 ne :3 read cells target Water ::
+        set code 7777
+    if eq id 360 ::
+      let p :3 index C 336
+      if or ne :3 read cells p or Smoke 48 ne :3 read cells ++ p S or Lava 240 ::
+        set code 7778
     if eq id 331 ::
       if eq count 1 ::
         if or ne status.49 16 ne status.50 16 ::

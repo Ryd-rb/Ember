@@ -29,6 +29,8 @@ PoolBest 5674
 PoolRestart 5675
 PoolDest 5676
 PoolHead 5677
+PoolExtra 5678
+PoolAlias 5679
 DForecast 72
 )
 decls :
@@ -190,6 +192,8 @@ decls :
     ret
   fn localDrop i p ::
     return ++ Conduit and ++ col p ** row p 71 4095
+  fn alternateDrop i p ::
+    return ++ PoolAlias and ++ row p ** col p 43 2047
   fn dropPoint i scratch:r ticket ::
     if eq ticket 8193 ::
       return scratch.0
@@ -222,6 +226,7 @@ decls :
           put shared PoolLow -- potential top max 1 >>> gravity 2
           put shared HighWater top; put shared PoolJet neg 1
           put shared 0 top; put shared localDrop top 8193
+          put shared alternateDrop top 8193
     let first 0; let count 1; let capacity Volume
     syncFor round 1536 5669 ::
       let size min 16 -- count first
@@ -231,7 +236,7 @@ decls :
         set capacity select and le -- count 128 7 le shared.PoolOpen 8 Conduit Volume
       if eq rank 0 ::
         put shared PoolLowMask 0; put shared PoolHighMask 0; put shared PoolBest 0
-      let score 0; let energy 0; let ticket 0; let slot Conduit; let dest 0
+      let score 0; let energy 0; let ticket 0; let slot Conduit; let otherSlot PoolAlias; let dest 0
       let dir << and rank 3 1
       barrier
       if lt rank << size 2 ::
@@ -244,7 +249,8 @@ decls :
         otherwise eq and v 15 Water ::
           if lt count capacity ::
             set slot localDrop dest; set ticket -- 8192 ++ << first 2 rank
-            atomMax shared slot ticket
+            set otherSlot alternateDrop dest
+            atomMax shared slot ticket; atomMax shared otherSlot ticket
         ::
           if :4 acceptsWater cells dest v ::
             atomAdd shared PoolOpen 1; set energy potential dest
@@ -255,14 +261,21 @@ decls :
       barrier
       if and gt score 0 eq score shared.PoolBest ::
         put shared PoolLow energy; put shared PoolDest dest; put shared PoolJet dir
-      let priorTicket shared.slot
-      let winner and gt ticket 0 eq priorTicket ticket
+      let winner -
       if gt ticket 0 ::
-        otherwise winner ::
+        let earliest shared.slot
+        set winner eq earliest ticket
+        if inv winner ::
+          if ne dropPoint shared earliest dest ::
+            let backup shared.otherSlot
+            set winner eq backup ticket
+            if eq ctl.DCheck 5 ::
+              atomOr shared PoolExtra 1
+            if inv winner ::
+              if ne dropPoint shared backup dest ::
+                atomOr shared PoolRestart 1
+        if winner ::
           atomOr shared ++ PoolLowMask >>> rank 5 << 1 and rank 31
-        ::
-          if ne dropPoint shared priorTicket dest ::
-            atomOr shared PoolRestart 1
       barrier
       let left shared.PoolLowMask; let right shared.PoolHighMask
       if winner ::
@@ -292,8 +305,10 @@ decls :
         put streams ++ at 7 3; ret
     ::
       set outlet shoreOutlet cells queue shared bank top claims before shared.PoolDest count shared.PoolOpen
-    if and eq ctl.DCheck 5 ne shared.PoolRestart 0 ::
+    if and eq ctl.DCheck 5 ne shared.PoolExtra 0 ::
       atomAdd status 190 1
+      if and ne shared.PoolRestart 0 eq ctl.DDev 363 ::
+        atomAdd status 153 1
     if ne ctl.DProfile 0 ::
       atomAdd status 118 1
       if ne shared.PoolRestart 0 ::

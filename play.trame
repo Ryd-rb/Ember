@@ -87,7 +87,7 @@ entries ::
   planWork 1 1 1 0 128 :0 :2 ctl ranks
   emitTiles 256 1 1 0 32 :2 masks ranks :3 ctl queue work
   clearFlags 256 1 1 0 1 :1 ctl :3 queue streams stamps
-  identify 64 1 1 104 16 :4 ctl cells state queue :5 streams requests occupants work status
+  identify 64 1 1 105 16 :4 ctl cells state queue :5 streams requests occupants work status
   orderWork 1 1 1 0 8192 :2 work requests :2 ctl streams
   carryTiles 256 1 1 1 1 :1 streams :4 ctl work queue occupants
   reactSection 1 1 1 0 4194304 :3 work requests streams :5 ctl state cells queue stamps
@@ -100,7 +100,7 @@ entries ::
   flowTotals 256 1 1 0 16 :0 :3 counts status ctl
   stepDrain 1 1 1 0 4194304 :1 ctl :3 state cells queue
   poolCount 1 1 1 0 16 :2 work queue :3 ctl status streams
-  probePool 64 1 1 5678 16777216 :4 cells queue ctl claims :3 streams requests status
+  probePool 64 1 1 7727 16777216 :4 cells queue ctl claims :3 streams requests status
   certifyPool 1 1 1 0 4194304 :3 cells ctl streams :2 queue status
   applyPools 1 1 1 7205 16777216 :1 requests :7 streams cells queue ctl stamps status claims
   loadInputs 1 1 1 0 64 :1 state :3 ctl queue cells
@@ -135,7 +135,7 @@ entries ::
   feedTotals 1 1 1 0 17 :0 :2 ctl status
   siftDemand 64 1 1 2 16 :2 cells state :4 queue waitSince ctl status
   countServed 256 1 1 2 1 :3 work occupants state :3 ctl waitSince status
-  rankFlow 256 1 1 257 8 :2 ctl occupants :3 work requests status
+  rankFlow 256 1 1 257 8 :2 ctl occupants :4 work requests status queue
   flowBatches 1 1 1 0 320 :0 :2 ctl work
   emitFlow 256 1 1 0 66 :2 ctl work :1 payload
   auditFlow 64 1 1 0 1 :6 ctl work payload cells stamps occupants :1 status

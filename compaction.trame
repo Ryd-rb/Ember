@@ -1,4 +1,4 @@
-!c2 uses origin:2 read:2 kind:1
+!c2 uses origin:2 read:2 kind:1 activate:3
 (
 name compaction
 const (
@@ -11,6 +11,9 @@ decls :
       let at << rank 2
       otherwise eq ctl.DRound 0 ::
         set size max 0 occupants.rank
+        if and gt size 0 ne get requests ++ at 3 0 ::
+          activate queue xor ctl.DBank BankSize work.rank
+        put requests ++ at 3 0
       ::
         let lo requests.at; let hi get requests ++ at 1
         let addr ++ FlowMask << rank 1
@@ -70,7 +73,7 @@ decls :
     if eq ctl.DRound 0 ::
       if ne and get stamps :2 motionSlot p inv 63 :2 motionKey ++ ctl.DStep 1 ::
         let gas or eq k Steam eq k Smoke
-        if or gas or eq k Fire or eq k Water eq k Sand ::
+        if or gas or eq k Fire or eq k Lava or eq k Water eq k Sand ::
           if eq and mask bit 0 ::
             atomOr status 1 4096
         if gas ::

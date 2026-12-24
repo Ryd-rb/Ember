@@ -74,7 +74,7 @@ decls :
     let particle >>> payload.i 8
     let p origin work particle; let value read cells p; let k kind value
     let gas or eq k Smoke or eq k Steam eq k Fire
-    if and inv gas or lt k Sand gt k Water ::
+    if and and inv gas ne k Lava or lt k Sand gt k Water ::
       ret
     let tick ctl.DStep; let previous get stamps :2 motionSlot p
     let current motionKey ++ tick 1
@@ -91,12 +91,16 @@ decls :
         ret
       set plan planPlume cells state stamps p k r current
     ::
+      if eq k Lava ::
+        let noise hash p tick ctl.DSeed
+        if ne and >>> noise 10 :2 mobility value 0 ::
+          ret
       if damp value ::
         moistureChanged queue p
       let flow 0
       if and eq k Water eq and previous inv 63 motionKey tick ::
         set flow and previous 63
-      set plan planMove cells stamps p k tick ctl.DSeed flow current inv 63
+      set plan planMove cells stamps p value tick ctl.DSeed flow current inv 63
       if and eq plan 0 eq k Water ::
         set plan poolOffer cells stamps queue requests streams >>> particle 6 xor ctl.DBank BankSize tick ctl.DSeed p
     if eq plan 0 ::

@@ -20,34 +20,35 @@ decls :
     if eq and get last :2 motionSlot dest mask stamp ::
       return -
     return flowCorner g p d water
-  fn slideTo i g:r last:r p d a b stamp mask water:b ::
+  fn slideTo i g:r last:r p d a b stamp mask k ::
     let dest neighbor p d
     let drop ++ ** a -- and dest 8191 and p 8191 ** b -- >>> dest 13 >>> p 13
-    let threshold select water 1 div ** max abs a abs b 2 5
+    let threshold select ne k Sand 1 div ** max abs a abs b 2 5
     if le drop threshold ::
       return 0
-    return select canEnter g last p d stamp mask water inv water dest 0
-  fn spillTo i g:r last:r p down d stamp mask ::
+    return select canEnter g last p d stamp mask eq k Water eq k Sand dest 0
+  fn spillTo i g:r last:r p down d stamp mask water:b range ::
     let x -- and p 8191 C; let y -- >>> p 13 C
     let rr ++ ** x x ** y y; let cursor p
-    for i 0 24 ::
-      if inv canEnter g last cursor d stamp mask + - ::
+    for i 0 range ::
+      if inv canEnter g last cursor d stamp mask water - ::
         return 0
       set cursor neighbor cursor d
       let dest neighbor cursor down
       let dx -- and dest 8191 C; let dy -- >>> dest 13 C
       if ge ++ ** dx dx ** dy dy rr ::
         return 0
-      if canEnter g last cursor down stamp mask + - ::
+      if canEnter g last cursor down stamp mask water - ::
         return or dest or << and d 7 26 << 7 29
     return 0
-  fn planMove i g:r last:r p k tick seed flow stamp mask ::
+  fn planMove i g:r last:r p value tick seed flow stamp mask ::
+    let k kind value
     let r :4 hash p tick seed; let a -- C and p 8191; let b -- C >>> p 13
     let force max abs a abs b
     let diagonal lt ** and r 1023 force << min abs a abs b 10
     let down direction a b diagonal; let side select eq and r 8192 0 1 neg 1
     let water eq k Water
-    if and gt force 1 canEnter g last p down stamp mask water inv water ::
+    if and gt force 1 canEnter g last p down stamp mask water eq k Sand ::
       let dest neighbor p down
       if inv water ::
         return dest
@@ -66,27 +67,27 @@ decls :
           return or neighbor p dir or << dir 26 << -- >>> flow 3 1 29
     let dest 0
     if le force 1 ::
-      set dest slideTo g last p down a b stamp mask water
+      set dest slideTo g last p down a b stamp mask k
       if ne dest 0 ::
         return dest
-    set dest slideTo g last p ++ down side a b stamp mask water
+    set dest slideTo g last p ++ down side a b stamp mask k
     if ne dest 0 ::
       return dest
-    set dest slideTo g last p -- down side a b stamp mask water
-    if or ne dest 0 inv water ::
+    set dest slideTo g last p -- down side a b stamp mask k
+    if or ne dest 0 eq k Sand ::
       return dest
     let d << side 1
-    set dest slideTo g last p ++ down d a b stamp mask +
+    set dest slideTo g last p ++ down d a b stamp mask k
     if ne dest 0 ::
       return dest
-    set dest slideTo g last p -- down d a b stamp mask +
+    set dest slideTo g last p -- down d a b stamp mask k
     if ne dest 0 ::
       return dest
-    let normal :2 nadir p
-    set dest spillTo g last p normal ++ normal d stamp mask
+    let normal :2 nadir p; let range select water 24 ++ 1 >>> value 6
+    set dest spillTo g last p normal ++ normal d stamp mask water range
     if ne dest 0 ::
       return dest
-    return spillTo g last p normal -- normal d stamp mask
+    return spillTo g last p normal -- normal d stamp mask water range
   fn pathEnd i p dest packed hop ::
     if eq >>> packed 29 7 ::
       return ++ -- dest neighbor 0 :2 nadir p hop
