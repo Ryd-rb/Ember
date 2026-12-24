@@ -45,6 +45,7 @@ node Trame/tools/tramec-device.mjs Ember Fixtures.exe fixtures
 ./Fixtures.exe --probe 3 --workload --seed 6221105 --case 0 --validation --samples --fast-compile
 node Ember/bench/workgroup.mjs Trame Conditions.exe trials
 node Ember/bench/world.mjs ./Conditions.exe trials
+node Ember/bench/pace.mjs --water ./Conditions.exe
 node Ember/bench/workgroup.mjs Trame Half.exe 128
 node Ember/bench/workgroup.mjs Trame Wide.exe 256
 node Ember/bench/continuation.mjs ./Ember.exe ./Half.exe ./Wide.exe
@@ -67,6 +68,7 @@ node Ember/bench/probe.mjs behavior Reference.exe ./Ember.exe
 node Ember/bench/probe.mjs tasks Reference.exe ./Ember.exe
 node Ember/bench/pace.mjs --series ./Ember.exe
 node Ember/bench/workgroup.mjs Trame Scale.exe scale
+node Ember/bench/world.mjs ./Scale.exe supply
 ```
 
 Time only one build at once, on AC power, after all compilation and
@@ -79,6 +81,18 @@ several ticks. Adding `--workload` instead injects scripted time. Keep
 that flag, individual kernel timestamps, validation, compute-only mode
 and the compilation hint out of real-time runs.
 
+To time two workloads across several quiet periods, append
+`201 300 --next` after the player name. Save the output of this
+first run. Repeat with `201 300 --next RUN1`, then with both prior
+logs, and continue until six runs have finished. Use
+`201 300 --join RUN1 RUN2 RUN3 RUN4 RUN5 RUN6` to check the series.
+The order is 201, 300, 300, 201, 201, 300. For other selections use
+the same pattern with their mode numbers. Each invocation measures
+a complete minute after a fresh warmup. A fingerprint links the
+player, both test scripts, the schedule and every preceding result.
+A failed measurement still fails the series. Reject interference
+separately. Repeat a contaminated run in place before continuing.
+
 Use `--case 273098304` with the scale build to repeat the mixture at
 98,304 tiles. A scale case is a million times the workload number plus
 the cap. The large buffers cover up to 262,144 tiles. The separate
@@ -88,82 +102,28 @@ A tile contributes 64 positions, including static positions inside
 that tile. Accepted transfers, swaps, pressure and mass accounting
 measure physical progress separately.
 
-## Frozen CPU behavior and scheduling
+## CPU baseline and acceptance
 
-These are the original rules at Ember
-`4add8a3cecd0c629e8f70b22865b773b0d3f3c21`. The GPU runs at 60 or 15
-units per microsecond, with a legacy check of the old rate.
+[The fixed reference rules and case inventory](https://github.com/Ryd-rb/Ember/blob/ed3c6945982b13088bf9ea75672788c98ade44e2/GPU-VERIFICATION.md#frozen-cpu-behavior-and-scheduling)
+cover the CPU behavior at Ember `4add8a3cecd0c629e8f70b22865b773b0d3f3c21`.
+Keep the original assertions for terrain, plants, pressures, actors,
+trade, inventories, combat and controls. The original seed 6221105
+starts with 624,028 water units across seven reservoirs. At a cap
+of 8,192 the first four 720-step results are 1,737,604, 3,602,873,
+492,819 and 730,560. Other seeds and expected sums are in README.trame.
 
-An input packet is consumed once. Interaction and menu actions precede the
-simulation, touch marks occur before each due step, and tracking follows it.
-Clamp elapsed time to 0–50000 microseconds. Spend one million units per step
-at 120 or 30 units per microsecond, at most five steps with at most one
-million units carried. Track any discarded time separately. For a fresh
-world run clockwork, orchard, community, underground, realms and tradeRoad
-in that order. Run matter, drain when Seeping, balance when Headers, collapse
-only for Fresh and Loads, and afterFlow only for Fresh. Tick wraps from
-2147450879 to 131070. Animation wraps modulo 491520.
-
-| Reference modules | Ownership and acceptance boundary |
-|---|---|
-| planet, orbit, crust, pockets, clouds | Preserve packed tile addressing, radial compass, world generation order, seeds, geology, pockets, atmospheric state, tides, camera projection and RNG continuation. |
-| matter, hydrology, hydraulics | Material properties, contact heat and phase changes, displacement, vapor and stored moisture. Preserve four-cell momentum, inlet topology, connected pressure and shore search bounds. |
-| support, rubble | Connectivity, component limits, foundations, whole-body motion and displaced fluids. |
-| atmosphere, weather, flora | Four atmospheric layers, 128 regions, climate and dew, precipitation, flooded plants, kelp and overlay lifetime. |
-| paths, life, depths, underfolk | Stable identity, path decisions and collision, oxygen, caves, handholds, swimmers and post-flow movement. |
-| villageLife, woodcraft, industry, rampart, raids, commerce | Ordered jobs, stock accounting, construction ownership, families and shelters, industry, defensible routes, combat, escorts and caravan trades. |
-| powers, hands, interface, optics | Controls and cooldowns, tools and edits, packet ordering, clocks, camera, menu and geometry, draw counts, pass ordering and direct consumption. |
-
-Every function in the five test modules retains its original expectation.
-Treat setup, workload and inventory helpers as part of the invoking test.
-The original CPU build reports 797 functions. Its 14 finite predicates pass over
-8182819 cases and 939087111 UM-S ticks. The independent source evaluation
-counts 1285557995 work units. The installed gameplay check passes for seed
-6221105. The original shader audit covers 102 functions and 32 entry points.
-
-| Reference suite | Comparison rule |
-|---|---|
-| laws (14) | Exact address, compass, down, orbit, stick, time, stamp, packing, materials, core, depth, palette, lunar and lava predicates over the original domains. |
-| checks (28) | Exact terrain, poles, margins, camera, input, touch, pad, pointer, keys and reaction contracts. Preserve conservation, grove and all per-case assertions. Record settlement trajectories separately. |
-| commerceChecks (16) | Exact stock, diet, collision, death and ownership checks. Preserve climbing, sealed edges, gaps, markets, circuits, rescues, return routes and merchant follow controls. |
-| waterChecks (17) | Exact mass, phase and reservoir ledgers, seals, reach, wet layers, hot contact, floating limbs, climate, habitat, building, continuity and brush contracts. Preserve original slope tolerances. |
-| scenarios (79) | Preserve every check and helper in validate, settlementSuite, villageWork, modeTests, flowSuite, damageSuite, weatherSuite, communitySuite, caravanSuite and the remaining calls. Exact assertions still apply to unchanged rules. Compare simultaneous trajectories separately before any change in acceptance. |
-
-For the reference seed 6221105 the original and cap-8192 comparator both
-return 1737604, 3602873, 492819 and 730560 for the first four 720-step cases.
-The original activity mask is 2047 at 960 steps. Initial reservoir accounting
-gives 624028 units, consisting of 588045 liquid, 24724 pore, 200 atmospheric,
-8994 frozen, 2065 cloud, 0 barrel and 0 steam. The independent cloud count is
-2065. The other seeds and expected sums remain in README.trame.
-
-### Motion comparison fixed before tuning
-
-[Load](bench/load.trame) fills tile columns 320–703 and rows 32–287 with eight
-particles per tile and stationary baffles. Case 33 is sand. Case 34 splits the
-particles evenly between sand and water. Both have 98304 eligible tiles and
-786432 particles at tick zero. The test starts on a cleared planet and omits the
-Fresh-only jobs. The CPU case number is one million times the case plus the cap.
-Each entry below is a sum across the same first 48 steps of the original
-in-place update with no rendering. A transfer exchanges two payloads, including
-a swap, and counts once. No halo read, extra pass or rejected claim counts.
-
-| Cap | Serviced tiles | Sand transfers | Mixed transfers |
-|---:|---:|---:|---:|
-| 4096 | 196608 | 1538412 | 1540260 |
-| 8192 | 393216 | 3083602 | 3095087 |
-| 16384 | 786432 | 6170824 | 6173767 |
-| 40960 | 1966080 | 15422940 | 15495030 |
-| 81920 | 3932160 | 30787940 | 30940742 |
-
-For simultaneous movement, require exact seed, packing, contents at tick zero,
-mass and stationary material preservation. Require single-turn exclusivity,
-no tunneling, wrap or duplicated displacements and repeatable field results
-at equal budget under alternate group shapes. Count demand and accepted
-transfers independently. Require useful progress on **both** cases and
-compare wall time to the same cumulative transfer thresholds. A changed
-trajectory, pile or drainage result remains a review item. No new numerical
-tolerance replaces a pre-existing gameplay expectation. These workloads do
-not establish full physics, steady-state load or gameplay equivalence.
+[The motion criteria fixed before tuning](https://github.com/Ryd-rb/Ember/blob/ed3c6945982b13088bf9ea75672788c98ade44e2/GPU-VERIFICATION.md#motion-comparison-fixed-before-tuning)
+use [stationary baffles](bench/load.trame) and 786,432 particles in
+98,304 tiles. Case 33 is sand. Case 34 splits the initial load evenly
+between sand and water. Both omit the jobs specific to a live planet.
+The CPU comparison case is the workload number times a million plus
+the cap. At 81,920 the first 48 ticks of the original engine give
+30,787,940 and 30,940,742 transfers respectively. A swap counts once.
+Compare time to the same cumulative targets. Preserve initial contents,
+mass, stationary material and exclusive turns. Check repeatability
+at alternate workgroup shapes. Changes in drainage, pile geometry,
+travel and survival need separate review. A passing movement benchmark
+alone cannot qualify the game.
 
 ### Recreate the original comparison
 
@@ -234,7 +194,17 @@ Use the current player as `Ember.exe`. Use `SERVICE`, `TRANSFERS` and
 node Ember/bench/probe.mjs race Ember.exe SERVICE TRANSFERS
 node Ember/bench/probe.mjs race Ember.exe TUNED TRANSFERS
 node Ember/bench/probe.mjs sustained Ember.exe SERVICE TRANSFERS TUNED
+node Ember/bench/probe.mjs present Original.exe Ember.exe
 ```
+
+Each of the two long comparisons also accepts `--part N` for one complete
+workload in one round. Use 1 through 6 in order, keep the full output of
+each and run the same command with `--join LOG1 LOG2 LOG3 LOG4 LOG5 LOG6`.
+The middle round reverses both workload and player order. Only the complete
+set gets a verdict. The join checks fingerprints of the players and scripts,
+the schedule, elapsed work and repeatable results. Check AC power and
+competing jobs separately. A contaminated part has to be repeated before
+moving on to the next part.
 
 The counter build locates the first CPU tick reaching three million
 and thirty million transfers. Uninstrumented builds run those tick
@@ -260,6 +230,22 @@ motion history and clocks before accepting further tool edits.
 The display reads the same resident storage that compute updates. An
 interactive run uses the platform event stream. Probe cases inject their
 own explicit test packets on the device.
+
+Lighting and the survey both need four material bytes from
+each tile. A compute pass packs those samples into one 4 MiB
+buffer. On the first frame and on planet changes it refreshes
+every tile. In between, it refreshes tiles from either activity
+bank and tiles marked at any tick since the last frame. This
+last set costs 128 KiB. It includes tiles filtered out of the
+service queue, since an edit might have removed the last moving
+material. Each mask word has a single owner when it is cleared.
+The two passes still evaluate their own lighting and geology.
+
+The transport test builds also remember the previous 16,777,216
+packed material words. Before the sample update, a change within
+one planet must belong to a marked tile. Fault bit 1,048,576
+signals a missed update. This checks simulation data. The extra
+64 MiB stays out of the player.
 
 [Clock and gameplay](turns.trame) use integer accumulation. The normal
 target is 60 ticks/s with a quarter-speed rate of 15. The duration of
@@ -304,11 +290,9 @@ service credit.
 conduit cells and walks each shore up to 160 columns. Each inlet
 gets a private workgroup search. Four masks and ranks within those
 masks preserve breadth-first order. Stop the batch at point 127 to
-check the conduit criterion. Tag both local hash tables with the
-upper 15 bits of each position. The primary slot determines the low
-column bits directly. The second uses an odd column stride and can
-also distinguish the remaining 11 bits. A double collision falls
-back to the original search with exact membership.
+check the conduit criterion. Resolve a primary collision with a
+backup key. If both keys collide, redo the search with exact
+membership.
 
 Record inspected positions in a 64×64 wrapping bit map. A separate
 check includes the intake tile and its boundary. Mark the maximum
@@ -412,164 +396,245 @@ Manual visual review remains unrecorded.
 ### Sustained load
 
 Cases 72 and 73 add dry or mixed flow to a populated planet. Four
-triangular chutes outside the planet contain 1,792 stationary baffles.
-There are 2,044 inlet positions per row. The grain supply runs every
+triangular chutes sit outside the planet. The grain supply runs every
 fourth step and the mixed case adds water each step. The ledger counts
 what actually enters and leaves. Cases 74 and 75 also audit inventories
 each step. Cases 76 and 77 stop feeding at step 300. The ordinary player
 has no external supply.
 
+The scale graph expands the same four triangular chutes when the
+requested budget exceeds 131,072. At 256 tiles on a side the four
+chutes together hold 131,584 tiles. At 320 tiles on a side, the
+supply starts on 205,440 tiles. Each layout puts four particles in
+a tile except where a baffle replaces one grain. The rest of the
+planet still runs. Keep the two layouts separate when comparing
+rates.
+
+| Budget | Baffle cells | Dry sand | Sand in mixture | Water in mixture | Ports per row |
+|---|---:|---:|---:|---:|---:|
+| Up to 131,072 | 1,792 | 526,224 | 263,056 | 263,168 | 2,044 |
+| Above 131,072 | 2,880 | 821,580 | 410,700 | 410,880 | 2,556 |
+
+The drain covers eight diagonal rows and four rows along each
+outer edge. Only one side owns each corner. Cases 74 through 77
+check the initial inventory against all additions, departures and
+remaining particles after each step. An object from outside the
+chute, a lost particle or an unexpected material
+fails the run. Check both sides of the 131,072 boundary. An excess
+budget of 262,144 must report fewer tiles than it could service.
+
+Measure the oldest eligible tile before limiting service, including
+tiles still waiting. Workers take a local maximum across 64 tiles
+and send one result per nonempty group. Keep the first waiting tick
+until service or loss of eligibility. Clear it on planet replacement.
+Case 95 starts the full-world workload three steps before the clock
+wraps to 131,070. The oldest tile must keep aging by one through
+the first sweep. Case 39 starts at zero as before.
+
 ### Moving water and interior currents
 
-Rules 9 through 11 keep the packed particles and the existing connected
-pressure search. A particle owns its material, heat and any submerged
-plant. A velocity is a direction and a speed on a cell, valid for one
-generation. A group can move without copying all of its interior bytes.
+A particle carries material, heat and any submerged plant. A group can
+move a connected row of up to 32 falling or 64 lateral particles.
+Reserve the whole route and every member's turn. A one-cell shift
+loses its pressure boost. A long row can advance up to eight places
+if there is enough head. Only plain water without a submerged plant
+may participate. A blocked or unserved position ends the row.
+Update the changed ends, velocities, structural supports and wakes.
+A transaction contributes no extra service credit.
 
-* At a free edge, three or more layers of water behind the front can
-  drive a group. Check the head for lateral transfers. Accept up to
-  32 particles falling or 64 moving sideways. Require a wide opening
-  for the last 16 of a long row. Every member must be plain water
-  with no submerged plant, in the selected tile prefix and the current
-  movement mask, with its turn unspent. Reconstruct the rank from
-  the cursor and population scans. An obstruction ends the row.
-* Reserve every position from the tail to the destination. A front
-  can advance up to four positions, or up to eight when the column
-  is deep and the row at least eight long. A win updates the vacated
-  and newly occupied bytes, motion, wakes and affected supports. Count
-  one transaction and no extra serviced tiles. A one-cell shift loses
-  the pressure boost. A single droplet still uses its seeded direction.
-* Confined jets can rise. At an exposed ledge, defer pumping upward
-  above water already draining beside or below it. Record every extra
-  read in the pressure witness mask. A changed edge can invalidate the
-  forecast. Recheck a stale decision in order and wake a deferred inlet.
+Fast currents use a local approximation to the pressure and viscosity
+terms in [Müller et al.](https://cgl.ethz.ch/Downloads/Publications/Papers/2003/Mue03b/Mue03b.pdf).
+Estimate compression from approaching pairs. Add a pressure impulse
+and smooth velocity differences over a two-cell radius. A diagonal
+pair blocked on both sides cannot exchange an impulse. Each worker
+reads the previous velocities, then sixteen workers pack four new
+answers each. A full ring of water can carry a current without moving
+the interior particles. Keep velocity separate from the material
+until a vacancy or a successful group move needs it. On the final
+retry, a disjoint 4×4 block can rotate its perimeter velocities.
+The short integer stencil cannot solve incompressibility across an
+entire lake. The [equations and movement limits](https://github.com/Ryd-rb/Ember/blob/ed3c6945982b13088bf9ea75672788c98ade44e2/GPU-VERIFICATION.md#moving-water-and-interior-currents)
+include the current thresholds, damping, rotation and priority rules.
 
-Rule 11 adds a small particle approximation to two Navier–Stokes terms
-in driven water. It uses [Müller et al.](https://cgl.ethz.ch/Downloads/Publications/Papers/2003/Mue03b/Mue03b.pdf)
-for the symmetric pressure force, viscous velocity differences and
-smoothing kernels. The following reduction is specific to Ember.
+### Pressure search and reaction cost
 
-1. Gather the old velocities of a 12×12 patch for each 8×8 tile.
-   Use unit reference mass and density and a radius of two cells.
-   An absent particle contributes nothing. Omit a diagonal pair
-   if both intervening positions are dry. Predict compression on
-   the inner 10×10 patch by summing the approach speed dotted with
-   the displacement, times the gradient weight (4 − r²)². Clamp
-   expansion to zero. This linearized density change gives the local
-   pressure in game units.
-2. For each of the 64 centers, subtract the weighted displacement
-   times the sum of the two pressures divided by 1,024. Add the
-   neighbor velocity minus the center velocity weighted by 5/128
-   on an edge or 3/128 across a diagonal, approximating a viscosity
-   Laplacian proportional to 2 − r. Use integer arithmetic and
-   quantize to eight directions and speeds up to four. Apply this
-   impulse near fast driven water. Gravity, collisions and free
-   flight still use the movement pass. There is no global pressure
-   solve or continuous incompressibility guarantee.
-3. Each lane owns its answer. Sixteen lanes pack four answers each
-   into a separate tail of the existing plan buffer, 5 MiB at the
-   normal budget. A full ring of water can skip its first proposal.
-   A group may carry that particle, or a retry can use a new vacancy.
-   Retain unspent strong currents in broad water and damp every fourth
-   tick. Wake a tile with retained motion. The velocity calculation
-   has no competing writers. Tile flags and collision claims still
-   need synchronization.
-4. On the last retry, a disjoint 4×4 block of eligible unclaimed
-   particles can carry a local turn. Use the signed moment of perimeter
-   velocities about the center. A passing stream can also supply
-   tangential shear relative to the moving block. Require at least
-   36 units of moment in doubled coordinates and 12 units of energy.
-   Rotate the twelve perimeter velocities and let old turns die on
-   staggered sixteen-tick boundaries. The block cannot carry a large
-   vortex intact through a lake.
+We tried recording the return direction in two bits of each queued
+address. Omitting the parent let 128 lanes check 42 positions in a
+batch. In the 4,320-step storm, the average cost of the search pass
+rose from 1.594 to 1.636 ms. For the 2,160-step mixed feed it rose
+from 0.333 to 0.357 ms. Painting fell from 0.491 to 0.475 ms.
+The simpler search again assigns four directions to each of 32
+positions. Only a new winner needs to mark its backup key.
 
-Up to 3,072 glints from accepted movement fit at state words 259072
-through 262143. Keep a deterministic maximum on collision. Draw after
-the original 2,048 kelp instances. An omitted glint changes no gameplay.
+Cases 458 and 459 check equal openings and a deeper west opening.
+Cases 460 and 461 follow a 482-cell pipe around four bends, with
+and without a plug. Cases 487–489 exercise the end of a batch and
+the last visit of the ordinary search. At equal depth the earlier
+opening must win even if it is found in a different batch.
+The deeper west opening wins when seen at zero-based index 383.
+Move it one place beyond the search limit and the east side wins.
 
-Cases 400–407 check the two banks feeding a 32×64 shaft, a lid, a
-dam break, a baffle, calm water, a deeper drop and two other radial
-orientations. Count the middle sixteen columns separately. Check every
-wall and material census per step. Check all twelve directional stamps
-for a turn. Cases 410–415 and 419–428 isolate signed shear, damping,
-translation, pressure, diagonal isolation, cross-tile flow, deep and
-shallow groups, confined jets, draining ledges and an insulated wake.
+We also tried reevaluating all eight neighbors of a resting drop
+or melt after a change woke the tile. The change to ordered
+reactions increased the mean pass time in the storm from 3.347
+to 3.567 ms. A displaced particle loses its turn as before. An
+awake, unmoved particle goes directly to the live update.
 
-### Parallel checks at a shoreline
+### Queue space and collisions
 
-Once a connected search reaches 384 water cells with at least twelve
-open edges and no deeper outlet, walk the shoreline. Lanes 0 and 64
-start at the same crest. Each examines up to 160 columns. They keep
-separate records of the highest source, lowest opening, radius and
-positions read. Combine both read masks and take the larger radius.
-Keep an existing candidate on equal potential. That preserves the
-order of the original walk from the crest, then left, then right.
-The ordered correction still walks both sides in sequence. A forecast
-of a departure distinguishes open air, an exposed stem and returning
-gas when testing for an unsupported jet.
+The primary table has 4,096 slots. Its index is the low twelve bits
+of x + 71y. The upper 15 bits of the address distinguish all cells
+in a slot. The backup index is the low eleven bits of y + 43x.
+Record one bit for each of its 2,048 keys and keep the addresses of
+up to 256 backup winners. A new collision checks earlier candidates
+in the current batch or the list from earlier batches. Append in
+candidate order. If both keys collide or the list would overflow,
+restart with the full search before using an answer.
 
-The pressure pass uses 7,978 shared words per group, or 31,912
-bytes. The first result reuses a collision slot after the search.
-The second begins above the table. The witness map may signal a
-false conflict, which costs another search. The result is checked
-against the direct search in the pressure trials.
+Use a 256-position ring. After visiting n cells, at most 2n + 2 can
+be waiting. Only the first cell can contribute four new neighbors.
+After 128 visits the ordinary limit of 384 leaves at most 256 waiting.
+Long pipes can reuse the ring. Keep the crest outside it. If more
+than 256 positions would be pending, restart with the exact queue
+of 1,536 positions and a membership table of 2,048 slots.
 
-For particle scheduling, total the number of sources per 256 tiles.
-A single atomic sum per nonempty page determines the dispatch size.
-Each page reads the counts of earlier pages and computes its own
-base. Arrival order does not affect a source rank. The device audit
-checks each rank against the preceding rank and population. It also
-checks the last offset against the number launched and each particle
-against the original mask.
+The pressure pass uses 5,170 words of shared memory per workgroup,
+20,680 bytes compared with 31,912 in Vent. Using a 2,048-slot
+primary and 1,024-slot backup instead added 116 exact searches in
+three short runs. Reducing only the backup to 512 slots added three.
+Both layouts passed the physical scenarios. The extra work was
+visible in the collision and replay counters.
 
-Cases 408 and 409 use a 193-column pool with 1,480 and 1,458 water
-particles respectively. One ties both sources and both outlets.
-The other raises the right bank and lowers the opening on that side.
-Check the exact source and destination and one discharge. Cases
-416–418 exercise spills through air and leaves, preservation of a
-submerged stem, and an adjacent dry soil cell.
+Cases 470–475 and 481–483 check the contents and discharge of pipes
+of length 255 through 257, 511 through 513, 1,025, 1,536 and 1,537.
+Only the last stays full. The 15-row elbows in cases 476–478 exercise
+the collisions from the 2,048-slot trial. Cases 479 and 480 reproduce
+the shortened backup experiment. None should require a replay. In
+cases 484–486 two paths compete for the same backup key. The side
+path arrives two hops sooner, on the same hop or two hops later.
+Only the first forces an exact replay.
 
-### The shaft and the return wave
+### Local currents and ordered reactions
 
-The shaft starts empty with 6,096 water particles on the two banks.
-The first three measurements are ticks to fill. The next two count
-particles in the shaft and in its center half after half a second at
-60 Hz. The final column is the standard deviation of water heights
-above the mouth in cells at tick 120.
+In a diagnostic run, about 62,694 of 81,920 tiles per tick in
+the mixed supply case contained adjacent water. Only 23 had
+a strong current in the sampled 12×12 patch. The last 1,200
+steps of the storm averaged 591 ordered lava updates and 150
+ordered water updates. On rereading the neighbors about 99 lava cells
+and 62 drops per tick met the local rest conditions.
+These are counts from a separate build. Exclude its timings.
 
-| Orientation | Build | Half | 90% | Full | All at 30 | Center at 30 | Spread |
-|---|---|---:|---:|---:|---:|---:|---:|
-| North | Mica | 112 | 184 | 213 | 181 | 8 | 15.36 |
-| North | Tide | 48 | 88 | 99 | 676 | 350 | 3.97 |
-| North | Eddy | 42 | 82 | 95 | 786 | 387 | 3.02 |
-| North | Vent | 52 | 89 | 100 | 593 | 269 | 5.07 |
-| South | Mica | 117 | 189 | 217 | 174 | 11 | 14.97 |
-| South | Tide | 46 | 86 | 98 | 672 | 354 | 5.98 |
-| South | Eddy | 41 | 82 | 94 | 791 | 387 | 4.39 |
-| South | Vent | 51 | 92 | 107 | 584 | 287 | 6.00 |
-| East | Mica | 169 | >240 | >240 | 155 | 11 | 19.71 |
-| East | Tide | 48 | 98 | 124 | 622 | 300 | 10.85 |
-| East | Eddy | 44 | 81 | 92 | 725 | 341 | 7.11 |
-| East | Vent | 49 | 97 | 118 | 604 | 275 | 9.58 |
+Classify the immediate neighbors during the existing 10×10
+scan. An impulse requires a strong velocity on the particle
+or one of its connected neighbors. A second neighbor can
+affect that impulse through pressure. Keep the 12×12 calculation
+for those tiles. For a calm tile, check the eight-cell water
+ring only when the earlier scan found a possible ring or a
+subsequent change woke the tile. The audit checks both the ring
+and eligibility for an impulse after ordered updates.
 
-The widest occupied row eight cells down the north shaft in the
-first 30 steps was 4 in Mica, 16 in Tide, 18 in Eddy and 11 in Vent.
-The sealed tube stayed empty.
-The dam test begins with 3,800 more particles on the left. Tide reached
-338 more on the right at tick 50. Eddy reached 764 at tick 45.
-Both returned to 24 more on the right. Vent reached 374 at tick 49
-and returned to 26. The obstacle test saw 39 turns in 27 steps in
-Tide, 19 in 16 steps in Eddy and 43 in 18 steps in Vent. Each turn
-counts a block and a step, so one eddy can count more than once.
-Calm water had no accepted motion.
+Cases 462–467 check two isolated neighbors, a full ring, motion
+just across the tile boundary and a more distant current.
+Blocking the two corner routes must isolate a diagonal neighbor.
+Opening one route restores its influence. Cases 468 and 469
+check lava on an awake tile. It can displace smoke below it.
+It cannot displace the same smoke above it.
 
-Tide missed the original town timing. Tools arrived at 524 and no
-spear by 720. Restricting surface deflection to driven water restored
-the original steps of 392 and 559. An early pressure trial missed
-the catch at 882 and another raised the peak in case 87 from 46 to
-47. Eddy passed both. Its five material releases kept the original
-peaks of 46, 58, 46, 126 and 62. Thresholds took 185, 16, 193, 257
-and 36 ticks against 305, 16, 306, 392 and 36 in Mica.
+### Shoreline, shaft and dam
+
+A connected search at its ordinary limit with at least twelve open
+edges and no deeper outlet examines both shores. Lanes 0 and 64 keep
+separate crests, openings and read masks. Ties use crest, left, right
+order. The correction path walks both sides in sequence. Cases 408
+and 409 check ties and changes in both source and outlet. The
+[shoreline and transport checks](https://github.com/Ryd-rb/Ember/blob/ed3c6945982b13088bf9ea75672788c98ade44e2/GPU-VERIFICATION.md#parallel-checks-at-a-shoreline)
+also cover leaves, submerged stems and dry soil.
+
+The shaft starts with 6,096 water particles. At 60 Hz the north shaft
+reached 90% in 89 ticks, down from 184 in Mica. The south and east
+took 92 and 97 ticks. The sealed tube stayed empty. In the dam case
+the initial surplus of 3,800 on the left became a surplus of 374 on
+the right at tick 49, then fell to 26. The obstacle case recorded
+43 turning blocks in 18 steps. A single eddy can count more than
+once. Calm water had no accepted motion. The [earlier measurements](https://github.com/Ryd-rb/Ember/blob/ed3c6945982b13088bf9ea75672788c98ade44e2/GPU-VERIFICATION.md#the-shaft-and-the-return-wave)
+include filling across the central half of the mouth, spread in three
+orientations and the rejected settlement and material outcomes.
+
+### Cost through the last active tick
+
+Use `node Ember/bench/pace.mjs --water ./Conditions.exe` to run six
+basins. Cases 500–507 use the geometry of 400–407. They turn off the
+global inventory and the extra pressure replay. The full audit also
+forces ordered discharge instead of the usual parallel path. Leave
+the small basin gauge and the movement counters on in both runs.
+The trial graph draws one frame per tick at 1920 × 1080. Its setup and
+gauges differ from ordinary play.
+
+Compare 136 common measurements at each tick. These include the
+water count in the chamber, the shaft level, current, movement,
+scheduled work, backlog, inlet pressure and rotation. The complete
+suite compares the eight pairs including still water and the blocked
+shaft. For timing, use 360 steps for each pole, the dam and the deep
+banks, 420 for the obstacle and 960 for the east-facing shaft.
+
+A basin must stay quiet for at least 24 ticks at the end of the run.
+Record the last tick with service, overdue work, a pending inlet, an
+accepted move or a measured current. Sum device frame time through
+that tick. Keep the first frame with setup separate. The surge ends
+at 90% shaft fill, or after the first 120 ticks in the dam tests.
+GPU time adds the cost of each frame. It can differ from elapsed game
+time because the clock runs at 60 ticks per second.
+
+To isolate the timing change, rebuild the trials at the original
+Tide, Eddy and Vent inputs and the pre-Glimmer build at `534c004`.
+Use the two lines from `f92c5cc` that select cases 500–507 in
+`prepareTrial`. Only that entry changed in each
+compiled program. The other 145, 147, 148 and 148 modules, including
+graphics, matched the originals byte for byte. Across the four
+versions and six moving basins, all 1,534,080 shared readings at
+11,280 steps matched the runs with the pressure audit enabled.
+The pre-Glimmer build used Vent's checked trajectory.
+
+| Last active tick | North | South | Dam | Ledge | High banks | East |
+|---|---:|---:|---:|---:|---:|---:|
+| Tide | 206 | 233 | 133 | 258 | 160 | 321 |
+| Eddy | 207 | 209 | 165 | 131 | 122 | 251 |
+| Vent and pre-Glimmer | 226 | 236 | 143 | 185 | 172 | 304 |
+
+Three runs varied the order of the four versions. The first Tide
+run overlapped another process. We repeated that entire six-scene
+run and excluded the overlap. In a separate pass per version, compare
+per-kernel measurements against the per-frame runs. All 192 values
+matched at all 2,820 steps in each version. The probe still measures
+a small basin and draws it every tick. Use the live series below for
+clock and frame pacing in populated worlds.
+
+Each entry gives the median milliseconds of GPU execution from
+the second frame through the last active tick. The last column
+sums the six medians. Keep each version of the movement rules
+distinct when comparing the outcome.
+
+| Build | North | South | Dam | Ledge | High banks | East | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Tide | 1,065 | 1,210 | 694 | 1,428 | 828 | 1,743 | 6,969 |
+| Eddy | 1,087 | 1,113 | 909 | 721 | 652 | 1,339 | 5,820 |
+| Vent | 1,181 | 1,263 | 769 | 1,029 | 916 | 1,640 | 6,799 |
+| Pre-Glimmer | 1,106 | 1,158 | 712 | 951 | 847 | 1,510 | 6,283 |
+
+The totals of the first frame medians were 104, 101, 105 and 96 ms.
+The slower settling in the north shaft cost about 4% more than Tide.
+Behind the ledge, the later build took 33% less GPU time than Tide.
+The median of the three maximum frame times in that surge fell from
+8.479 to 6.478 ms. The largest of the three fell from 8.547 to 6.700 ms.
+Eddy had the shortest aggregate time but allowed unsupported sheets
+to fly. Keep the gravity check.
+
+Vent and the newer build performed the same 782,954 accepted moves
+across the six basins and serviced 66,376 tiles. The separate sums
+of transport, reactions, current and pressure timings through rest
+were 1.740 and 1.752 seconds after setup. These include the scans
+and commits for motion. Most of the saving between the two builds
+was outside those passes. Do not add these kernel times to frame time.
 
 ### Heat and confined water
 
@@ -626,91 +691,198 @@ through tick 192.
 
 ### Unsupported sheets, rule 13
 
-A water stroke in Eddy could eject a thin line of particles into the
-sky. Two rows moving together could count each other as support in
-empty space. At a speed of four, another fast particle behind them
-then allowed a six-cell step every tick. On a round planet a straight
-path can climb even while the map height stays constant.
+Two rows of 24 water particles in Eddy could sustain one another
+in midair, moving 384 cells in 64 ticks. A straight line on the
+round planet gained about 200 cells of altitude. Six particles
+from a brush stroke were still at launch height on tick 64.
 
-The reproduction starts with two rows of 24 water particles and no
-ground. In 64 ticks both rows advanced 384 cells with no drop. From
-the northeast position they gained about 200 cells of altitude.
-After a separate 16-tick stroke above the north pole, six particles
-were still at launch height on tick 64. One reached a lateral offset
-of 446 by tick 112. The first correction stopped both cases. In a
-thicker sheet the leading edge still gained about 20 cells over its
-original height in seven ticks, above the 18-cell allowance.
+Gravity now pulls the exposed lower edge down. A film can launch
+from a ledge only if both rows connect to it with a common velocity
+and a clear surface. Suppress the extra thrust when a six-cell
+step would climb more than about one cell. The two-row packet
+gained at most 1.44 cells. Eight rows gained 7.21. No particle
+from the north stroke remained at launch height on tick 64.
 
-Apply gravity to an exposed lower edge. A strong current can carry
-a sheet past a lip only if the water stays connected to a real ledge
-within one step of the old velocity. Require a clear surface and the
-same speed and direction in both rows back to the ledge. When a
-six-cell advance would climb more than about one cell, disable
-both the launch and extra thrust from the rear. Pressure jets still
-use their original calculation.
+[Cases 440–457](https://github.com/Ryd-rb/Ember/blob/ed3c6945982b13088bf9ea75672788c98ade44e2/GPU-VERIFICATION.md#unsupported-sheets-rule-13) include four brush
+orientations, a film under a roof and a pressurized jet. The jet
+must reach heights 4, 7, 9, 10, 9, 7, 4 and 0 in sequence. Also
+limit height spread to 12 and 3 cells at ticks 120 and 240 in all
+three shaft orientations.
 
-Cases 440–457 check the two- and eight-row packets, brush strokes at
-four orientations, a rising jet and a shelf or a single support at
-varying distances. A slow top layer or a rock above the film breaks
-the launch condition. Count the actual air positions under each new
-stroke to verify the water source.
-Measure radial distance at accepted destinations and in a strip
-around the release. A valid upward launch reaches heights of 4, 7,
-9, 10, 9, 7, 4 and 0 in the first eight steps.
+### Tile service in the original workloads
 
-Giving all long lateral moves priority over falling drops made the
-north bank uneven. Its standard deviation was 10.04 cells at tick
-240. Giving that priority to all long moves over air still left a
-6.20-cell spread on the east side. Reserve the higher priority for
-the thin launch or the original broad pressure front. Require spreads
-at most 12 and 3 cells at ticks 120 and 240 in all three orientations.
+The same 11 workloads at both GPU caps, 8,192 and 81,920, returned
+identical activity summaries. The CPU visits its active list.
+The GPU checks for eligible material and carries tiles when the
+ordered reactions would exceed the budget. The first ten counts
+differed at step one. Material motion and wakes also differ.
 
-The northeast two-row packet gained at most 1.44 cells. The thicker
-one gained 7.21. By tick 64, the north brush left no water at launch
-height. Its furthest accepted horizontal destination on tick 112
-was 37 cells from the stroke center.
+| Seed | Case | CPU sum | GPU scheduled | Inactive | Deferred | GPU serviced |
+|---|---:|---:|---:|---:|---:|---:|
+| 6221105 | 0 | 1,737,604 | 1,755,593 | 248,510 | 37,132 | 1,469,951 |
+| 6221105 | 1 | 3,602,873 | 4,335,324 | 299,956 | 190,787 | 3,844,581 |
+| 6221105 | 2 | 492,819 | 488,529 | 120,493 | 0 | 368,036 |
+| 20261222 | 0 | 2,322,974 | 2,324,795 | 362,958 | 94,806 | 1,867,031 |
+| 20261222 | 1 | 3,886,959 | 4,520,260 | 412,297 | 11,294 | 4,096,669 |
+| 20261222 | 2 | 868,847 | 839,648 | 230,104 | 0 | 609,544 |
+| -123456789 | 0 | 2,122,416 | 2,148,923 | 370,096 | 49,846 | 1,728,981 |
+| -123456789 | 1 | 3,813,428 | 4,461,837 | 397,168 | 95,158 | 3,969,511 |
+| -123456789 | 2 | 637,210 | 626,579 | 198,321 | 0 | 428,258 |
+| 6221105 | 3 | 730,560 | 726,215 | 154,367 | 0 | 571,848 |
 
-## Vent results on 24 December
+Case 4 records activities. Their timing first differed at step 11.
+Both solvers recorded the required mask of 2,047 by step 960. The
+longest observed wait in this comparison was four ticks for a tile
+and 43 ticks for an inlet. The inlet queue never overflowed.
 
-The shaft comparisons use the same chamber and seed 6221105.
-Flight and thermal trials use seed 963 in their isolated chambers.
-The player under test had SHA-256
-`d4b593fbf22b39f2837182fc907be13692660d7ada8995d229cee940d6212d98`.
-Its 64-file source inventory had SHA-256
-`1895b00c0b85453fb6c2ac3f18e31129984439a299b36081d460e6afc0bf1616`.
+### Swimming and survival
 
-The portable CPU run passed all 11 workloads, 8,160 steps and 134
-gameplay checkpoints. Its independent replay exercised 4,000 of
-4,000 startup and frame decision outcomes. An intermediate change
-to the slide predicate had left an outcome untested. Vent restores
-the original decision and adds checks for brush steam and pores.
+Case 31 samples a different counter at each tick for a day of 8,640
+ticks. Compare the same seed and channel at its own observation
+time. Channel 14 counts starts of a swim. Returning to dry land
+can reset a swim. Channel 16 records drownings by group. Check
+channel 17 for unsupported walkers every 64 ticks, 135 checks
+per planet on each solver.
 
-The pressure, flight, wave, heat and gameplay runs passed on 10,266
-steps. The busy town made tools at 392 and spears at 559 with 383
-residents at 720. Fishing occurred at 882. The five material releases
-preserved peak heights of 46, 58, 46, 126 and 62. The thresholds
-took 196, 16, 206, 243 and 36 ticks. All 142 trial cases passed
-on 6,455 steps, plus six paired runs. Both 2,100-step cutoff tests
-ended with 624,028 units accounted for.
+| Seed | Processor | Swims | Drownings | Births | Deaths | People | Sheltered households | Raids |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 6221105 | CPU | 942 | 0 | 28 | 2 | 92 | 32 of 32 | 4 |
+| 6221105 | GPU | 788 | 1 | 24 | 4 | 88 | 32 of 32 | 5 |
+| 20261222 | CPU | 2,027 | 0 | 21 | 4 | 85 | 32 of 32 | 4 |
+| 20261222 | GPU | 2,687 | 1 | 19 | 10 | 81 | 32 of 32 | 4 |
+| -123456789 | CPU | 1,137 | 1 | 21 | 6 | 80 | 30 of 30 | 3 |
+| -123456789 | GPU | 530 | 1 | 22 | 4 | 81 | 30 of 30 | 3 |
 
-The GPU matched eight starting seeds and passed 8,182,819 finite
-cases, the material suite and 61 gameplay scenarios. An earlier
-diagnostic graph omitted the backing allocation. The added rock
-read went beyond the buffer. With the full
-allocation, all four diagnostic graphs ran without a reported
-device fault. The resize and restore test reproduced the uninterrupted
-112-step run. All 192 fields repeated at each of 5,695 steps across
-28 scenarios for 64, 128 and 256 lanes. The first run included
-rendering. The two alternate shapes used compute only.
+The CPU reported 4,106 swim starts and the GPU 4,005. Individual
+planets differed by as many as 660 starts. All four drownings
+were in the land wildlife group, which includes birds. Neither
+solver reported a walker without support for three turns on any
+of the 405 checks. At the final observation all 94 households
+had shelter. Population totaled 257 on CPU and 250 on GPU.
 
-A separate 780-frame validation run sampled Windows process memory
-52 times. Peak dedicated and shared counts were 1,037,996,032 and
-30,343,168 bytes. Peak working set and private bytes were 244,744,192
-and 1,192,062,976. These counters can overlap. At its installed path
-the preview reproduced 6,815 records across 22 launch checks, all 192
-fields each time. The first launch prepared the Vulkan pipelines in
-about 90 seconds. A warm launch took 0.56 seconds. Separate compiler
-work was active. These checks cover operation and repeatability.
+Movement and survival rules, including the limits on fatigue and
+time submerged, are shared. Agents encounter different water
+depths, currents and ground after simultaneous movement. In the
+first world, the GPU recorded more swims up to tick 3,840 and
+fewer by the last sample. Keep the existing per-agent checks.
+These three examples cannot establish equal survival rates.
+
+## Integrated checks on 24 December
+
+### Extended load and repeatability
+
+The ordinary full-activation probe puts eight particles in each of
+1,044,484 tiles. In the first clock-wrap experiment its starting tick
+was odd and all tiles had been scheduled for even ticks. The first
+turn returned no work. Queue the initial load in the current bank.
+Check the first service count, the next position in the sweep and
+the age of the oldest unserved tile. With 81,920 tiles per turn the
+oldest age rose from zero to twelve, including the wrap at turn three.
+
+The scale test ran nine cases for 4,632 steps. At 196,608 tiles it
+served the full amount for 192 ticks of mixed flow. At 262,144
+it served fewer than the limit on all 64 ticks. The minimum was
+204,909 tiles. The two cutoff runs had the following inventories at
+tick 2,100. Both served 163,840 tiles per tick for the first 300 ticks,
+with no more than one tick of waiting. These are counts under
+scripted time. Real-time capacity is a separate measurement.
+
+| Case | Material | Start | Added | Removed | Left |
+|---|---|---:|---:|---:|---:|
+| Dry | Sand | 821,580 | 379,564 | 1,201,127 | 17 |
+| Mixed | Sand | 410,700 | 183,171 | 593,844 | 27 |
+| Mixed | Water | 410,880 | 629,082 | 1,039,962 | 0 |
+
+All 174 trial scenarios passed across 6,487 steps plus six paired checks.
+Eight cases also compared the normal and audited water paths.
+Across 88 shared scenarios the player repeated all 4,307,520
+values from Vent over 22,435 steps. These include 18 tests of unsupported
+water and jets. All 29 summaries of eleven workloads at two budgets
+and three full game days matched Glimmer.
+
+The 64-file source inventory had SHA-256
+`c982fe95f590560c158342eb81c51b4a292a002b8ebc097af48bb50ec05c8f63`.
+The development player had SHA-256
+`143cf682f1f491adf6fe3febe564cc22f3e97cb7e7b2946e2e5b20fb3183bbd8`.
+The CPU replay covered 4,000 of 4,000 outcomes and the original
+134 gameplay checkpoints. The GPU passed eight generation seeds,
+the 61 gameplay scenarios, 8,182,819 finite cases, material tests
+and the 112-step resize and restore comparison. Across 32 scenarios
+the 64-, 128- and 256-lane builds matched all 192 values at every
+one of 6,335 steps. Only the first variant rendered in that comparison.
+The two other builds also checked the activity of every changed
+material word. No change went unmarked.
+
+During a 780-frame mixed load, 38 samples recorded peaks of
+1,042,190,336 dedicated and 30,343,168 shared bytes. The process
+peaks were 1,192,009,728 private bytes and a 248,541,184-byte working
+set. The counters overlap. A separate compiler was running during
+correctness and memory checks.
+
+### Glimmer
+
+The 22 launch checks repeated all 192 values at 6,815 steps from
+the delivery folder. Initial shader preparation took 109.33 s
+while another compiler was active. The next two launches took
+0.375 and 0.481 s to prepare. These are sample startup times.
+The player reports progress while compiling shaders.
+
+The 128- and 256-lane builds detected no missing tile updates.
+The common cases and three-day activity records matched the
+previous build. In the 4,320-step storm, gathering four material
+samples per active tile took 0.027 ms on average, down from
+0.391 ms in the first version that shared samples between
+lighting and the survey. In the 2,160-step mixed workload,
+the gather itself rose from 0.004 to 0.169 ms. The median time
+drawing the frame fell from 1.884 to 1.249 ms.
+
+The table shows GPU execution time in milliseconds at 1920 × 1080.
+Each entry lists the median, p95 and p99. For each player, run
+`--probe N --workload --seed 6221105 --case ID --kernel-totals --samples`.
+The frame count N is 4,320 for painting (100) and the storm (1), and
+2,160 for mixed flow (73). All 192 reported values agreed at every
+one of the 10,800 steps across these three players.
+
+| Player | Painting | Storm | Mixed |
+|---|---|---|---|
+| Vent `ed3c694` | 14.094 / 16.278 / 17.724 | 14.702 / 17.283 / 18.692 | 14.225 / 15.293 / 15.845 |
+| Shared terrain samples `6424dc2` | 13.161 / 15.220 / 16.535 | 14.364 / 16.744 / 18.087 | 13.461 / 14.760 / 15.417 |
+| Glimmer `a83123e` | 12.411 / 14.399 / 15.727 | 13.634 / 15.920 / 17.125 | 13.168 / 14.423 / 15.057 |
+
+These profiles include timestamps for individual passes and use
+scripted time. The versions also differ in pressure search, reactions
+and wait accounting. Only the release series uses live elapsed time
+without individual pass timings.
+
+### Channel
+
+Channel passed all 22 launch checks. Its 6,815 records matched
+all 192 fields, with no validation errors. The first launch prepared
+shaders in 80.56 s, then two repeats took 0.303 and 0.400 s.
+These launches ran during another compiler check. Manual visual
+review remains unrecorded.
+
+Run the original portable player and Channel with `--probe 720`,
+`--workload`, seed 6221105 and cases 2 and 3. Use 1920×1080 with
+rendering. Read the Windows GPU Process Memory counters for the
+launched process only. The table shows observed peaks in MiB.
+The sampling intervals can miss short peaks. These memory runs
+were separate from the timing comparisons.
+
+| Case | Player | Samples | Working set | Private bytes | GPU dedicated | GPU shared | GPU committed |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 2 | CPU | 13 | 183.59 | 406.18 | 306.22 | 14.44 | 269.66 |
+| 2 | GPU | 60 | 157.57 | 943.62 | 891.91 | 28.94 | 869.85 |
+| 3 | GPU | 60 | 157.80 | 943.04 | 891.91 | 28.94 | 869.85 |
+| 3 | CPU | 37 | 181.87 | 405.75 | 306.22 | 14.44 | 269.66 |
+
+The dedicated counter increased by 585.69 MiB in both workloads.
+The GPU carries the packed world, velocities, arbitration storage,
+queues, physical records and graphics targets. These Windows counters
+overlap. Do not sum them to estimate the machine's memory usage.
+
+[Vent's verification record](https://github.com/Ryd-rb/Ember/blob/ed3c6945982b13088bf9ea75672788c98ade44e2/GPU-VERIFICATION.md#vent-results-on-24-december)
+retains the earlier replay, pressure, heat, flight and installation results.
 
 ## Earlier failures and remaining release checks
 
@@ -731,7 +903,8 @@ present calls. The relative contributions of scheduling, query
 collection and writing diagnostic output remain unknown. A separate
 long CPU comparison overlapped another build. Exclude its timings.
 
-Vent still needs quiet timing, review of physical progress against the
-tuned CPU, the alternating live series and verification of the final
-entry point. A faster shaft, a successful launch or a repeatable
-simulation alone cannot pass the release gate.
+Channel's first painting profile overlapped a compiler run. Exclude
+that measurement. The live series, the comparison of physical
+progress against the tuned CPU, measurement at higher caps and
+verification of the production entry remain open. The default
+player continues to use the CPU until the release conditions pass.
