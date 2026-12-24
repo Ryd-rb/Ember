@@ -265,6 +265,15 @@ decls :
     ret
   fn setupRafts v ::
     let id ctl.DDev
+    if and eq input.14 0 or eq id 398 eq id 399 ::
+      blank state cells queue 367
+      for x -- C 3 ++ C 7 ::
+        let p :3 index x 326
+        rawWrite cells p or Rock << ++ rem x 3 1 4
+        rawWrite cells ++ p S Rock
+        if eq id 399 ::
+          rawWrite cells ++ p ** S 2 Water
+      loosen queue :3 index C 326
     if and eq input.14 0 and ge id 333 le id 336 ::
       blank state cells queue 367
       let width select eq id 336 232 48; let height select eq id 336 20 24
@@ -503,7 +512,7 @@ decls :
     schedule queue 0 :2 block p
     ret
   fn enableLoads v ::
-    if and ge ctl.DDev 333 le ctl.DDev 341 ::
+    if or and ge ctl.DDev 333 le ctl.DDev 341 or eq ctl.DDev 398 eq ctl.DDev 399 ::
       put state Fresh 1
     ret
   fn readyTrial v ::
@@ -629,6 +638,15 @@ decls :
         set code :5 checkJet state cells queue :5 waterVector queue stamps jet state.Tick
     if and eq id 327 eq status.151 0 ::
       set code :6 rainEnd state cells queue status.155 status.153
+    if or eq id 398 eq id 399 ::
+      for x -- C 3 ++ C 7 ::
+        let p :3 index x 326
+        if ne :3 read cells p select eq id 399 Water Air ::
+          set code 7809
+        if ne :3 read cells ++ p S or Rock << ++ rem x 3 1 4 ::
+          set code 7810
+        if ne :3 read cells ++ p ** S 2 Rock ::
+          set code 7811
     if and ge id 333 le id 336 ::
       let width select eq id 336 232 48; let height select eq id 336 20 24
       let wet or eq id 334 eq id 335

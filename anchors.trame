@@ -475,14 +475,17 @@ decls :
       if or gt value 255 ne :3 understory g front 0 ::
         set dirty or dirty 1
       if or eq and prior 15 Rock eq and value 15 Rock ::
-        set dirty or dirty 2
+        set dirty or dirty << select eq prior value 1 :2 rockEdit front 1
       let rear 0; let back 0
       if inv tagged q front ::
         set rear trailing q p dir
         let rest neighbor rear ++ dir 4
         if ne and Bound :2 bits and structure g rest 15 0 ::
           supportChanged q rest
-        set back xor :3 read g rear prior
+        let old :3 read g rear
+        set back xor old prior
+        if or eq and prior 15 Rock eq and old 15 Rock ::
+          set dirty or dirty << select eq back 0 1 :2 rockEdit rear 1
       put saved i rear
       put saved ++ Limit i or prior or << xor value prior 8 << back 16
       set i ++ i 32
@@ -724,7 +727,7 @@ decls :
     if eq rank 0 ::
       if and advance inv layered ::
         if ne and plans.RockDirty 2 0 ::
-          put cells RockChanged 1
+          put cells RockChanged or cells.RockChanged >>> plans.RockDirty 1
         put queue ++ Shifting queue.Falling neighbor queue.Stack shift
         put queue Falling ++ queue.Falling 1
       finishLoad work ctl status plans count advance

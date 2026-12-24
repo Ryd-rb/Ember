@@ -1115,3 +1115,90 @@ One real-time trial per workload, after ten seconds of warmup, gave
 60.009 with 16.245/17.296 ms. Neither run clamped or lost time.
 The highest reported ages were 26 ticks for a tile
 and 43 ticks for an intake. These are development results.
+
+### Distant terrain and moving rock
+
+On the 890M a refresh of the distant mineral map cost about 1.4 ms
+in a busy frame. The existing `survey` pass reads four positions per
+8 by 8 tile. Both coordinates are two modulo four. Its value depends
+only on rock and its material tag. Keep recording all rock edits.
+Schedule a refresh on a change at any of the four positions, including
+the rear of a moving slab. Collect the change bits alongside the
+existing shift plan. New worlds and the explicit pass exercise still
+refresh the map. A sleeping view retains pending edits.
+
+Cases 398 and 399 drop a two-row, twenty-cell slab across horizontal
+and vertical tile boundaries. The upper row contains three kinds of
+tagged rock. Verify each layer after the move, one collapse and the
+return of all ten displaced water cells to the rear in the wet case.
+
+All 87 cases passed over 2,399 steps, followed by both storm pairs
+and four refill pairs. Across the remaining 25,744 steps, all 192
+fields at each step exactly matched the preceding build. That includes
+the full queue reductions. Both 2,100-step cutoff runs finished with
+624,028 units of water. A separate 780-frame memory probe sampled
+1,032,753,152 bytes of dedicated usage and 30,343,168 of shared usage
+at the peak reported by Windows. The process working set peaked at
+239,271,936 bytes.
+
+| Scripted steps with drawing | Frames | GPU median ms | p95 | p99 |
+|---|---:|---:|---:|---:|
+| Storm | 4,320 | 14.279 | 16.361 | 17.451 |
+| Repeated pours | 4,320 | 13.790 | 15.693 | 17.067 |
+| Mixed | 2,160 | 13.008 | 14.216 | 14.848 |
+
+The storm's median graphics time fell from 3.675 to 2.511 ms.
+One live storm passed at 60.012 ticks/s with 15.976 ms p95 and
+17.149 ms p99. One live painting run **failed** the time clamp
+check. Its 59.979 ticks/s, 15.407 ms p95 and 17.109 ms p99 alone
+do not qualify it. At frame 2,225 the host attempt took 78,028 µs.
+Fence wait, acquisition, recording, submit and present accounted
+for 1,105 µs. GPU execution was 14,215 µs. The next packet observed
+78,069 µs, clamped 28,069 µs and advanced three steps. The remaining
+host interval includes collection of retired reports and queries,
+synchronous sample output and any scheduling delay. Those costs
+were not individually timed. No display reset or power transition
+was recorded. Keep the 50 ms packet cap and reject any steady trial
+that hits it. The release series captures output in memory and checks
+all samples after each process exits.
+
+The integrated source inventory was
+`a692278ec3c651d5f5dd7a5bddc34824a207150bc3e14cd154eb8fd543988171`.
+The portable reference passed the independent replay of 11 workloads,
+8,160 steps and 134 gameplay checkpoints. All 3,984 startup and frame
+decision outcomes were covered. Device checks passed all 8,182,819
+finite cases, the material suite, the 61 gameplay checks, eight
+reference seeds and the lifecycle probe. For 28 scenarios and 5,695
+steps per variant, all 192 fields repeated exactly at transport widths
+64, 128 and 256. The 64-lane run included drawing. The installed preview
+passed another 22 checks with all 6,815 records reproduced. First launch
+at the new path prepared the pipelines in about 72.5 seconds. A warm
+launch took about 0.4 seconds.
+
+The following short probes used a larger allocation with the same
+rules. The first 644 observations at 81,920 matched the regular build
+exactly. Each column excludes the first frame. In the fed mixture
+each step serviced its entire cap, up to 131,072 tiles. The separate
+full-interior load began with 1,044,484 eligible tiles.
+
+| Load | Cap | Steps | GPU p95 ms | Million positions/s |
+|---|---:|---:|---:|---:|
+| Mixed | 81,920 | 719 | 13.869 | 336.08 |
+| Mixed | 90,112 | 719 | 14.760 | 365.48 |
+| Mixed | 98,304 | 719 | 14.643 | 393.25 |
+| Mixed | 106,496 | 719 | 15.111 | 421.89 |
+| Mixed | 114,688 | 719 | 15.277 | 479.08 |
+| Mixed | 122,880 | 719 | 15.785 | 493.62 |
+| Mixed | 131,072 | 719 | 16.282 | 511.10 |
+| Full interior | 81,920 | 95 | 10.006 | 508.45 |
+| Full interior | 131,072 | 95 | 12.674 | 645.31 |
+| Full interior | 163,840 | 95 | 15.029 | 701.34 |
+| Full interior | 184,320 | 95 | 15.896 | 737.92 |
+| Full interior | 196,608 | 95 | 16.562 | 756.49 |
+| Full interior | 229,376 | 95 | 18.373 | 798.81 |
+| Full interior | 262,144 | 95 | 20.219 | 831.00 |
+
+These are scripted runs with drawing, without a real-time clock.
+The largest full-interior sweep exceeded 629 million positions/s
+while missing the frame limit. Neither the highest passing short
+sweep nor the raw peak establishes sustained performance.

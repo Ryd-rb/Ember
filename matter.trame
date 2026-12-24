@@ -337,7 +337,7 @@ decls :
       write g p select cover Air w; write g dest v
     ::
       if or eq kind v Rock eq kind w Rock ::
-        put g RockChanged 1
+        put g RockChanged or g.RockChanged or :2 rockEdit p :2 rockEdit dest
       let change xor v w
       put g a xor g.a << change :2 lane p; put g b xor g.b << change :2 lane dest
     wake q bank col p row p

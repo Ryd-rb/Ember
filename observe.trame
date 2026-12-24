@@ -219,7 +219,7 @@ decls :
     let resized or ne view.12 view.0 ne view.13 view.1
     put view 10 select or resized ne view.11 view.8 1 0
     put view 11 view.8; put view 12 view.0; put view 13 view.1
-    let surveyNeeded or ne cells.RockChanged 0 or ne view.15 ctl.DGeneration eq ctl.DDev 71
+    let surveyNeeded or ne and cells.RockChanged 2 0 or ne view.15 ctl.DGeneration eq ctl.DDev 71
     put view 14 select surveyNeeded 1 0
     if eq state.Sleep 0 ::
       put view 15 ctl.DGeneration; put cells RockChanged 0

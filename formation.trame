@@ -213,7 +213,7 @@ decls :
     let i ctl.DDepth
     if ne cells.WetLive 0 ::
       put status 1 7770
-    setHall state i; put cells RockChanged 1; put ctl DDepth ++ i 1; ret
+    setHall state i; put cells RockChanged 3; put ctl DDepth ++ i 1; ret
   fn carveHall v ::
     digHall state cells -- ctl.DDepth 1 local 0 256; ret
   fn recordBore v cuts:m n from to wide seed ::

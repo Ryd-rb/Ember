@@ -155,6 +155,8 @@ decls :
       put g page g.WetFree; put g WetFree page
       put g slot 0; put g WetLive -- g.WetLive 1
     ret
+  fn rockEdit i p ::
+    return select and eq and p 3 2 eq and row p 3 2 3 1
   fn write v g:m p v ::
     let k kind v
     if eq k Water ::
@@ -169,8 +171,9 @@ decls :
         clearPlant g p
         if eq k Air ::
           set v saved
-    if or eq kind v Rock eq kind read g p Rock ::
-      put g RockChanged 1
+    let before read g p
+    if or eq kind v Rock eq kind before Rock ::
+      put g RockChanged or g.RockChanged select eq before v 1 rockEdit p
     rawWrite g p v; ret
   fn cell i k r ::
     if eq k Air ::

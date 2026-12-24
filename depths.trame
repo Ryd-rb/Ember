@@ -314,7 +314,7 @@ decls :
     causeway g root size rank step
     ret
   fn hollow v s:m g:m q:m i ::
-    setHall s i; put g RockChanged 1; digHall s g i 0 1
+    setHall s i; put g RockChanged 3; digHall s g i 0 1
     ret
   fn bySize v s:m ::
     for i 0 Towns ::
