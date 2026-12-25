@@ -121,19 +121,19 @@ decls :
   fn mantle i g:r p ::
     let x -- and p 8191 C; let y -- >>> p 13 C
     let rr ++ ** x x ** y y
-    if ge rr ** 2840 2840 ::
+    if ge rr ** 2400 2400 ::
       return 0
     if eq :3 wallKind g p 0 ::
       return 0
-    if lt rr ** 1900 1900 ::
+    if lt rr ** 1800 1800 ::
       return 15
-    if lt rr ** 2130 2130 ::
+    if lt rr ** 1900 1900 ::
       return 14
-    if lt rr ** 2350 2350 ::
+    if lt rr ** 2000 2000 ::
       return 12
-    if lt rr ** 2520 2520 ::
+    if lt rr ** 2120 2120 ::
       return 10
-    return select lt rr ** 2730 2730 8 6
+    return select lt rr ** 2240 2240 8 6
   fn planPlume i g:r s:r marks:r p k r stamp ::
     let a -- C and p 8191; let b -- C >>> p 13
     let diagonal lt ** and r 1023 max abs a abs b << min abs a abs b 10
@@ -276,12 +276,17 @@ decls :
       let high or get shared ++ at 2 << get shared ++ at 3 8
       put plans ++ << TileLimit 6 ++ << rank 4 laneID or low << high 16
     ret
-  fn hydrothermal i g:r p v source ::
+  fn hydrothermal i g:r p v source tick ::
     let k kind v
     if and ne k Water ne k Steam ::
       return 0
     let level >>> v 4
     let supply select eq source 15 8 select ge source 12 4 2
+    if and eq k Water and lt level source lt source 15 ::
+      let interval << 1 -- 9 >>> source 1
+      if ne and ++ tick :2 mix p -- interval 1 0 ::
+        return neg 1
+      set supply 1
     let heat max level min source ++ level supply
     if eq k Steam ::
       return xor v or Steam << heat 4
@@ -326,12 +331,12 @@ decls :
     let p origin work i
     let source mantle cells p
     if and gt source 0 ge occupants.rank 0 ::
-      let delta hydrothermal cells p read cells p source
-      put plans i delta
+      let delta hydrothermal cells p read cells p source ctl.DStep
+      put plans i max 0 delta
       if ge delta 256 ::
         removed cells queue p Water
       if ne delta 0 ::
-        atomOr shared 0 3
+        atomOr shared 0 select lt delta 0 1 3
     if ge flow 232 ::
       let slot :2 motionSlot p; let step motionKey ++ ctl.DStep 1
       if and eq read cells p Water ne and stamps.slot inv 63 step ::

@@ -524,18 +524,27 @@ decls :
       write cells p Water; write cells p or Steam 16
       rawWrite cells -- p ** S 16 Rock
       schedule queue 0 :2 block p
-    if and ge id 431 le id 437 ::
-      let top select or eq id 434 eq id 435 1496 2496
+    let depthTest and ge id 520 le id 527
+    if or depthTest and ge id 431 le id 437 ::
+      let warm or eq id 434 eq id 435
+      let top select warm 1900 2496
+      let liquid select warm or Water 128 Water
+      if depthTest ::
+        set top select le id 521 1496 select eq id 522 1224 1650
+        if ge id 524 ::
+          set top min 2200 ++ 1700 ** -- id 524 200
+      let width select and depthTest ge id 524 32 4
+      put status 153 top; put status 155 width
       if eq input.14 0 ::
         blank state cells queue 963
-        let lid and ne id 433 ne id 435
-        let bottom select or eq id 434 or eq id 435 eq id 436 36 33
+        let lid or eq id 520 and inv depthTest and ne id 433 ne id 435
+        let bottom select or depthTest and ge id 434 le id 436 36 33
         for y 0 41 ::
-          for x neg 1 5 ::
+          for x neg 1 ++ width 1 ::
             let p :3 index ++ C x ++ top y
-            let closed or or eq x neg 1 eq x 4 or eq y 0 eq y 40
+            let closed or or eq x neg 1 eq x width or eq y 0 eq y 40
             set closed or closed and eq y 32 lid
-            rawWrite cells p select closed Rock select ge y bottom Water Air
+            rawWrite cells p select closed Rock select ge y bottom liquid Air
             let tileID :2 block p
             if ne id 437 ::
               let idx ++ WallBase >>> tileID 4
@@ -1255,12 +1264,12 @@ decls :
             set rise j
         put status 155 rise
       ret
-    if and eq x 0 and ge id 431 le id 437 ::
-      let ceiling select or eq id 434 eq id 435 1496 2496
+    if and eq x 0 or and ge id 431 le id 437 and ge id 520 le id 527 ::
+      let ceiling status.153; let width status.155
       let dense 0; let high 0; let hot 0; let cool 0; let vapor 0
-      for j 0 156 ::
-        let y ++ 1 >>> j 2
-        let p :3 index ++ C and j 3 ++ ceiling y
+      for j 0 ** width 39 ::
+        let y ++ 1 div j width
+        let p :3 index ++ C rem j width ++ ceiling y
         let v :3 read cells p; let k :2 kind v
         if eq k Water ::
           set hot max hot >>> v 4

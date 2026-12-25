@@ -73,8 +73,8 @@ if(scale){
       ?':7 ctl state cells queue view status claims':':6 ctl state cells queue view status')),
     '  seedBanks 64 1 1 0 2240 :2 input ctl :2 cells stamps',
     '  auditSurge 64 1 1 0 64 :8 ctl plans payload cells work stamps masks ranks :1 status',
-    // 448 rows of the tall basin and up to 13 exported gauge totals.
-    '  gaugeBasin 192 1 1 15 461 :3 ctl cells stamps :1 status',
+    // Largest gauge: 32 columns of 39 cells in the boiling pool.
+    '  gaugeBasin 192 1 1 15 1248 :3 ctl cells stamps :1 status',
     '  powerInputs 1 1 1 0 1 :1 ctl :1 trial',
     '  queuedWork 1 1 1 0 1 :1 ctl :1 status',
     '  enableLoads 1 1 1 0 1 :1 ctl :1 state',
