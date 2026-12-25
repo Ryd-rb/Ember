@@ -1,4 +1,4 @@
-!c2 uses damp:1 mix:1 zone:1 parcel:2 storehouse:1 village:1 permeable:1 label:8
+!c2 uses damp:1 mix:1 zone:1 parcel:2 storehouse:1 village:1 permeable:1 label:8 panel:7
 (
 name observe
 const ()
@@ -230,6 +230,17 @@ decls :
       compose state touches view shapes type
       if ne state.Paused 0 ::
         label state shapes type GuideRock >>> state.ViewW 1 ++ >>> state.ViewH 1 287 Accent 255
+      if and ne state.CanReport 0 or ne state.Paused 0 eq state.Hidden 0 ::
+        let x -- state.ViewW 320
+        panel state shapes x 74 140 62 31
+        label state shapes type ReportLabel x 73 Accent 255
+    if or or eq ctl.DDev 0 eq ctl.DDev 98 or and eq ctl.DDev 31 ne state.Rift 0 eq ctl.DWall 203 ::
+      put status 154 state.Rift
+    otherwise ne state.Reporting 0 ::
+      put state Drawn 0; put status 154 state.Rift; put status 191 << 1 31
+    ::
+      if eq status.191 << 1 31 ::
+        put status 191 0
     let resized or ne view.12 view.0 ne view.13 view.1
     put view 10 select or resized ne view.11 view.8 1 0
     put view 11 view.8; put view 12 view.0; put view 13 view.1

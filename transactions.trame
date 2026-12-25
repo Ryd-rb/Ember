@@ -1,9 +1,40 @@
 !c2 uses origin:2 read:2 kind:1 planMove:9 priority:2 reservePath:5 owns:4
-  address:1 deltaWord:3 merge:3 applyByte:3 activate:3 block:1 disturb:3
+  address:1 lane:1 applyByte:3 activate:3 block:1 disturb:3
 (
 name transactions
 const ()
 decls :
+  fn selectTiles v ::
+    let demand 0
+    for i 0 128 ::
+      let at ++ 32768 i; let n ranks.at
+      put ranks at demand; set demand ++ demand n
+    let n min demand ctl.DBudget; put ctl DDemand demand; put ctl DCount n
+    put ctl DTarget ctl.DCursor
+    let dispatches select ne and ctl.DVariant 1 0 ctl.DBudget n
+    let lanes ctl.DLanes
+    let count div ++ << dispatches 6 -- lanes 1 lanes
+    let fair eq ctl.DCase 37
+    launch jobs select fair 0 count 1 1
+    launch checkOrder select or fair ne ctl.DChecks 0 >>> ++ n 255 8 0 1 1
+    put status 3 demand; put status 4 n; put status 5 -- demand n
+    otherwise fair ::
+      put status 29 ++ status.29 n
+      if and ne ctl.DBudget 0 ne demand Tiles ::
+        put status 1 7
+    ::
+      let sum ++ status.6 n
+      if and lt status.6 0 ge sum 0 ::
+        put status 31 ++ status.31 1
+      put status 6 sum
+    ret
+  fn deltaWord v scratch:m p delta ::
+    atomOr scratch address p << delta lane p; ret
+  fn merge v g:m scratch:r p ::
+    let at address p; let delta scratch.at
+    if eq and firstbit delta 24 lane p ::
+      put g at xor g.at delta
+    ret
   fn offer v ::
     let i gid 0
     if ge i << ctl.DCount 6 ::

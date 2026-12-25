@@ -24,6 +24,27 @@ decls :
       if eq i 0 ::
         put trial 2 0
       ret
+    if eq mode 99 ::
+      put trial 13 select eq i 9 0 select or eq i 4 eq i 7 6 2
+      put trial 2 select or eq i 4 eq i 7 0 16667
+      if eq i 1 ::
+        single trial 1 Mouse 1600 74
+      if eq i 2 ::
+        single trial 1 Mouse 930 390
+      if or eq i 5 eq i 8 ::
+        single trial 5 32 0 0
+      if or eq i 6 eq i 9 ::
+        single trial 5 119 0 0
+      ret
+    if eq mode 98 ::
+      put trial 2 0
+      if or eq i 1 eq i 7 ::
+        single trial 5 32 0 0
+      if or and ge i 2 le i 4 and ge i 8 le i 9 ::
+        single trial 5 40 0 0
+      if or or eq i 5 eq i 6 or eq i 10 eq i 11 ::
+        single trial 5 13 0 0
+      ret
     if eq mode 69 ::
       put trial 2 select eq rem i 3 2 16666 16667
       if eq i 6 ::

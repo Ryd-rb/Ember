@@ -191,9 +191,6 @@ decls :
       put s ++ CloudBulk j << min 64 get s zone << j 8 8
     put s Condensed 0
     ret
-  fn awaken v s:m g:m q:m ::
-    seedClimate s
-    garden s g q; populate s g; excavate s g q; aquifers s g; colonize s g; ret
   fn applyStroke v s:m g:m q:m p k size ax ay bx by ::
     otherwise eq k Tree ::
       let distance max abs sub bx ax abs sub by ay

@@ -38,6 +38,11 @@ PoolHead 5007
 PoolExtra 5008
 PoolShore 5009
 ShoreShift 160
+ShoreCursor 128
+ShoreSpent 129
+ShoreStop 130
+ShoreLow 131
+ShoreHigh 132
 DForecast 72
 DOrderedPools 74
 DCompare 75
@@ -98,9 +103,69 @@ decls :
         return -
       set at and ++ at 1 2047
     put scratch VolumeChecked neg 1; return -
-  fn traceShore i g:r q:r scratch:m bank p down side limit changes:r before offset ::
+  fn shoreLevel i g:r changes:r before p d side lane ::
+    let x -- col p C; let y -- row p C
+    let along select eq abs side 1 x y
+    let lean select gt side 0 along neg along
+    let bend div ** lean lane max 1 max abs x abs y
+    let q ++ ++ p ** ++ lane 1 side ** bend d
+    if or lt min col q row q 4 gt max col q row q 8187 ::
+      return 0
+    let face pressureCell g changes q before
+    otherwise eq and face 15 Water ::
+      set face pressureCell g changes -- q d before
+      for j 0 2 ::
+        if eq and face 15 Water ::
+          set q -- q d; set face pressureCell g changes -- q d before
+    ::
+      set q ++ q d
+      let below pressureCell g changes q before
+      if ne and below 15 Water ::
+        set face below; set q ++ q d
+        if ne and pressureCell g changes q before 15 Water ::
+          return 0
+    return select :4 acceptsWater g -- q d face q 0
+  fn shoreLink b g:r changes:r before p q d side ::
+    if or eq p 0 eq q 0 ::
+      return -
+    let across ++ p side; let gap -- q across
+    if eq gap 0 ::
+      return +
+    if or eq gap d eq gap ++ d d ::
+      if ne and pressureCell g changes ++ p d before 15 Water ::
+        return -
+      if eq gap d ::
+        return +
+      if ne and pressureCell g changes ++ p gap before 15 Water ::
+        return -
+      return pressureRoom g changes across before
+    if or eq gap neg d eq gap neg ++ d d ::
+      if ne and pressureCell g changes across before 15 Water ::
+        return -
+      if eq gap neg d ::
+        return +
+      return eq and pressureCell g changes -- across d before 15 Water
+    return -
+  fn shoreRead v scratch:m p ::
+    atomOr scratch ++ PoolMap witnessAt p << 1 and p 31; ret
+  fn shoreReads v scratch:m p q d side ::
+    let across ++ p side; let gap -- q across
+    atomMax scratch PoolRadius ++ distanceTo scratch.PoolRoot p 4
+    shoreRead scratch p; shoreRead scratch q; shoreRead scratch -- q d
+    if eq gap 0 ::
+      ret
+    otherwise or eq gap d eq gap ++ d d ::
+      shoreRead scratch ++ p d
+      if ne gap d ::
+        shoreRead scratch ++ p gap; shoreRead scratch across
+    ::
+      shoreRead scratch across
+      if ne gap neg d ::
+        shoreRead scratch -- across d
+    ret
+  fn traceShore i g:r q:r scratch:m bank p down side limit changes:r before offset extent ::
     let up ++ down 4; let best 0; let mark ++ HighWater offset; let high potential scratch.mark
-    for j 0 160 ::
+    for j 0 extent ::
       poolWitness scratch p offset
       let across neighbor p side; let edge p; let v pressureCell g changes across before
       rememberPool scratch across offset
@@ -150,10 +215,10 @@ decls :
           if and ne edge 0 lt potential edge limit ::
             set outlet edge; set limit potential edge
       ::
-        let left traceShore g q scratch bank p down ++ down 2 limit changes before 0
+        let left traceShore g q scratch bank p down ++ down 2 limit changes before 0 160
         if ne left 0 ::
           set limit potential left; set outlet left
-        let right traceShore g q scratch bank p down -- down 2 limit changes before 0
+        let right traceShore g q scratch bank p down -- down 2 limit changes before 0 160
         if ne right 0 ::
           set outlet right
       put scratch PoolJet neg 1
@@ -399,15 +464,75 @@ decls :
         put shared ++ Conduit ++ << j 7 rank 0
       put shared ++ PoolMap rank 0
     let paired and and eq shared.PoolRestart 0 eq shared.PoolDest 0 and ge shared.VolumeChecked Volume ge shared.PoolOpen 12
-    if and paired or eq rank 0 eq rank 64 ::
-      let top get streams ++ at 1; let d :4 direction -- C col top -- C row top -
-      let delta select eq rank 0 0 ShoreShift
-      if ne delta 0 ::
-        put shared ++ HighWater delta top
-        put shared ++ PoolRoot delta p
-      let side select eq rank 0 ++ d 2 -- d 2
-      let edge traceShore cells queue shared bank top d side 33554432 claims before delta
-      put shared ++ PoolShore delta edge
+    let lane and rank 63; let delta select lt rank 64 0 ShoreShift
+    let head ++ ShoreCursor delta; let traveled ++ ShoreSpent delta
+    let stop ++ ShoreStop delta; let lower ++ ShoreLow delta; let higher ++ ShoreHigh delta
+    let mark ++ HighWater delta; let best ++ PoolShore delta
+    let down 0; let side 0
+    if paired ::
+      let top shared.HighWater
+      set down :4 direction -- C col top -- C row top -
+      set side select lt rank 64 ++ down 2 -- down 2
+      if eq lane 0 ::
+        put shared head top; put shared traveled 0
+        if ne delta 0 ::
+          put shared mark top; put shared ++ PoolRoot delta p
+        if eq rank 0 ::
+          put shared PoolRun 1
+    let fall neighbor 0 down; let step neighbor 0 side
+    syncFor stretch 12 4997 ::
+      let root shared.head; let spent shared.traveled
+      let size select lt spent 0 0 min 64 -- 160 spent
+      let next 0
+      if lt lane size ::
+        set next shoreLevel cells claims before root fall step lane
+      put shared rank next
+      if eq lane 0 ::
+        put shared stop 0; put shared lower 0; put shared higher 0
+        if eq rank 0 ::
+          put shared PoolRun 0
+      barrier
+      let prev root
+      if lt lane size ::
+        if ne lane 0 ::
+          set prev get shared -- rank 1
+        if inv shoreLink cells claims before prev next fall step ::
+          atomMax shared stop -- 64 lane
+      barrier
+      let n min size -- 64 shared.stop
+      if lt lane n ::
+        shoreReads shared prev next fall step
+        let tie -- 63 lane
+        let above -- next fall; let height potential above; let limit shared.best
+        if and inside col above row above or eq limit 0 lt height potential limit ::
+          if inv pressureMoved queue claims bank above before ::
+            atomMax shared lower or << -- 33554431 height 6 tie
+        let level potential next
+        if gt level potential shared.mark ::
+          if inv pressureMoved queue claims bank next before ::
+            atomMax shared higher or << level 6 tie
+      barrier
+      if and eq lane 0 gt size 0 ::
+        otherwise eq n 0 ::
+          put shared traveled inv spent
+        ::
+          let hi shared.higher; let lo shared.lower
+          if ne hi 0 ::
+            put shared mark get shared ++ rank -- 63 and hi 63
+          if ne lo 0 ::
+            put shared best -- get shared ++ rank -- 63 and lo 63 fall
+          put shared head get shared -- ++ rank n 1
+          put shared traveled ++ spent n
+          if lt ++ spent n 160 ::
+            atomOr shared PoolRun 1
+    barrier
+    if and paired eq lane 0 ::
+      let done shared.traveled; let left -- 160 select lt done 0 inv done done
+      if gt left 0 ::
+        let old shared.best; let limit select eq old 0 33554432 potential old
+        let edge traceShore cells queue shared bank shared.head down side limit claims before delta left
+        if ne edge 0 ::
+          put shared best edge
     barrier
     if eq rank 0 ::
       if ne shared.VolumeChecked 0 ::

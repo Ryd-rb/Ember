@@ -129,13 +129,6 @@ decls :
           return -
         set at ++ at hop
     return +
-  fn deltaWord v scratch:m p delta ::
-    atomOr scratch address p << delta lane p; ret
-  fn merge v g:m scratch:r p ::
-    let at address p; let delta scratch.at
-    if eq and firstbit delta 24 lane p ::
-      put g at xor g.at delta
-    ret
   fn applyByte v g:m p delta ::
     atomXor g address p << delta lane p; ret
 )

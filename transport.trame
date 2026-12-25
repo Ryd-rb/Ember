@@ -28,7 +28,70 @@ decls :
       if ne understory g top 0 ::
         supportChanged q p
     ret
-  fn poolOffer i g:r marks:r q:m records:m tasks:m rank bank tick seed p ::
+  fn headFlow i g:r marks:r p tick seed ::
+    let r hash p tick seed
+    let x -- and p 8191 C; let y -- >>> p 13 C
+    let gravity max abs x abs y
+    if lt gravity 256 ::
+      return 0
+    let d :4 direction neg x neg y -
+    let down neighbor 0 d
+    let top read g -- p down
+    if ne top Air ::
+      if ne top Water ::
+        return 0
+      let mark get marks :2 motionSlot p
+      let tag or motionKey tick d
+      if ne and mark inv 56 tag ::
+        set mark get marks :2 motionSlot -- p down
+      if or ne and mark inv 56 tag eq and mark 56 0 ::
+        return 0
+    if ne g.WetLive 0 ::
+      if ne understory g p 0 ::
+        return 0
+    let side and ++ d select eq and r 8 0 2 6 7
+    let reach ++ 16 and >>> r 4 select eq top Water 63 127
+    let dx ** reach :2 vx side; let dy ** reach :2 vx -- side 2
+    if inv :3 inside ++ ++ x C dx ++ ++ y C dy ::
+      return 0
+    let across neighbor 0 side
+    let bend div ++ ++ ** dx x ** dy y >>> ** reach reach 1 gravity
+    if gt -- gravity bend 4093 ::
+      return 0
+    let level ++ ++ p ** reach across ** bend down
+    if ne read g ++ level ** down 2 Air ::
+      return 0
+    let column 0; let t ++ p down
+    while and lt column 112 eq read g t Water ::
+      set column ++ column 1; set t ++ t down
+    if lt column 8 ::
+      return 0
+    let depth >>> ** column ++ 10 rem >>> r 12 6 4
+    let rise -- depth bend
+    if le rise 4 ::
+      return 0
+    let bed ++ p ** depth down; let point ++ bed ** reach across
+    if ne read g point Water ::
+      return 0
+    let dest point
+    for j 0 rise ::
+      set dest -- dest down
+      let v read g dest
+      if ne v Water ::
+        if or lt j 4 ne v Air ::
+          return 0
+        if ge :2 potential dest -- :2 potential p ** gravity 6 ::
+          return 0
+        if eq and get marks :2 motionSlot dest inv 63 motionKey ++ tick 1 ::
+          return 0
+        set t bed
+        for i 1 reach ::
+          set t ++ t across
+          if ne read g t Water ::
+            return 0
+        return dest
+    return 0
+  fn poolOffer i g:r marks:r q:m records:m tasks:m rank bank tick seed p pass ::
     let down nadir p; let below neighbor p down; let value read g below
     let k kind value
     if or eq k Soil eq k Sand ::
@@ -41,9 +104,13 @@ decls :
       if ge and >>> r 10 1023 ** uptake value depth ::
         activate q bank block p; return 0
       return or below or << down 26 << 6 29
-    if and eq k Water outletRoom g neighbor p ++ down 4 ::
-      atomMax records ++ << rank 2 3 p
-      markBit tasks InletBits rank; markBit tasks InletPages >>> rank 5
+    if eq k Water ::
+      let opening outletRoom g neighbor p ++ down 4
+      if opening ::
+        atomMax records ++ << rank 2 3 p
+        markBit tasks InletBits rank; markBit tasks InletPages >>> rank 5
+      if eq pass select opening 0 1 ::
+        return headFlow g marks p tick seed
     return 0
   fn retryWord i particle ::
     return or << >>> particle 6 2 and >>> particle 5 1
@@ -317,7 +384,7 @@ decls :
   fn waterSpan i g:r marks:r w:r c:r pages:r base:r particle p d stamp ::
     let tileID block p; let rank >>> particle 6; let step neighbor 0 d
     let src p; let plants get g ++ Words tileID
-    let limit select eq d :4 direction -- C and p 8191 -- C >>> p 13 - 32 64
+    let limit select eq d :4 direction -- C and p 8191 -- C >>> p 13 - 48 64
     for j 1 limit ::
       set src -- src step
       if inv :3 inside and src 8191 >>> src 13 ::
@@ -440,7 +507,8 @@ decls :
           set reach ++ reach 1; set crown top
     let result waterRun g marks p d stamp reach
     let dest and result PosMask
-    if lt max abs -- and dest 8191 and p 8191 abs -- >>> dest 13 >>> p 13 4 ::
+    let rush and fall or gt reach 4 ge >>> plan 29 2
+    if lt max abs -- and dest 8191 and p 8191 abs -- >>> dest 13 >>> p 13 select rush 2 4 ::
       return 0
     if inv fall ::
       let radial max abs -- C and p 8191 abs -- C >>> p 13
@@ -509,6 +577,14 @@ decls :
           retrySource requests counts particle i; ret
         if ne and projected 64 0 ::
           set flow and projected 63
+      if and eq value Water lt ctl.DRound 3 ::
+        let down :4 direction -- C and p 8191 -- C >>> p 13 -
+        let foot neighbor p down
+        if eq read cells foot Water ::
+          let mark get stamps :2 motionSlot foot
+          if and ne and mark 56 0 eq and mark inv 63 motionKey tick ::
+            if eq and mark 7 down ::
+              retrySource requests counts particle i; ret
       if and ge flow 40 eq value Water ::
         if or eq cells.WetLive 0 eq understory cells p 0 ::
           set plan carryWater cells stamps p :2 waterMomentum flow current tick
@@ -527,7 +603,7 @@ decls :
               set plan or and plan inv PosMask ++ p ** neighbor 0 dir 4
           put payload i or payload.i << -- n 1 2
       if and eq plan 0 eq k Water ::
-        set plan poolOffer cells stamps queue requests streams >>> particle 6 xor ctl.DBank BankSize tick ctl.DSeed p
+        set plan poolOffer cells stamps queue requests streams >>> particle 6 xor ctl.DBank BankSize tick ctl.DSeed p select eq value Water ctl.DRound 4
     if eq plan 0 ::
       if lt ctl.DRound 3 ::
         retrySource requests counts particle i
@@ -662,6 +738,12 @@ decls :
     let a tile -- x 1 -- y 1; let b tile ++ x 1 ++ y 1
     let u and d 8191; let v >>> d 13
     let c tile -- u 1 -- v 1; let e tile ++ u 1 ++ v 1
+    let word >>> a 5
+    if eq word >>> b 5 ::
+      if and eq word >>> c 5 eq word >>> e 5 ::
+        let src or << 1 and a 31 << 1 and b 31
+        let dst or << 1 and c 31 << 1 and e 31
+        atomOr q ++ bank word or src dst; ret
     pulseRect q bank a b
     if or ne a c ne b e ::
       pulseRect q bank c e

@@ -20,7 +20,8 @@ decls :
   fn resize v s:m d ::
     put s Radius clamp add s.Radius d 1 28; ret
   fn choose v s:m d ::
-    put s Choice and add s.Choice d 3; put s Confirm 0; ret
+    let row :2 menuOrder s.Choice
+    put s Choice :2 menuOrder rem add add row d 5 5; put s Confirm 0; ret
   fn followPosition v s:m actor phase lift ::
     let prev get s add actor 14; let next get s add actor 12
     let age and sub sub s.Tick phase 1 7
@@ -83,8 +84,10 @@ decls :
       put s Confirm 1; ret
     if eq opt 1 ::
       home s
-    if eq opt 2 ::
+    if or eq opt 2 eq opt 4 ::
       fresh s g q :2 mix ++ s.Seed 1
+      if eq opt 4 ::
+        put s Active neg 2
     if eq opt 3 ::
       put s Exit 1
     pause s t; ret
@@ -136,6 +139,8 @@ decls :
         put t a id; put t add a 1 x; put t add a 2 y; put t add a 3 erase; put t add a 4 0
         mark s t v g q a -
       ret
+    if eq action 25 ::
+      put s Reporting add 1 s.Paused; put s Paused 1; ret
     if ge action 20 ::
       accept s t g q sub action 20; ret
     if eq action 19 ::
@@ -181,6 +186,8 @@ decls :
     let mask keyBit key; let keys s.Keys; put s Keys select down or keys mask and keys inv mask
     if inv down ::
       ret
+    if and eq key 119 yes s CanReport ::
+      put s Reporting add 1 s.Paused; put s Paused 1; ret
     if or eq key 27 eq key 32 ::
       pause s t; ret
     if yes s Paused ::
@@ -237,7 +244,7 @@ decls :
           put s Live id
           if and eq id 0 inv yes s Paused ::
             pause s t
-      if and yes s Live inv yes s Sleep ::
+      if and eq s.Reporting 0 and yes s Live inv yes s Sleep ::
         if eq code Leave ::
           put s Hover 0
         if eq code 1 ::
@@ -325,7 +332,15 @@ decls :
       project s v w h
     ::
       resetContacts s t
+    put s CanReport and input.13 2
     put s HeldErase and input.4 Back; events s t v g q input
+    if ne s.Reporting 0 ::
+      let time s.Accum
+      resetContacts s t; put s Accum time; put s Buttons input.4
+      if or ne and input.13 4 0 eq s.CanReport 0 ::
+        put s Paused select eq input.11 0 1 sub s.Reporting 1
+        put s Live input.11; put s Reporting 0
+      ret
     if or inv yes s Live eq input.11 0 ::
       put s Sleep 1
     if or yes s Sleep yes s Exit ::

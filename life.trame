@@ -149,7 +149,17 @@ decls :
         let a ++ base << j 4; let h -- elevation s a Sea
         let cost ++ abs -- h 19 abs -- elevation s ++ a 25 elevation s -- a 25
         if and gt h 5 lt cost score ::
-          set site a; set score cost
+          if eq s.Active neg 2 ::
+            let low h; let high h
+            for k 0 4 ::
+              let b and ++ a -- ** k 9 12 32767; let height elevation s b
+              set low min low -- height Sea; set high max high -- height Sea
+            set cost ++ cost ** 2 -- high low
+            if le low 2 ::
+              set cost ++ cost 128
+            set cost min 999 cost
+          if lt cost score ::
+            set site a; set score cost
       if ge site 0 ::
         settle s g town site hash town site s.Seed
     ret
@@ -163,9 +173,6 @@ decls :
         if eq s.id 0 ::
           let a and hash i j r 32767; let ok habitat s g id species a r
     ret
-  fn populate v s:m g:r ::
-    settlements s g
-    hatchRange s g ++ Land Towns Shallows; ret
   fn prey i s:r a marine:b ::
     let start select marine Marine Land; let best 0; let gap 261
     for i start ++ start 192 ::

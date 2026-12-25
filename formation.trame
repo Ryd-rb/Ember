@@ -1,4 +1,4 @@
-!c2 uses activate:3 radial:1 bearing:1 elevation:2 index:2 shoreline:3 geology:7 noise:4
+!c2 uses activate:3 radial:1 bearing:1 elevation:2 index:2 shoreline:3 geology:8 noise:4
   hash:3 mix:1 col:1 row:1 polar:2 sinq:1 read:2 kind:1 grottoPos:3
 (
 name formation
@@ -32,10 +32,18 @@ decls :
     if ge mode 1000000 ::
       set mode div mode 1000000
     let town or eq mode 292 eq mode 300
-    let fixed or town or or eq mode 201 eq mode 202 or eq mode 235 eq mode 236
+    let fixed or town or and ge mode 201 le mode 203 or eq mode 235 eq mode 236
     if or fixed or and ge mode 271 le mode 273 or eq mode 291 :2 basinCase -- mode 200 ::
       put ctl DWall mode; put status 150 mode
       set mode -- mode 200
+    if or or eq mode 0 eq mode 97 or eq mode 101 eq ctl.DWall 203 ::
+      put state Active neg 2
+    if eq mode 97 ::
+      set mode 32
+    if eq mode 101 ::
+      set mode 31
+    if eq mode 96 ::
+      set mode 0
     if eq mode 95 ::
       set mode 39; put state Tick 2147450877
     if or eq mode 93 eq mode 94 ::
@@ -69,7 +77,7 @@ decls :
         put state Zoom 262144
     launch fixtureMap select eq mode 71 192 0 1 1
     launch isolated select trialMode select eq mode 39 4096 384 0 1 1
-    put status 2 13; ret
+    put status 2 14; ret
   fn isolatedLoad v ::
     let i gid 0
     let mode ctl.DDev
@@ -147,19 +155,48 @@ decls :
     if lt i -- WallEnd Words ::
       put cells ++ i Words 0
     ret
+  fn riftHeight i a seed ::
+    let plate :4 belt a seed 11
+    let shelf :4 belt a xor seed 18259 10
+    let ridge :4 belt a xor seed 42319 9
+    let fold :4 belt a xor seed 13473 8
+    let edge abs ++ ridge >> fold 2
+    let stress max 0 ++ 94 :4 belt a xor seed 691 10
+    let shoulders max 0 -- 122 edge
+    let valley ** 4 max 0 -- 35 edge
+    let fault >> ** stress -- shoulders valley 7
+    let channel abs :4 belt a xor seed 59087 7
+    let cut max 0 -- 22 channel
+    let coast ++ World ++ ++ plate >> plate 1 >> shelf 1
+    let h ++ coast ++ -- fault cut >> fold 2
+    let ledge min 12 max 0 >> -- h ++ Sea 55 3
+    let bench >> ** ledge -- 8 and h 15 4
+    let grain >> :4 belt a xor seed 257 5 4
+    return :4 clamp ++ ++ h bench grain 3040 3780
   fn heightMap v ::
     let i gid 0
-    put state ++ Heights i :3 relief i state.Seed; ret
+    otherwise eq state.Active neg 2 ::
+      put state ++ Heights i riftHeight i state.Seed
+    ::
+      put state ++ Heights i :3 relief i state.Seed
+    ret
   fn climatology v ::
     atlasOf state state.Seed; ret
   fn wallRock i x y seed depth ::
     if lt depth 12 ::
       return 0
-    let fold noise x y xor seed 287 7
-    let stratum ++ depth >> fold 1
-    let fleck noise x y xor seed 413 5
-    let layer and ++ stratum >> fleck 3 127
-    return select lt layer 37 Limestone select lt layer 87 Granite Basalt
+    let mass noise >> x 1 >> y 1 xor seed 287 8
+    let fold noise x y xor seed 413 7
+    let strata ++ depth ++ >> mass 1 >> fold 2
+    let seam noise ++ x >> fold 2 -- y >> mass 1 xor seed 1527 5
+    let bed and ++ strata >> seam 3 255
+    if gt ++ mass >> fold 1 68 ::
+      return Granite
+    if or lt ++ mass >> seam 2 neg 81 and ge depth 1410 lt bed 176 ::
+      return Basalt
+    if or lt bed ++ 49 >> mass 3 and ge bed 99 lt bed ++ 125 >> fold 3 ::
+      return Limestone
+    return select or lt bed 99 gt bed 192 Granite Basalt
   fn geologyMap v ::
     let t gid 0; let x ++ 4 << and t 1023 3; let y ++ 4 << >>> t 10 3; let p index x y
     let r radial p; let h elevation state bearing p; let depth -- h r; let a << t 4; let seed state.Seed
@@ -179,7 +216,7 @@ decls :
       ret
     let k select le r Sea Water Air
     if gt depth 0 ::
-      set k geology cells a x y seed depth r
+      set k geology cells a x y seed depth r eq state.Active neg 2
       if lt k 0 ::
         ret
     let pack ** k 16843009
@@ -248,6 +285,12 @@ decls :
     while le i n ::
       let mote :5 between p d i n; let x col mote; let y row mote
       let radius ++ wide and mix ++ >>> i 2 seed 3
+      if eq state.Active neg 2 ::
+        let shear noise x y seed 5; let joint noise x y xor seed 591 4
+        let dx >> shear 5; let dy >> joint 5
+        set x ++ x dx; set y ++ y dy
+        let recess >> max 0 -- ++ shear joint 67 4
+        set radius ++ radius ++ ++ abs dx abs dy recess
       for j neg radius ++ radius 1 ::
         let side :4 halfSpan radius radius abs j
         let first index -- x side ++ y j
@@ -303,7 +346,7 @@ decls :
       furnish state cells den
     ret
   fn reserveStart v ::
-    let first ctl.DPockets; let rank local 0
+    let first ctl.DPockets; let rank local 0; let rift eq state.Active neg 2
     if eq rank 0 ::
       put shared 0 1
     syncFor trialIndex 8 0 ::
@@ -313,6 +356,10 @@ decls :
       let deep ++ 1947 and >>> r 15 511
       let level select lt and >>> r 24 7 2 ++ deep 468 deep
       let depth select hot level max 2740 shallow
+      if rift ::
+        let bed -- elevation state a ++ 124 and >>> r 15 511
+        let intrusion ++ 2000 rem >>> r 15 768
+        set depth select hot intrusion max 2680 bed
       let center polar a depth; let rand hash depth a seed
       let width ++ select hot 16 22 and rand 63
       let high min width ++ 10 and >>> rand 6 31
@@ -328,7 +375,7 @@ decls :
         put shared 1 0
       barrier
       if le abs j ++ width 2 ::
-        let span :11 lensSpan width high seed skew curve freq base j 9 2
+        let span :12 lensSpan width high seed skew curve freq base j 9 2 rift
         let start ++ ++ center ** j major ** >> << span 16 16 cross
         let k 0
         while lt k >>> span 16 ::
@@ -341,7 +388,7 @@ decls :
           let counter select hot MagmaBeds Aquifers
           put state counter ++ state.counter 1
         if le abs j width ::
-          let span :11 lensSpan width high seed skew curve freq base j 0 0
+          let span :12 lensSpan width high seed skew curve freq base j 0 0 rift
           let start ++ ++ center ** j major ** >> << span 16 16 cross
           let fluid select hot or Lava 240 Water
           let head ++ depth >> ** high -- and >>> rand 11 31 7 5
@@ -362,6 +409,30 @@ decls :
     colonize state cells
     if or ne ctl.DForest 768 or ne ctl.DDepth 16 or ne ctl.DCarve 16 ne ctl.DPockets 704 ::
       put status 1 1
+    put state Rift select eq state.Active neg 2 1 0
+    if ne state.Rift 0 ::
+      for town 0 Towns ::
+        let house :2 village town
+        if gt get state ++ house 9 0 ::
+          for j 0 4 ::
+            let id :3 citizen house j
+            let pos get state ++ id 12; let k :3 material cells pos
+            let ready and inv or eq k Water :2 hard k :4 stands cells pos :2 nadir pos
+            let start get state ++ id 1; let step 0
+            while and inv ready lt step 257 ::
+              let delta >>> ++ step 1 1
+              let a and ++ start select eq and step 1 0 delta neg delta 32767
+              let h elevation state a
+              if gt h ++ Sea 1 ::
+                let p :5 foothold cells polar a ++ h 2 16 24
+                if ne p 0 ::
+                  set ready and ne :3 material cells p Water :4 stands cells p :2 nadir p
+                  for other 0 4 ::
+                    if and ne j other eq p get state ++ :3 citizen house other 12 ::
+                      set ready -
+                  if ready ::
+                    put state ++ id 1 a; put state ++ id 13 a; plantFeet state id p
+              set step ++ step 1
     put state Active 0; home state
     if :3 fit input.0 input.1 ::
       project state view input.0 input.1

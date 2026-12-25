@@ -1,4 +1,4 @@
-!k2 uses col:1 row:1 hash:3 sinq:1 read:2 kind:1 polar:2 elevation:2
+!k2 uses col:1 row:1 sinq:1 read:2 kind:1
 (
 const (
 Aquifers 153
@@ -12,7 +12,31 @@ decls :
     for j 0 5 ::
       set h >>> ++ h div rr max h 1 1
     return h
-  fn lensSpan i width high seed skew curvature frequency base j pad guard ::
+  fn lensSpan i width high seed skew curvature frequency base j pad guard rift:b ::
+    if rift ::
+      let lean >> ** skew j 8; let reach ++ high >>> high 1
+      if gt guard 0 ::
+        let space ++ reach ++ pad 12
+        return or and -- lean space 65535 << ++ << space 1 1 16
+      let style and >>> seed 20 3
+      let edge -- width abs j
+      let rough :5 noise j 0 seed 3
+      let fault :5 noise j 47 xor seed 321 4
+      let bend >> ** sinq ++ seed ** j frequency curvature 10
+      let tilt ++ lean ++ bend >> fault 5
+      let arc halfSpan width high abs j
+      if eq style 1 ::
+        set arc min high ++ 1 ** edge 2
+      if eq style 2 ::
+        let waist abs -- j >> ** width -- and seed 63 32 7
+        set arc min arc ++ >>> high 2 waist
+      if eq style 3 ::
+        let ridge -- width abs -- j >> width 3
+        set arc max 0 min arc div ** ++ high 9 ridge width
+      let ceiling min reach max 0 ++ arc >> ++ rough fault 4
+      let shelf >> ** arc ++ 192 >> fault 1 8
+      let floor min reach max 0 ++ shelf >> :5 noise j 29 seed 3 4
+      return or and -- tilt floor 65535 << ++ ++ ceiling floor 1 16
     let u max 0 -- abs j guard; let arc halfSpan width high u
     let wave sinq ++ seed ** j frequency
     let bend >> ** -- wave base curvature 10
@@ -32,7 +56,7 @@ decls :
     let base sinq seed
     let pad select draw 0 9; let guard select draw 0 2; let extent ++ width guard
     for j neg extent ++ extent 1 ::
-      let span lensSpan width high seed skew curvature frequency base j pad guard
+      let span lensSpan width high seed skew curvature frequency base j pad guard -
       let start ++ ++ center ** j major ** >> << span 16 16 cross
       let count >>> span 16
       otherwise draw ::
@@ -46,31 +70,6 @@ decls :
           if ne kind read g p Rock ::
             return -
     return +
-  fn pocket b s:m g:m a depth hot:b seed ::
-    let center polar a depth; let r hash depth a seed
-    let wide ++ select hot 16 22 and r 63
-    let high min wide ++ 10 and >>> r 6 31
-    let liquid select hot or Lava 240 Water
-    let head ++ depth >> ** high -- and >>> r 11 31 7 5
-    if inv lens g center wide high head liquid seed - ::
-      return -
-    let made lens g center wide high head liquid seed +
-    let slot select hot MagmaBeds Aquifers
-    put s slot ++ s.slot 1
-    return made
-  fn waterRange v s:m g:m first last ::
-    for j first last ::
-      let r hash j 9331 s.Seed; let a and r 32767
-      let hot eq and j 1 0
-      let floor elevation s a
-      let shallow -- floor ++ 117 and >>> r 15 511
-      let deep ++ 1947 and >>> r 15 511
-      let high select lt and >>> r 24 7 2 ++ deep 468 deep
-      let level select hot high max 2740 shallow
-      let opened pocket s g a level hot hash j 723 s.Seed
-    ret
-  fn aquifers v s:m g:m ::
-    put s MagmaBeds 0; put s Aquifers 0; waterRange s g 0 704; ret
-entry 'aquifers'
+entry 'lens'
 name pockets
 )

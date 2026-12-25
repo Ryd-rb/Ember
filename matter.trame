@@ -65,9 +65,16 @@ decls :
     ::
       place g q bank hot cell Smoke r; place g q bank wet read g wet
     ret
+  fn flowCorner b g:r p dir liquid:b ::
+    if eq and dir 1 0 ::
+      return +
+    let left read g neighbor p -- dir 1; let right read g neighbor p ++ dir 1
+    if or eq and Seal :2 bits kind left 0 eq and Seal :2 bits kind right 0 ::
+      return +
+    return and liquid or permeable left permeable right
   fn flashSteam v s:m g:m q:m bank p r ::
-    let top neighbor p ++ :2 nadir p 4
-    otherwise and inside col top row top eq material g top Air ::
+    let up ++ :2 nadir p 4; let top neighbor p up
+    otherwise and inside col top row top and eq material g top Air flowCorner g p up - ::
       place g q bank top cell Steam r
     ::
       addCloud s p Steam
@@ -143,37 +150,41 @@ decls :
     if eq k Lava ::
       return ++ 985 ** 12 >>> v 4
     return ++ 330 ** 68 and >>> v 4 7
-  fn radiate v s:m g:m q:m bank p dir temperature r ::
+  fn heatReach i g:r p dir temperature r ::
     for i 1 9 ::
+      let flux -- temperature ** 120 i
+      if le flux 0 ::
+        return 0
+      if inv flowCorner g p dir - ::
+        return 0
       set p neighbor p dir
       if inv inside col p row p ::
-        ret
-      let v read g p; let k kind v; let flux -- temperature ** 120 i
-      if le flux 0 ::
-        ret
+        return 0
+      let k kind read g p
       if eq k Water ::
-        if le flux 100 ::
-          ret
-        let level ++ >>> v 4 ++ 1 >>> flux 8
-        place g q bank p select ge level 14 cell Steam r or Water << level 4; ret
+        return select gt flux 100 i 0
       if or eq k Ice eq k Snow ::
-        place g q bank p Water; ret
+        return i
       if ne and Fuel :2 bits k 0 ::
         let chance select eq k Wood 15 7
-        if and gt flux 205 eq and r chance 0 ::
-          let lit :3 ignition s p
-          place g q bank p select lit :3 heat k r cell Smoke r
-        ret
+        return select and gt flux 205 eq and r chance 0 i 0
       if eq and Breath :2 bits k 0 ::
-        ret
-    ret
-  fn flowCorner b g:r p dir liquid:b ::
-    if eq and dir 1 0 ::
-      return +
-    let left read g neighbor p -- dir 1; let right read g neighbor p ++ dir 1
-    if or eq and Seal :2 bits kind left 0 eq and Seal :2 bits kind right 0 ::
-      return +
-    return and liquid or permeable left permeable right
+        return 0
+    return 0
+  fn radiate v s:m g:m q:m bank p dir temperature r ::
+    let distance heatReach g p dir temperature r
+    if eq distance 0 ::
+      ret
+    set p ++ p ** neighbor 0 dir distance
+    let v read g p; let k kind v
+    if eq k Water ::
+      let flux -- temperature ** 120 distance
+      let level ++ >>> v 4 ++ 1 >>> flux 8
+      place g q bank p select ge level 14 cell Steam r or Water << level 4; ret
+    if or eq k Ice eq k Snow ::
+      place g q bank p Water; ret
+    let lit :3 ignition s p
+    place g q bank p select lit :3 heat k r cell Smoke r; ret
   fn ventPore v s:m g:m q:m bank p r ::
     let dir ++ :2 nadir p 4; let u neighbor p dir; let layer 0
     let backed ne :3 wallKind g p 0
@@ -190,11 +201,13 @@ decls :
     for j 0 5 ::
       if inv inside col u row u ::
         addCloud s p Steam; ret
+      if and inv backed inv flowCorner g neighbor u ++ dir 4 dir - ::
+        addCloud s p Steam; ret
       let k material g u
       if eq k Air ::
         if ge layer 2 ::
           let plume neighbor u dir
-          if and and inside col plume row plume eq material g plume Air or inv backed flowCorner g u dir - ::
+          if and and inside col plume row plume eq material g plume Air flowCorner g u dir - ::
             let neck neighbor u ++ dir 4
             place g q bank plume read g neck; place g q bank neck cell Steam r
             put s Bursts ++ s.Bursts 1; ret
@@ -234,10 +247,11 @@ decls :
       if eq read g p or Rock << Basalt 4 ::
         let r hash p tick s.Seed
         let up ++ :2 nadir p 4
-        let top neighbor p up
-        if eq material g top Water ::
-          set loss ++ loss 3
-        conduction s g q bank top r ** level 4
+        if flowCorner g p up - ::
+          let top neighbor p up
+          if eq material g top Water ::
+            set loss ++ loss 3
+          conduction s g q bank top r ** level 4
         if gt level 96 ::
           radiate s g q bank p and >>> r 6 7 ** level 4 r
     heatBed s q bank t max 0 -- level loss; ret
@@ -298,6 +312,8 @@ decls :
     ret
   fn openColumn b g:r p up ::
     for i 0 8 ::
+      if inv flowCorner g p up - ::
+        return -
       set p neighbor p up
       if inv inside col p row p ::
         return +
@@ -338,7 +354,7 @@ decls :
         notice s p Fire
       if eq and >>> r 7 31 0 ::
         let dest neighbor p down
-        if and inside col dest row dest eq material g dest Air ::
+        if and inside col dest row dest and eq material g dest Air flowCorner g p down - ::
           place g q bank dest cell Fire r
       return +
     return and ne k Fire eq and >>> r 5 3 0
@@ -479,6 +495,11 @@ decls :
     let dest neighbor p dir
     if inv inside col dest row dest ::
       return -
+    if inv gas ::
+      let a -- C col p; let b -- C row p; let force max abs a abs b
+      let drop ++ ** a -- col dest col p ** b -- row dest row p
+      if le drop select or eq k Sand or eq k Snow eq k Ash div ** force 2 5 1 ::
+        return -
     let other read g dest; let t kind other
     if ne t Air ::
       if or gas eq k t ::
@@ -492,11 +513,6 @@ decls :
             return -
         if moved q bank dest ::
           return -
-    if inv gas ::
-      let a -- C col p; let b -- C row p; let force max abs a abs b
-      let drop ++ ** a -- col dest col p ** b -- row dest row p
-      if le drop select or eq k Sand or eq k Snow eq k Ash div ** force 2 5 1 ::
-        return -
     if inv flowCorner g p dir eq k Water ::
       return -
     if slow ::
@@ -535,7 +551,8 @@ decls :
     if eq k Snow ::
       schedule q bank block p
       let near material g neighbor p down
-      if or ne and Hot :2 bits near 0 and ne s.Season 3 eq and r 511 0 ::
+      let contact and ne and Hot :2 bits near 0 flowCorner g p down -
+      if or contact and ne s.Season 3 eq and r 511 0 ::
         place g q bank p Water; ret
       if ne and r 3 0 ::
         ret

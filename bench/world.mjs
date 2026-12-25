@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-export const timedScenes=[202,236,272,273,285,286,287,288,289,291,201,292,300,235]
+export const timedScenes=[202,236,272,273,285,286,287,288,289,291,201,292,300,235,203]
 
 // industry.smith records the kinds ever made by this world, one bit
 // per slot in villageLife. The mask is cumulative, independent of stock.
@@ -43,7 +43,7 @@ export function parse(log,n,suite=null){
       rows.push(v)
       continue
     }
-    assert.equal(v[2],13)
+    assert.equal(v[2],14,'expected connected-head movement rule')
     assert.equal(v[41],v[53],'incomplete due steps at '+index)
     assert(v[41]>=0&&v[41]<=5&&v[26]>=0&&v[26]<=1_000_000)
     assert(v[43]>=0&&v[43]<=v[131]*v[53])
@@ -70,6 +70,41 @@ export function check(rows,mode,seed=6221105) {
     const limit=mode%1_000_000
     for(const r of rows)assert.equal(r[131],limit)
     mode=Math.floor(mode/1_000_000)
+  }
+  const localValley=mode>=594&&mode<600
+  if(localValley)mode-=100
+  if(mode>=494&&mode<=499){
+    // A broad crest, a calm radial shoreline, then the same sea above
+    // an open shaft or a plug. Each gauge spans 128 columns, not one tile.
+    let water=0,surplus=0
+    for(let x=-380;x<380;x++){
+      const radius=mode<498?3310:x<0?3334:3286
+      const top=mode===494?64+Math.min(128,Math.abs(x)*3>>3):
+        3456-Math.floor(Math.sqrt(radius**2-x*x))
+      const quantity=mode>=498&&x>=0&&x<4?(mode===499?30:0):224-top
+      water+=quantity
+      surplus+=x<0?quantity:-quantity
+    }
+    const relief=r=>(r[176]-(r[175]+r[177])/2)/128
+    for(const [i,r] of rows.entries()){
+      assert.deepEqual([r[8],r[174],r[151]],[i+1,water,0],'reservoir balance')
+      if(!localValley)assert.deepEqual([r[10],r[102]],[water,water],'planet census')
+      if(mode<496||mode>=498)assert.equal(r[168],0,'water crossed solid floor')
+      if(mode===498)assert.equal(r[173],surplus,'flow crossed the sealed partition')
+      if(mode===497)assert.equal(r[179],0,'water crossed plug')
+      assert(r[170]<=24&&r[171]<=24&&r[172]<=224*68)
+    }
+    // A level surface has an extra ~12 cells at the centre due to curvature.
+    if(mode===495||mode===498)assert.equal(end[152],0,'unbalanced or disconnected flow')
+    if((mode===494||mode===499)&&rows.length>=240)assert(end[152]>0,'connected flow not exercised')
+    if(mode===495)assert(Math.abs(relief(end)-12)<2,'sea moved away from level')
+    if(mode===494&&rows.length>=720)assert(Math.abs(relief(rows[719])-12)<8,'crest failed to flatten')
+    if(mode===496&&rows.length>=720){
+      assert(rows[149][172]>0,'fall did not reach the lower cave')
+      assert(rows[719][172]>224*68*.9,'cave did not fill')
+    }
+    if(mode===499&&rows.length>=240)assert(end[173]<surplus*.9,'no flow through the submerged gap')
+    if(mode===497&&rows.length>=360)assert.equal(rows[359][168],24*64,'water stopped above the plug')
   }
   if(mode>=440&&mode<=457){
     const packet=mode<445||mode>=450,jet=mode===449
@@ -103,6 +138,19 @@ export function check(rows,mode,seed=6221105) {
       assert(end[170]>=60,'falling front did not advance')
     }
   }
+  if(mode===429){
+    // Residual heat at two basalt corners. The sealed drop stays
+    // cold; the exposed one warms by two levels and cools the bed.
+    assert.deepEqual([...end.slice(168,172),end[102],end[10]],[2,34,63,60,2,2],
+      'contact through a sealed basalt corner')
+  }
+  if(mode===438||mode===439){
+    // Identical wind, diagonal gravity, snow and banked flame. Only
+    // the east wall changes. Neither weather nor radiation fires.
+    const open=Number(mode===439)
+    assert.deepEqual([end[153],end[155],end[102],end[109],end[10]],[open?2:9,245,open,1-open,1],
+      'snow through sealed corner')
+  }
   if(mode===430){
     assert.deepEqual([end[10],end[13],end[102],end[110],end[122],end[123]],[1,0,1,0,1,1],
       'tall cave must condense locally and keep the plant')
@@ -134,6 +182,13 @@ export function check(rows,mode,seed=6221105) {
   if(mode>=425&&mode<=428){
     const sign=mode===425?1:mode===426?2:0
     assert.deepEqual([end[10],end[151],end[152],end[155]],[20,0,sign,sign?12:0],'edge shear, threshold or wall')
+  }
+  if(mode===508||mode===509){
+    // Four drops above a two-cell gap cannot launch as a column
+    // from rest. One unit of prior falling speed enables that move.
+    const moving=mode===509
+    assert.deepEqual([end[10],end[102],end[151],end[153],end[155]],
+      [8,8,0,moving?2:0,moving?4:0],'short fall needs momentum')
   }
   if(mode===423||mode===424){
     const deep=mode===423
@@ -251,7 +306,45 @@ export function check(rows,mode,seed=6221105) {
     assert.equal(end[124],0)
     assert.equal(end[165]+end[167],0)
   }
-  if([32,64,65,93,94].includes(mode)){
+  if(mode===0||mode===96){
+    for(const r of rows){
+      assert.deepEqual([r[4],r[132],r[154]],[seed,1,Number(mode===0)],'startup profile')
+      assert(r[5]>0&&r[6]>=80&&r[7]>=80,'empty planet')
+    }
+  }
+  if(mode===99){
+    // Exercise input, clock, draw and dispatch state only. The platform
+    // disables the editor in all probes, including this simulated handshake.
+    assert.equal(rows.length,10)
+    assert.deepEqual(rows.map(r=>r[30]),[0,1,1,1,0,1,1,1,0,0])
+    for(const [i,r] of rows.entries()){
+      const blocked=i>=1&&i<=3||i===6
+      assert.equal(r[191]===-2147483648,blocked)
+      assert.equal(r[9]===0,blocked,'hide UI during review')
+      assert.equal(r[40],0,'report input painted a cell')
+      if(i>=1&&i<=7)assert.equal(r[8],rows[0][8],'paused time advanced')
+    }
+    assert.equal(end[8],rows[0][8]+2,'input did not resume')
+  }
+  if(mode===98){
+    assert.equal(rows.length,12)
+    assert.deepEqual(rows.slice(1,7).map(r=>r[133]),[0,1,2,4,4,0])
+    assert.deepEqual(rows.slice(7).map(r=>r[133]),[0,1,2,2,0])
+    assert.deepEqual(rows.map(r=>r[134]),[0,0,0,0,0,1,0,0,0,0,1,0])
+    assert.equal(new Set(rows.map(r=>r[4])).size,3)
+    for(const [i,r] of rows.entries()){
+      assert.equal(r[132],i<6?1:i<11?2:3)
+      assert.equal(r[154],Number(i>=6&&i<11),'terrain mode after replacement')
+      assert.equal(r[8],0)
+    }
+  }
+  if(mode===97){
+    const first=rows[0]
+    assert(first[150]>=3040&&first[150]<3310,'rift coast')
+    assert(first[151]>3490&&first[151]<=3780,'rift ridge')
+    assert(first[154]>0&&first[154]<=32,'rift seam or overhang')
+  }
+  if([32,64,65,93,94,97].includes(mode)){
     const strata=rows[0].slice(181,187)
     assert.equal(strata.slice(2).reduce((a,b)=>a+b),1048576)
     assert(strata.slice(2).every(count=>count>0))
@@ -263,7 +356,7 @@ export function check(rows,mode,seed=6221105) {
     for(const [i,r] of rows.entries()){
       assert.deepEqual(r.slice(181,187),strata,'backing changed at tick '+r[8])
       assert.equal(r[4],seed)
-      assert.equal(r[8],i+Number(mode!==32))
+      assert.equal(r[8],i+Number(mode!==32&&mode!==97))
       if(mode===93||mode===94){
         assert.equal(r[54],0,'inlet overflow during edits')
         if(mode===94&&i%480>=240)assert.equal(r[10],rows[i-1][10],'water changed between storms at '+r[8])
@@ -339,11 +432,24 @@ export function check(rows,mode,seed=6221105) {
       assert.equal(r[165]+r[167],0)
     }
   }
+  if(mode===101){
+    for(const [i,r] of rows.entries()){
+      assert.deepEqual([r[4],r[8],r[42],r[154],r[158]],[seed,i+1,0,1,0])
+      if((i&63)===0)assert.equal(r[60],i+1)
+      if((i&63)===17)assert((r[60]>>>0)<3*65536&&!(r[60]&65535),'unsupported walker at step '+(i+1))
+    }
+    mode=31
+  }
   const clocked=timedScenes.includes(mode)
   if(clocked){
     for(const [i,r] of rows.entries()){
       assert.equal(r[150],mode)
       assert.equal(r[8],(i?rows[i-1][8]:0)+r[53])
+    }
+    if(mode===203)for(const [i,r] of rows.entries()){
+      assert.equal(r[154],1,'rift planet')
+      assert.equal(r[34],Math.trunc((i%240)*4194304/240))
+      assert.equal(r[36],[65536,262144,1048576][Math.floor(i%720/240)])
     }
     mode-=200
   }
@@ -630,7 +736,7 @@ export function run(exe,n,id,flags=[],seed=6221105){
     assert.deepEqual(frames.filter(m=>m[2]==='0').map(m=>Number(m[1])),[1,4])
   }
   check(rows,id,seed)
-  console.log({exe,seed,id,n,flags,tick:rows.at(-1)[8],water:rows.at(-1)[id>=500&&id<508?174:10],activity:rows.at(-1)[61]})
+  console.log({exe,seed,id,n,flags,tick:rows.at(-1)[8],water:rows.at(-1)[(id>=500&&id<508||id>=594&&id<600)?174:10],activity:rows.at(-1)[61]})
   return rows
 }
 
@@ -654,6 +760,11 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   if(mode==='finite'||mode==='fixtures'){
     const rows=parse(readFileSync(file,'utf8'),3,mode)
     console.log('Verified',mode,rows.at(-1)[2],'cases')
+  }else if(mode==='rift'){
+    for(const planet of [6221105,20261222,-123456789]){
+      const day=run(file,8640,101,['--frame-times'],planet)
+      console.log('rift day',planet,JSON.stringify(day.slice(-64).map(r=>r[60])))
+    }
   }else if(mode==='supply'){
     // Keep the 256-tile fixture through the old high cap. Verify its
     // successor at the first larger budget and beyond available demand.
@@ -697,18 +808,21 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       [356,1],[357,2],[358,1],[359,1],[360,1],[361,1],[362,1],[363,1],[364,1],[365,1],[366,9],[367,1],[368,1],[369,1],[370,1],[371,1],
       [382,1],[383,1],[384,1],[385,2],[386,2],[387,1],[388,1],[389,1],[390,1],[391,1],[392,1],[393,1],[394,1],[395,1],[396,1],[397,1],[398,1],[399,1])
     scenes.push([400,240],[401,240],[402,180],[403,360],[404,240],[405,120],[406,180],[407,240],[408,1],[409,1],
-      [410,24],[411,24],[412,24],[413,24],[414,24],[415,1],[416,1],[417,1],[418,1],[419,1],[420,32],[421,1],[422,1],[423,1],[424,1],[425,1],[426,1],[427,1],[428,1],
-      [430,1],[431,40],[432,96],[433,64],[434,256],[435,96],[436,192],[437,40],
+      ...Array.from({length:10},(_,i)=>[510+i,1]),
+      [410,24],[411,24],[412,24],[413,24],[414,24],[415,1],[416,1],[417,1],[418,1],[419,1],[420,32],[421,1],[422,1],[423,1],[424,1],[508,1],[509,1],[425,1],[426,1],[427,1],[428,1],[429,1],
+      [430,1],[431,40],[432,96],[433,64],[434,256],[435,96],[436,192],[437,40],[438,1],[439,1],
       [440,64],[441,64],[442,64],[443,64],[444,64],[445,112],[446,112],[447,112],[448,112],[449,24],[450,64],[451,64],[452,64],[453,64],
       [454,64],[455,64],[456,64],[457,64],[458,1],[459,1],[460,1],[461,1],
       [462,1],[463,1],[464,1],[465,1],[466,1],[467,1],[468,1],[469,1],
       [470,1],[471,1],[472,1],[473,1],[474,1],[475,1],[476,1],[477,1],[478,1],
-      [479,1],[480,1],[481,1],[482,1],[483,1],[484,1],[485,1],[486,1],[487,1],[488,1],[489,1])
+      [479,1],[480,1],[481,1],[482,1],[483,1],[484,1],[485,1],[486,1],[487,1],[488,1],[489,1],
+      [490,1],[491,1],[492,1],[493,1],
+      [494,720],[495,180],[496,720],[497,360],[498,180],[499,240])
     const failures=[]
     for(const [id,n] of scenes){
       try{
         const rows=run(file,n,id,['--validation','--frame-times'])
-        if(id>=400&&id<408){
+        if(id>=400&&id<408||id>=494&&id<500){
           const playing=run(file,n,id+100,['--validation','--frame-times'])
           compare(basinReadings(rows),basinReadings(playing))
         }
@@ -780,6 +894,12 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
             assert.deepEqual([r[102],r[128],r[129],r[130]],[145+2*(id-484),1,1,0])
             assert.deepEqual([r[190],r[153]],[1,Number(id===484)],'backup lookup order')
           }
+          if(id>=490&&id<=493){
+            // A cooling melt sends a diagonal ray on tick zero. Block the first or
+            // second crossing with two stones, then remove just one of the pair.
+            const open=id&1
+            assert.deepEqual([r[153],r[155],r[102],r[113],r[10]],[180,open?2:13,open,1-open,1])
+          }
           if(id===458||id===459||(id>=487&&id<=489)){
             // At equal depth the first opening wins, even across a batch (487).
             // Lowering the west opening wins at the last visit (488, index 383).
@@ -789,6 +909,13 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
           if(id===460||id===461){
             // A single break in a winding conduit beyond 384 cells blocks the flow.
             assert.deepEqual([r[102],r[128],r[129],r[130]],id===460?[482,1,1,0]:[481,0,1,0])
+          }
+          if(id>=510&&id<=519){
+            // A two-cell dip on either side of visits 64 and 128.
+            // Stop at 160 or when blocked. A vacancy above a free
+            // fall stays open (517,518); a rock lip allows flow (519).
+            assert.deepEqual([r[102],r[103],r[128],r[129],r[130]],
+              [4030-Number(id===518),216+Number(id>=518),Number(id!==517&&id!==518),1,0])
           }
           if(id===408||id===409){
             // Equally high banks and two low outlets favor the left walk.
@@ -1013,6 +1140,26 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     }
     for(const [id,n] of [[35,16],[36,64],[39,32],[95,26],[90,80],[91,300],[92,720],[76,2100],[77,2100]]){
       run(file,n,id,['--validation','--frame-times'])
+    }
+    const initial=run(file,3,0,['--validation','--frame-times'])
+    const classic=run(file,3,96,['--validation','--frame-times'])
+    assert.notDeepEqual(initial[0].slice(5,8),classic[0].slice(5,8))
+    run(file,12,98,['--validation','--frame-times'])
+    run(file,10,99,['--validation','--frame-times'])
+    // The dry-foot check runs after excavation. A bad site must not
+    // be 'fixed' by skipping the town or one of its two families.
+    const sites=[
+      [6221105,16],[1337,15],[20261222,14],[-123456789,15],[0,15],[-1,15],
+      [2147483647,16],[-2147483648,16],[1,14],[2,16],[3,15],[4,15],
+      [5,16],[6,16],[7,16],[8,16],[10000,15],[244,16],[326782761,16],[-42191,13]
+    ]
+    for(const [planet,towns] of sites){
+      const rift=run(file,planet===6221105?721:32,97,['--validation','--frame-times'],planet)
+      assert.equal(rift[0][64],towns*2,'founding households, seed '+planet)
+      if(planet===6221105)assert.deepEqual(rift[0].slice(4,8),initial[0].slice(4,8))
+      console.log('rift',planet,'low/high/grade',...rift[0].slice(150,152),rift[0][154],
+        'trees/magma/aquifers',...rift[0].slice(5,8),'water',rift[0][10])
+      compare(rift,run(file,rift.length,97,['--compute-only','--frame-times'],planet))
     }
     const validated=run(file,112,65,['--validation'])
     const repeated=run(file,112,65,['--compute-only','--frame-times'])

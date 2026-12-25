@@ -754,6 +754,24 @@ decls :
     if or :2 damp read g slant ne material g out Steam ::
       return 1468
     put g slot prior; put g WallReady ready
+    for j 0 4 ::
+      let fire index add 3840 mul j 32 520
+      let dir add 1 mul j 2
+      let a :3 neighbor fire sub dir 1; let b :3 neighbor fire add dir 1
+      let diagonal :3 neighbor fire dir
+      write g a Rock; write g b Rock; write g diagonal Air
+      write g fire or Fire 240
+      if :4 openColumn g fire dir ::
+        return 1469
+      let held :9 plume s g q 0 fire or Fire 240 dir 1
+      if or inv held ne read g diagonal Air ::
+        return 1470
+      write g b Air
+      if inv :4 openColumn g fire dir ::
+        return 1471
+      set held :9 plume s g q 0 fire or Fire 240 dir 1
+      if or inv held ne material g diagonal Fire ::
+        return 1472
     return 0
   fn floodBeds i s:m g:m q:m ::
     blank s g q 4421

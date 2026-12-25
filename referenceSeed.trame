@@ -1,4 +1,5 @@
-!k2 (
+!k2 uses hash:3 polar:2 elevation:2 lens:8
+(
 const ()
 decls :
   fn resetCheck v s:m g:m q:m ::
@@ -17,6 +18,37 @@ decls :
     for i Motion QueueSize ::
       put q i 0
     ret
+  fn pocket b s:m g:m a depth hot:b seed ::
+    let center polar a depth; let r hash depth a seed
+    let wide ++ select hot 16 22 and r 63
+    let high min wide ++ 10 and >>> r 6 31
+    let liquid select hot or Lava 240 Water
+    let head ++ depth >> ** high -- and >>> r 11 31 7 5
+    if inv lens g center wide high head liquid seed - ::
+      return -
+    let made lens g center wide high head liquid seed +
+    let slot select hot MagmaBeds Aquifers
+    put s slot ++ s.slot 1
+    return made
+  fn waterRange v s:m g:m first last ::
+    for j first last ::
+      let r hash j 9331 s.Seed; let a and r 32767
+      let hot eq and j 1 0
+      let floor elevation s a
+      let shallow -- floor ++ 117 and >>> r 15 511
+      let deep ++ 1947 and >>> r 15 511
+      let high select lt and >>> r 24 7 2 ++ deep 468 deep
+      let level select hot high max 2740 shallow
+      let opened pocket s g a level hot hash j 723 s.Seed
+    ret
+  fn aquifers v s:m g:m ::
+    put s MagmaBeds 0; put s Aquifers 0; waterRange s g 0 704; ret
+  fn populate v s:m g:r ::
+    settlements s g
+    hatchRange s g ++ Land Towns Shallows; ret
+  fn awaken v s:m g:m q:m ::
+    seedClimate s
+    garden s g q; populate s g; excavate s g q; aquifers s g; colonize s g; ret
   fn fresh v s:m g:m q:m seed ::
     put s Seed seed; put s Tick 0; put s Animate 0; put s Active 0
     for i Season Heights ::

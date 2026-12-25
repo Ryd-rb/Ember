@@ -151,7 +151,7 @@ decls :
     if gt depth 230 ::
       return select gt band 41 Granite Peridotite
     return mineral depth 127 band
-  fn geology i g:m start x y seed depth radius ::
+  fn geology i g:m start x y seed depth radius rift:b ::
     let layer noise x y seed 8; let fold noise x y xor seed 1771 6
     let host ++ layer >> fold 1
     let core corePhase radius host
@@ -171,6 +171,27 @@ decls :
     let dy -- seam x ++ y 4 seed layer fold seam x -- y 4 seed layer fold
     let width select or eq ore Gold eq ore Diamond 23 select eq ore Coal 69 44
     let metal or Rock << ore 4; let u -- << vein 3 << ++ dx dy 2
+    if rift ::
+      let salt xor seed ** ore 7151
+      let body noise x y salt 6
+      if lt body neg 64 ::
+        return bed
+      let margin ++ width >> body 1
+      for j 0 8 ::
+        let gy ++ -- y 4 j; let word ++ start << j 1
+        let packed 0; let v u
+        for i 0 8 ::
+          let gx ++ -- x 4 i
+          let joint noise gx gy xor salt 751 4
+          let grain >> hash gx gy salt 27
+          let edge ++ ++ margin joint grain
+          let value select lt abs v edge metal bed
+          set packed or packed << value << and i 3 3
+          if eq and i 3 3 ::
+            put g ++ word >>> i 2 packed; set packed 0
+          set v ++ v dx
+        set u ++ u dy
+      return neg 1
     for j 0 8 ::
       let word ++ start << j 1
       put g word streak u dx width metal bed
@@ -209,7 +230,7 @@ decls :
       ret
     let k select le r Sea Water Air
     if gt depth 0 ::
-      set k geology g a x y seed depth r
+      set k geology g a x y seed depth r -
       if lt k 0 ::
         ret
     let pack ** k 16843009

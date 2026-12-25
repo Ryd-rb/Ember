@@ -1,10 +1,12 @@
 # GPU verification
 
-The GPU player uses [play.trame](play.trame), movement rule 13 and
-Trame `79a5362874dedf732e85b72ecbc31013fb75aef7`. The [default entry](main.trame)
-remains the CPU reference during qualification. Use the same Trame
-revision for both. [Build instructions](README.trame) include the
-toolchain, compiler checkout and original CPU workload sums.
+[main.trame](main.trame) is the only player graph. It uses movement
+rule 14, sealed-corner heat and gas checks, and Trame
+`44e8e825cbd0649bea3ab41d3df9ed9de9700bcc`. The host collects input,
+submits work and presents the result. It cannot run the world on the CPU.
+[Build instructions](README.trame) include the toolchain and historical
+CPU workload sums. Check out the sources with the project LF attributes:
+the compiler fingerprints the bytes of every top-level Trame file.
 
 The [previous development record](https://github.com/Ryd-rb/Ember/blob/9c7241bd795e24a8d2637b3d4ab3e2938337adfa/GPU-VERIFICATION.md)
 preserves the original measurements, acceptance criteria, alternatives,
@@ -35,8 +37,9 @@ Build once into unused filenames outside both. Run each command
 separately. Install the Vulkan SDK and validation layers for the checks.
 
 ```powershell
-node Trame/tools/tramec-device.mjs Ember Ember.exe play
+node Trame/tools/tramec-device.mjs Ember Ember.exe
 node Ember/bench/world.mjs ./Ember.exe
+node Ember/bench/world.mjs ./Ember.exe rift
 node Trame/tools/tramec-device.mjs Ember Laws.exe finite
 ./Laws.exe --probe 3 --workload --seed 6221105 --case 0 --validation --samples
 node Trame/tools/tramec-device.mjs Ember Material.exe device
@@ -57,10 +60,29 @@ probes. The variant builder temporarily installs its graph and helper
 units beside the sources and verifies their contents before
 removing them. The 64-, 128- and 256-lane variants change the transport shape.
 
-Build the reference independently with
-`node Trame/tools/tramec-surface.mjs Ember Reference.exe --portable`.
-This retains the original CPU expectations and independent replay.
-The earlier CPU service and transfer comparators use their own pin.
+The finite check graph imports the sequential planet setup in
+[referenceSeed.trame](referenceSeed.trame). The device player instead
+imports [requestSeed.trame](requestSeed.trame) and builds the world in
+[formation.trame](formation.trame). Moving the five reference-only
+setup functions left all 116 compute programs and the graphics module
+byte-identical. The trial graph uses 1,023 of Trame’s 1,024 functions.
+
+### Reference and rollback
+
+For the last CPU-default tree use its original Trame revision,
+`79a5362874dedf732e85b72ecbc31013fb75aef7`, with
+Ember `7ad1a2d183fc8d2710f12e8b8cb8020572dfeb4f`. Build the reference from that
+separate worktree, not from the current GPU sources. For rollback,
+run Reference.exe, or build the previous GPU player from that same
+tree using `node ReferenceTrame/tools/tramec-device.mjs Channel Channel.exe play`.
+Keep the checkout unchanged until the replay and tests finish. The
+older service and transfer comparators below use a different pin.
+
+```powershell
+git -C Ember worktree add --detach ../Channel 7ad1a2d183fc8d2710f12e8b8cb8020572dfeb4f
+git -C Trame worktree add --detach ../ReferenceTrame 79a5362874dedf732e85b72ecbc31013fb75aef7
+node ReferenceTrame/tools/tramec-surface.mjs Channel Reference.exe --portable
+```
 
 ```powershell
 node Ember/bench/probe.mjs seed Reference.exe ./Ember.exe
@@ -219,9 +241,9 @@ of measured work by that lower bound. Three paired rounds alternate
 order. For each device the 60 Hz comparison also charges at least one
 tick period for every tick to target.
 
-## Current device graph
+## Device graph
 
-[The device plan](play.trame) links Trame simulation functions directly
+[The device plan](main.trame) links Trame simulation functions directly
 into compute entries. Input is a bounded host packet. Creation and
 regeneration expand the seed in dependency order. Separate device entries
 prepare terrain, climate, trees, towns, fauna, underground habitats,
@@ -334,8 +356,8 @@ the wet case the return of ten displaced water cells to the rear.
 
 The last 65,536 words of the extended cell allocation hold two bits per
 8×8 tile. Zero means no backing. Codes one, two and three mean basalt,
-granite and limestone respectively. The seed, two noise scales and
-depth below the original terrain determine the strata. Backing begins
+granite and limestone respectively. The seed, broad rock bodies, folded layers,
+fine seams and depth below the original terrain determine the strata. Backing begins
 at a tile-center depth of 12 cells. The foreground ore, fluid, gas
 and temperature generators never supply these codes. Generation clears
 the entire backing before rebuilding it. Gameplay writes, wet allocation,
@@ -346,8 +368,8 @@ formation against the backing. Foreground ice, timber, foliage and
 individual loose pieces retain their movement and buoyancy rules.
 The camera can see dark rock through a dug opening. The backing cannot
 be mined, erased, flooded or collected. A pause-menu hint explains the
-support rule. The CPU reference creates no backing in ordinary play.
-Its new check runs the same small support experiment as device case 70
+support rule. The historical CPU reference creates no backing in ordinary play.
+Its backing check runs the same small support experiment as device case 70
 after all original checks have returned success.
 
 ## What the device checks
@@ -433,8 +455,9 @@ the first sweep. Case 39 starts at zero as before.
 
 ### Moving water and interior currents
 
-A particle carries material, heat and any submerged plant. A group can
+A particle carries material, heat and any submerged plant. In Channel a group could
 move a connected row of up to 32 falling or 64 lateral particles.
+Rule 14 raises only the falling limit to 48.
 Reserve the whole route and every member's turn. A one-cell shift
 loses its pressure boost. A long row can advance up to eight places
 if there is enough head. Only plain water without a submerged plant
@@ -884,7 +907,7 @@ overlap. Do not sum them to estimate the machine's memory usage.
 [Vent's verification record](https://github.com/Ryd-rb/Ember/blob/ed3c6945982b13088bf9ea75672788c98ade44e2/GPU-VERIFICATION.md#vent-results-on-24-december)
 retains the earlier replay, pressure, heat, flight and installation results.
 
-## Earlier failures and remaining release checks
+## Earlier failures
 
 Case 322 on the 23 December experimental trial build stopped
 making progress in Vulkan. Windows recorded a display timeout and a later forced reboot.
@@ -904,7 +927,176 @@ collection and writing diagnostic output remain unknown. A separate
 long CPU comparison overlapped another build. Exclude its timings.
 
 Channel's first painting profile overlapped a compiler run. Exclude
-that measurement. The live series, the comparison of physical
-progress against the tuned CPU, measurement at higher caps and
-verification of the production entry remain open. The default
-player continues to use the CPU until the release conditions pass.
+that measurement. The replacement and the two replacement live minutes
+were kept separately from the original contaminated attempts.
+
+## Channel qualification, 24–25 December
+
+The 14 real-time workloads ran for three measured minutes each.
+All 42 accepted minutes passed. They covered 151,225 ticks and
+150,552 rendered frames with no lost elapsed time. The worst per-run
+GPU p95 was 16.085 ms and p99 was 22.084 ms. The two sustained feeds
+serviced 81,920 tiles per tick with a maximum wait of one tick.
+Presentation was slowest in the lava task at 55.42 frames/s on average.
+The present call took 28.766 ms at p95 against 5.057 ms of GPU execution.
+These timings do not measure display scanout.
+
+In the 30 million transfer comparison, 47 GPU ticks cost 783.33 ms
+under the equal clock. The best conservative CPU bounds were
+1,064.21 ms for sand and 1,569.957 ms for mixed. The CPU won the two
+smallest rendered budgets and returned from presentation sooner on
+the light worlds. Ticks from release to the same threshold were
+407/196 for the breach, 16/16 conduit, 407/206 vegetation, 494/243
+lava, 56/36 hopper and 102/102 collapse (CPU/GPU).
+
+### Higher caps are not release settings
+
+The scale graph passed 27 short probes (10,676 records including
+644 matched controls). For the extended comparison use the five modes
+273098304, 273114688, 273122880, 273131072 and 273163840 in one
+series. All 15 live attempts count. The joined series **failed**.
+These are the worst per-minute percentiles across the three trials
+at each cap. The wider chutes apply only to the last row.
+
+| Tiles | Passing minutes | GPU p95 ms | GPU p99 ms | Lost time, µs by trial |
+|---:|---:|---:|---:|---|
+| 98,304 | 3 | 14.952 | 15.619 | 0 / 0 / 0 |
+| 114,688 | 2 | 15.383 | 25.649 | 0 / 0 / 0 |
+| 122,880 | 0 | 16.743 | 26.689 | 0 / 0 / 0 |
+| 131,072 | 0 | 26.635 | 29.623 | 0 / 0 / 0 |
+| 163,840 | 0 | 50.753 | 52.908 | 456,003 / 334,216 / 420,562 |
+
+At 131,072 some frames also had too little eligible work. At 163,840
+the observed rate was 624.47–625.80 million positions/s. The original
+629,145,600/s target was not sustainable. Keep 81,920 at 60 ticks/s,
+314,572,800 positions/s under demand. The 98,304 result is a passing
+sample for this workload, not a limit for every possible world.
+
+## Production changes
+
+**New classic planet** or `--case 96 --seed N` keeps the original
+seeded foreground sequence. The default and **New rift planet**
+use a different height map. Periodic fields give the continent, two raised
+shoulders around a fault, valleys and high benches. Climate, materials,
+ores, aquifers, caves, vegetation and settlements use those elevations.
+Both generators use the same backing boundary, but granite intrusions,
+basalt masses and thinner folded limestone beds now vary with the seed.
+Rift ore bands break up into clusters at seams and joints. Cut passages
+vary in width without cutting into the required clearance. Four reservoir
+profiles, local faults and rough shelves replace repeated lenses. Check an
+expanded rock envelope before opening any reservoir. The head is radial,
+not linked to the slope of the ceiling. No backing contains ore or fluid.
+
+Case 97 runs the rift generator with the terrain contracts, circular
+height and slope checks and a reservoir census. Case 98 confirms both
+planet choices, including their confirmation step, in one session.
+Case 101 runs the 64-slot journal on the rift planet. The rift suite checks
+all 135 cycles of a day on each of three seeds. Case 203 adds the rift
+power tour at three zooms to the live series. The normal and alternate
+transport shapes must agree on every field of the scripted probes.
+
+### Founding a settlement
+
+On rift planets the old score looked at the site and two distant slopes.
+It missed channels through the middle and unsupported positions after a
+cave was cut. A census before tick one found 8 founders in deep water,
+5 in solid terrain and 19 without support among 1,224 people on 20 seeds.
+These categories overlap. Ten lost support during excavation.
+
+Score the height range under all four founders as well as the original
+bank. Penalize sites near the waterline. Check again after excavation.
+For a flooded, buried or unsupported founder, search outward for dry
+footing at the original angle, then alternate left and right for up to
+128 angle units. Do not remove a settlement to make the check pass.
+Case 97 checks every founding citizen after excavation. All 20 planets
+kept their town and household counts and passed. Another 64 seeds
+(signed low word of i × 2,654,435,769, i = 1 through 64) passed for
+3,960 more founders. These are starting conditions, not immunity to
+flooding, collapse or drowning during play.
+
+### Communicating water, rule 14
+
+An exposed, blocked water cell can now equalize with a lower free
+surface within the same pool. Falling water can also supply this
+pressure on the first retry. A seeded probe follows three orthogonal
+legs: down into a full column, 16–143 cells across (16–79 for an
+interior surge), then up to the **first** vacancy. The maximum source
+depth is 112. Every intervening cell must contain plain water. Neither
+a diagonal crack nor a wall with a dry gap qualifies. A potential drop
+of at least three local cells avoids exciting an already level sea.
+
+This models a pressure impulse through water present in the proposal
+snapshot. The intermediate particles do not move on its behalf. Only
+the two endpoints are written and arbitrated, subject to the same turn,
+velocity and support rules as ordinary flow. No extra service credit
+is awarded. The ordered inlet solver still handles long, bent passages
+and plant storage. The new path never transports submerged vegetation.
+Following drops defer for up to three rounds if the water immediately
+below was falling. Downward packets can span 48 particles.
+To move into a two- or three-cell gap, a column must be at least
+five cells deep or already moving. Cases 508 and 509 start with
+the same four-deep column over a two-cell gap, once at rest and
+once with downward momentum. The lateral limit stays at 64.
+All unsupported-sheet checks remain in force.
+
+Cases 494–499 exercise a 760-column sea. Measure a raised crest against
+the natural curvature, a still shore, a 24-wide open shaft, a plugged
+shaft, a sealed partition and a submerged opening. Check that long
+head transfers are downhill and end in water, including the first
+retry. Compare each step with 594–599, which omit the planetary census.
+The cave must fill by more than 90% at tick 720 and no unit may cross
+the plug. The two shafts begin with exactly 53,334 units each.
+
+### Broad shore search
+
+In the storm the slowest 5% of pressure frames averaged 24 search
+waves. Their longest shore walks summed to 3,808 columns per frame.
+Rechecking a forecast could require another walk almost every wave.
+
+Reuse the completed breadth-first queue for two blocks of 64 columns.
+Each lane estimates one surface near the local tangent. Require water
+and an opening above. Verify the step from the preceding column, including
+the submerged edge of each drop and any intervening room. Only the prefix
+before the first unverified link can contribute. Record precisely the
+corresponding reads in the conflict mask. Break height ties by visit order,
+then compare the two banks in the original order. After twelve blocks or
+no progress, walk any remaining columns from the last verified position
+in order. The 160-column per-side limit is unchanged.
+
+Cases 510–519 use a two-cell dip near columns 64, 128 and 160.
+Check the last in-range dip, the first out-of-range dip, a blocked
+step and a rock lip. Cases 517 and 518 check the chosen opening and
+its subsequent rejection above falling water. Both the former walk
+and the new search passed these cases and the existing paired shores.
+
+The 4,320-step storm, 4,320-step tool script and 2,160-step mixed feed
+matched the earlier rule 14 player on all 192 report words at every step.
+With per-kernel timestamps the storm pressure pass fell from 2.419 to
+0.990 ms on average, and from 5.729 to 1.739 ms at p95. Frame p95 fell
+from 17.875 to 14.460 ms. Pressure p95 in painting fell from 1.038 to
+0.379 ms. These are diagnostic runs, not live qualification. Unrolling
+the four possible wake calls raised mean ordered reaction time from
+3.467 to 3.499 ms in the storm and 3.783 to 3.845 ms in painting. Keep
+the loop.
+
+### Contact and visibility
+
+A diagonal ray can no longer melt ice through two sealed corner cells.
+The classifier and live reaction use the same reach test. Cases 490–493
+close and reopen the first and second crossings. Case 429 checks
+cooling basalt against a drop across a corner. Cases 438 and 439
+check snow next to a banked flame, with and without a gap. The brush and steam
+scenario also checks four flame and smoke directions. Ordinary movement,
+vented steam, quenching, displaced water and the unsupported-sheet
+limits retain their existing checks.
+
+The weather pass shades whole cells on the world grid. Wind, cloud
+water, ice, ash, uplift and daylight control the banks. A separate
+narrow strip connects each active cloud to its actual strike, with
+a stable fork pattern and the existing discharge timer. The scene
+draws scattered mist, soot and sparks instead of smooth halos. These
+effects do not write simulation or RNG state. At close zoom a
+screen-aligned square highlight replaces the rotated bevel. Its
+half-width of 0.3535 cells keeps it inside the same physical cell
+even at 45 degrees. Edges, brush coordinates and water occupancy
+use the original world grid. Manual visual review is outstanding.

@@ -31,11 +31,11 @@ decls :
       return vec3 zero
     let jitter add .14 mul .72 v2 hash add id 87.2 hash sub id 46.1
     let d mul sub fract q jitter width; let r mul radius add .54 mul .72 hash mul id 3.1
-    let glow exp2 div neg dot d d mul r r
-    if gt radius one ::
-      let cross min abs d.x abs d.y; let 'extent' length d
-      set glow add glow mul .26 exp2 sub mul f-2 cross mul 'extent' .47
-      set glow add glow mul .09 exp2 mul 'extent' -.38
+    let core max abs d.x abs d.y
+    let glow select lt core max .52 r one zero
+    if and gt radius one lt core mul f2 r ::
+      if lt min abs d.x abs d.y .58 ::
+        set glow max glow .48
     let tint mix v3 .56 .81 one v3 one .79 .53 hash sub id 10.1
     return mul tint mul glow add .35 mul .79 hash add id 2.7
   fn sky f4 sv:f2 item ::
@@ -48,7 +48,7 @@ decls :
     set col add col mul v3 .045 .07 .12 mul mist mist
     set col add col mul v3 .097 .21 .23 mul lane mul mist mist
     set col add col mul v3 .17 .082 .182 mul smooth .41 .78 wisp add .12 mul lane .77
-    set col add col mul v3 .006 .01 .035 cloud add mul q f50 seed; let grid add sv mul seed f74
+    set col add col mul v3 .006 .01 .035 cloud add mul q f50 seed; let grid add floor sv mul seed f74
     set col add col mul starlight grid f17 .24 .68 add .19 mul mist .6
     set col add col mul starlight add grid f43 f57 .48 .96 .72
     set col add col starlight add grid 105.7 f126 .38 1.51
@@ -81,18 +81,12 @@ decls :
     let moon unit get state 38; let orbit float max 5440 get state 162
     let d sub pos mul moon orbit
     let r length d
-    if gt r f1120 ::
+    if gt r f247 ::
       return skyCol
     let tangent v2 neg moon.y moon.x
     let phase neg dot moon solar
     let sun v2 dot tangent solar dot moon solar
     let full add .5 mul .5 phase
-    let limb sub r f247
-    let glow mul add .22 mul .78 full exp2 mul -.005 max zero limb
-    let outer add skyCol mul v3 .053 .108 .215 mul glow sub one smooth f767 f1120 r
-    let aa max 1.6 mul .78 fixed 6
-    if gt limb aa ::
-      return outer
     let a div v2 dot d tangent dot d moon f247
     let n sqrt sat sub one dot a a
     let side sqrt sat sub one mul phase phase
@@ -119,9 +113,7 @@ decls :
     let beam smooth -.107 .167 normal
     let reflect mul v3 1.17 1.138 1.021 add .62 mul .543 sqrt sat normal
     let bounce mix v3 .149 .192 .313 v3 .259 .303 .448 sub one full
-    let haze mul v3 .19 .294 .443 mul add .37 mul .48 beam pow sat div r f247 f9
-    let tone add haze mul stone mix bounce reflect beam
-    return mix tone outer smooth neg aa aa limb
+    return mul stone mix bounce reflect beam
   fn at i p:f2 ::
     let a clamp p zero f8191; let u int a.x; let v int a.y
     let t or >>> u 3 << >>> v 3 10; let j or << and v 7 1 and >>> u 2 1
@@ -292,16 +284,16 @@ decls :
     set base mul base add .82 add mul .12 sun mul .17 shadow
     return add base mul v3 .126 .117 .146 facing
   fn ocean f3 p:f2 time:f32 grain:f32 sun:f32 edge:f32 local:f4 mid:f4 far:f4 ::
-    let clear sat add mul .6 local.y add mul .58 mid.y mul .24 far.y
+    let clear sat add mul .58 local.y add mul .46 mid.y mul .21 far.y
     let depth sat add mul .58 mid.z mul .42 far.z
-    let caustic noise add mul p .071 mul time v2 .42 .29
-    set caustic add caustic mul .45 noise sub mul p .115 mul time .35
-    let lightness add add .1 mul clear 1.4 add mul .46 sun mul .42 sub one depth
-    let col mix v3 .025 .192 .362 v3 .048 .601 .754 sat lightness
-    set col add col mul v3 .014 .089 .129 smooth .72 1.15 caustic
-    let ripple sin add mul time 2.7 dot p v2 .25 .36; let foam mul edge add .55 mul .45 ripple
-    set col add col add mul v3 .45 .44 .33 foam mul v3 .19 .31 .29 clear
-    return add col mul v3 .16 .27 .25 mul smooth .989 one grain clear
+    let shoal add mul .47 sub one depth mul .23 clear
+    let ripple noise add mul p v2 .133 .238 mul time v2 .5 .31
+    let fleck floor mul f4 sat add mul .79 ripple mul .21 grain
+    let blue add add .063 shoal add mul .3 sun mul .031 fleck
+    let col mix v3 .025 .198 .392 v3 .047 .583 .784 sat blue
+    let crest sat mul edge add .21 mul .94 depth
+    let foam mul crest select lt grain add .12 mul .48 ripple .77 .28
+    return add col add mul v3 .39 .38 .29 foam mul v3 .044 .075 .088 clear
   fn foliage f3 p:f2 time:f32 t:f32 grain:f32 sun:f32 facing:f32 shade:f32 mid:f4 edge:f32 ::
     let group floor mul t 3.875; let dapple add mul noise mul p .15 .57 mul grain .14
     set dapple add dapple mul .29 noise add mul p .048 mul v2 .21 .045 time
@@ -328,9 +320,12 @@ decls :
       let wet select ne and v 128 0 v3 .64 .71 .76 vec3 one
       return mul wet add sand mul v3 .17 .18 .16 add edge mul .45 facing
     if eq k 2 ::
-      let sea ocean p time grain sun edge local mid far
+      let waterCell add floor pos .5
+      let wetUnder eq kind at sub add waterCell f4096 round normal 2
+      let rim select wetUnder edge zero
+      let sea ocean waterCell time grain sun rim local mid far
       if and gt v 63 lt r f2840 ::
-        let bands noise sub mul pos .147 mul normal mul time 2.8
+        let bands noise sub mul p .147 mul normal mul time 2.8
         let pearl mix v3 .34 .78 .89 v3 one .76 .477 add mul grain .26 mul bands .74
         let hot select eq v 242 .95 mul .73 t
         return mix sea pearl hot
@@ -356,7 +351,7 @@ decls :
       let seam mul .48 smooth .38 .93 noise mul p .19
       return mix crust melt sat add seam smooth .06 .74 t
     if eq k 5 ::
-      let plume noise sub mul pos .136 mul normal mul time 5.2
+      let plume noise sub mul p .136 mul normal mul time 5.2
       let fuel select ne and v 128 0 min div life f15 .92 div life f7
       let hot sat add sub fuel .26 add mul .48 plume mul .15 grain
       let flame mix v3 .99 .16 .03 v3 one .89 .41 hot; return add flame mul v3 .18 .13 .06 hot
@@ -414,12 +409,23 @@ decls :
       return zero
     set v at add p mul d f3
     return select eq kind v 10 mul .009 float >>> v 4 zero
+  fn bevelAt f32 offset:f2 grain:f32 ::
+    if ge fixed 6 .32 ::
+      return one
+    let q localSpace offset
+    let lower max q.x q.y; let upper neg min q.x q.y
+    let rim max lower upper
+    let face sub one smooth .30 .3535 rim
+    let edge mul smooth .19 .29 rim select gt lower upper -.053 .047
+    let strength sub one smooth .10 .32 fixed 6
+    return add one mul mul strength face add edge mul .084 sub grain .5
   fn scene f4 sv:f2 item ::
     let size bounds; let time div val 2 f120; let uv div sv size; let cs camera
-    let pos world sv; let coord add pos f4096; let r length pos; let normal div pos max one r
+    let pos world sv; let coord add pos f4096; let cell floor coord; let center sub cell 4095.5
+    let r length center; let normal div center max one r
     let dir solar; let facingSun dot normal dir; let sun smooth -.29 .55 facingSun
     let outside or lt min coord.x coord.y zero ge max coord.x coord.y f8192
-    let cell floor coord; let v 0
+    let v 0
     if inv outside ::
       set v at cell
     let k kind v
@@ -435,54 +441,64 @@ decls :
       let twilight sub one smooth zero .36 abs facingSun
       let skyUV add add mul sub uv .5 .961 .5 mul cs.yx v2 .017 .009
       set air :2 xyz sample stars skyUV zero
-      let fog exp2 mul max zero sub r f3350 -.0038; let rim exp2 mul abs sub r f3380 -.0072
-      let atmosphere mix v3 .053 .122 .271 v3 .179 .53 .727 sun
-      set atmosphere mix atmosphere v3 .925 .426 .259 mul twilight .75
-      let fade mul add mul .29 fog mul .65 rim add .93 mul .07 sin mul time .27
-      set air moonlight add air mul atmosphere fade pos
-      set air add air mul v3 .035 .09 .145 exp2 mul abs sub r f3700 -.004
+      let atmosphere mix v3 .047 .108 .238 v3 .168 .479 .689 sun
+      set atmosphere mix atmosphere v3 .866 .361 .224 mul twilight .63
+      let skyDepth sub one smooth f3350 f3990 r
+      set air moonlight add air mul atmosphere skyDepth center
       if outside ::
         return vec4 air one
     let detail sub one smooth .57 2.45 fixed 6
-    let p mix pos sub cell 4095.5 detail; let t div float >>> v 4 f15; let life float >>> v 4
-    let grain mix .5 hash add cell mul salt f17 detail; let tc div coord f8192
+    let p mix pos center detail; let t div float >>> v 4 f15; let life float >>> v 4
+    let grain mix .5 hash add cell mul salt f17 detail; let tc div add p f4096 f8192
     let local sample field tc zero; let mid sample field tc 1.4; let far sample field tc 3.4
     let heat sat add mul .9 local.x add mul .62 mid.x mul .38 far.x
-    let glow mul v3 one .268 .044 heat; let near mul v3 .10 .033 .014 far.x
+    let glowStep mul .2 floor add mul f5 heat grain
+    let glow mul v3 .87 .248 .038 glowStep
+    let near mul v3 .052 .021 .009 mul .25 floor mul f4 far.x
     if atmosphereVisible ::
       let cover mul sub one smooth f3110 f3450 r sub one smooth .15 .55 far.y
       let ground max sub one smooth f2980 f3220 r cover
       let backing backStratum cell
       if or ne backing 0 gt ground zero ::
-        let stoneNoise noise mul p .008
-        let caves add v3 .04 .038 .079 mul v3 .028 .029 .047 stoneNoise
-        let seams noise add mul spin p .026 mul f2 stoneNoise
-        let cavernShade add mul seams .18 mul local.y .58
-        set caves add caves mul v3 .055 .071 .128 mul cavernShade mid.y
+        let seams noise add mul spin center .026 mul salt f47
+        let stone select eq backing 1 v3 .078 .101 .155 select eq backing 2 v3 .132 .116 .159 v3 .151 .174 .212
+        let bedding fract add add mul r .057 mul seams 1.46 mul .066 grain
+        let recess add .61 add mul .32 mid.y add mul .28 grain mul .22 seams
+        let caves mul stone sub recess select lt bedding .089 mul .25 detail zero
+        if eq backing 0 ::
+          let depth add mul seams .18 mul local.y .58
+          let bed add v3 .04 .038 .079 mul v3 .028 .029 .047 noise mul p .008
+          set caves add bed mul v3 .055 .071 .128 mul depth mid.y
         if ne backing 0 ::
-          let slate select eq backing 1 v3 .061 .079 .121 select eq backing 2 v3 .118 .099 .138 v3 .125 .141 .166
-          let grainLine fract add mul r .079 mul seams 1.46
-          let bedding mul sub one smooth .012 .098 grainLine sub one smooth .74 2.4 fixed 6
-          let recess add .66 add mul .29 mid.y mul .21 grain
-          set caves mul slate sub recess mul .21 bedding
           set ground one
         set air mix air caves ground
-      let flicker add .59 mul .20 sin add mul time f3 mul pos.y .036
-      set air add air add mul glow flicker near
       let soot add mul local.w .91 add mul mid.w 1.12 mul far.w .16
-      if and gt soot .001 transparent ::
-        let plume noise sub mul pos .088 mul normal mul time 3.7
-        let haze sub one exp2 mul neg soot add 1.15 mul 1.5 plume
-        let level add mul .21 sun add mul .34 mid.y mul .45 plume
-        let ash mix v3 .107 .129 .19 v3 .56 .60 .675 level
-        set air mix air add ash add mul glow .53 near haze
-      if and eq k 0 and lt r f2840 gt soot .001 ::
-        let ew add vaporReach cell v2 one zero vaporReach cell v2 neg one zero
-        let ns add vaporReach cell v2 zero one vaporReach cell v2 zero neg one
-        let mist sat add ew ns
-        if gt mist zero ::
-          let curl noise sub mul pos .15 mul normal mul time 3.1
-          set air mix air v3 .698 .854 .94 mul mist add .37 mul .48 curl
+      if and eq k 0 gt heat .012 ::
+        let cinder hash add center mul salt f23
+        let hot mul .65 heat
+        if lt cinder hot ::
+          let flicker hash sub center floor mul time f7
+          set air add air mul glow add .24 mul .68 flicker
+      if and eq k 0 gt soot .001 ::
+        let side v2 neg normal.y normal.x
+        let wind mul time add mul normal 2.7 mul side 1.85
+        let mote sub center wind
+        let curl noise add mul mote .067 mul salt f27
+        let fleck hash add floor mote mul salt f61
+        let fill sat mul soot add .71 mul 3.2 curl
+        if lt fleck fill ::
+          let level add mul .26 sun add mul .26 mid.y mul .48 curl
+          let ash mix v3 .13 .154 .213 v3 .556 .606 .674 level
+          let fog mix v3 .381 .498 .649 v3 .823 .897 .958 level
+          let color select gt soot .105 add ash mul glow .37 fog
+          let density select gt soot .105 .49 select lt fleck .018 .26 .16
+          set air mix air color density
+        if lt r f2840 ::
+          let ew add vaporReach cell v2 one zero vaporReach cell v2 neg one zero
+          let ns add vaporReach cell v2 zero one vaporReach cell v2 zero neg one
+          let mist sat add ew ns
+          if lt fleck mul mist add .63 curl ::
+            set air mix air v3 .698 .854 .94 select gt mist .45 .64 .39
     let farRock vec4 zero
     if or eq k 0 eq k 3 ::
       set farRock sample chart tc mul .11 max zero sub fixed 6 f5
@@ -506,9 +522,7 @@ decls :
       let area div farRock.w max .001 total
       let blend mul resolve smooth .19 .75 total
       set col mix air col mix select empty zero one area blend
-    let f fract coord; let bevel sub one smooth .12 .36 fixed 6; let lower step .89 max .x .y
-    let upper sub one step .09 min .x .y
-    let amount add one mul bevel sub mul upper .069 mul lower .10; return vec4 mul col amount one
+    return vec4 mul col bevelAt sub pos center grain one
   fn immersion f4 sv:f2 item ::
     if gt fixed 6 f6 ::
       return vec4 zero
@@ -530,7 +544,8 @@ decls :
       if and inv soaked or lt nearby .31 ne kind at add center mul n f4 2 ::
         return vec4 zero
     let shade smooth -.29 .55 dot n solar
-    let surfaceLight select or eq top 0 or eq top 8 eq top 10 one zero
+    let open or eq top 0 or eq top 8 eq top 10
+    let surfaceLight select and open eq kind at sub center round n 2 one zero
     let depth select eq top 2 .235 zero
     if eq kind at add center mul n f6 2 ::
       set depth add depth .162
@@ -543,7 +558,7 @@ decls :
     let night mix v3 .34 .471 .647 v3 one .985 .964 shade
     let film mul water night
     let wash mix v3 .057 .285 .443 film .856
-    let lip mul surfaceLight mul .18 add .5 mul .5 sin add dot pos v2 .27 .16 mul time 2.4
+    let lip mul surfaceLight mul .18 add .5 mul .5 sin add dot center v2 .27 .16 mul time 2.4
     let tint mix wash v3 .618 .959 .976 mul lip add .13 mul .87 shade
     return vec4 tint mul alpha sub one smooth f4 f6 fixed 6
   fn vertexOffset f2 index ::
@@ -618,7 +633,7 @@ decls :
     let fire mul v3 one .615 .226 add .94 mul .066 sin t
     let lamp sub p v2 f-4 sub h f2; let torch dot lamp lamp
     let visible sub one smooth 1.14 5.2 fixed 6
-    let corona mul .73 exp2 mul -.044 torch
+    let corona select lt torch f28 .61 select lt torch f51 .26 zero
     let dye mix frame timber select lt x zero .73 .95
     let cap sub y h
     let bar and lt q f10 and ge y one le y f3
@@ -628,7 +643,7 @@ decls :
     let flag and eq x zero and gt cap f4 lt cap f9
     let wall or chain or brace or roof or flag bar
     let fade max .001 fixed 6
-    let distant exp2 mul -.32 dot div p fade div p fade
+    let distant select le max abs p.x abs p.y fade one zero
     if le torch f2 ::
       return vec4 fire one
     if wall ::
@@ -636,8 +651,9 @@ decls :
       let tile select eq fract mul add x y .25 zero coal frame
       let body select roof tile select flag brass beam
       return vec4 add body mul fire mul .29 corona max visible mul .72 distant
-    let mask mix mul .74 distant corona visible
-    return vec4 fire mask
+    let cinder hash add p v2 float item floor mul t .32
+    let spark select lt cinder corona .78 zero
+    return vec4 fire mix mul .74 distant spark visible
   fn spray f4 index item ::
     let sampleID get state ++ 259072 item
     if or eq sampleID 0 ge fixed 6 1.65 ::
@@ -1536,8 +1552,9 @@ decls :
       if eq y one ::
         return vec4 mul bone shade one
     let d add p v2 zero f6
-    let glow mul mul .46 sub one lit exp2 mul -.017 dot d d
-    return vec4 ember glow
+    let mote hash add floor world sv float item
+    let sparks and lt dot d d f70 lt mote .081
+    return vec4 ember select sparks mul .57 sub one lit zero
   fn underSlot i item ::
     return ++ ++ 65616 << >>> item 3 8 << and item 7 3
   fn tower f4 index item ::
@@ -1742,106 +1759,140 @@ decls :
     let phase mul angle .0000007490141
     return mul v2 sin phase neg cos phase div height f256
   fn vapor f4 index item ::
-    let z ++ 256 << item 3
-    let flash gt get state ++ z 3 0
-    let load ++ get state ++ 150784 item get state ++ 152320 item
-    if and inv flash eq load 0 ::
+    let id and item 127; let z ++ 256 << id 3
+    let pos weatherPos id
+    if ge item 128 ::
+      if eq get state ++ z 3 0 ::
+        return v4 f-2 f-2 zero one
+      let foot unpack get state ++ z 4
+      let span sub pos foot; let distance length span
+      if lt distance one ::
+        return v4 f-2 f-2 zero one
+      let axis div span distance; let corner vertexOffset index
+      let reach add mul .5 distance max f3 fixed 6
+      let across mul v2 neg axis.y axis.x mul f72 corner.x
+      let center mul add pos foot .5
+      let tip add center add across mul axis mul reach corner.y
+      let clip div add localSpace tip v2 zero fixed 7 fixed 6
+      return vec4 div mul clip f2 bounds zero one
+    let load ++ get state ++ 150784 id get state ++ 152320 id
+    if eq load 0 ::
       return v4 f-2 f-2 zero one
     let fullness sat div float load f10752
-    return quad index weatherPos item select flash f736 add f119 mul fullness f166
-  fn plume f32 p:f2 x:f32 width:f32 high:f32 ::
-    let center v2 x sub mul high .39 .245
-    return sub one length div sub p center v2 width high
-  fn billows f32 a:f32 b:f32 ::
-    let h max zero sub .42 abs sub a b
-    return add max a b mul .595 mul h h
+    return quad index pos add f87 mul fullness f175
+  fn fracture f32 height:f32 seed:f2 ::
+    let node floor height; let start add seed node
+    return sub mix hash start hash add start one fract height .5
+  fn channel f32 height:f32 span:f32 seed:f2 ::
+    let bend mul f26 fracture mul height .027 seed
+    let kink mul f7 fracture mul height .112 add seed 51.2
+    let notch mul 2.3 fracture mul height .289 sub seed 23.6
+    let taper sat mul .03125 min height sub span height
+    return mul taper add bend add kink notch
+  fn bolt f4 cell:f2 pos:f2 foot:f2 ticksLeft seed:f2 ::
+    let delta sub pos foot; let span max one length delta; let axis div delta span
+    let d sub cell foot; let h dot axis d; let pixel max one fixed 6
+    if or lt h neg pixel gt h add span pixel ::
+      return vec4 zero
+    let along clamp h zero span
+    let x dot d v2 neg axis.y axis.x
+    let saltPos add seed mul foot .173
+    let path channel along span saltPos
+    let distance abs sub x path
+    let grain hash add cell saltPos
+    let pulse or ge ticksLeft 22 and ge ticksLeft 12 lt ticksLeft 16
+    let fade sat div float ticksLeft f13
+    let core max select pulse 1.36 .87 mul .64 pixel
+    if le distance core ::
+      let tint select lt distance mul .63 core v3 one one .974 v3 .686 .849 one
+      return vec4 tint fade
+    if and lt distance add core 2.1 lt grain select pulse .67 .24 ::
+      return vec4 v3 .432 .667 one mul .85 fade
+    if lt ticksLeft 7 ::
+      return vec4 zero
+    let offset mul f59 hash saltPos
+    let phase div add along offset f59
+    let back mul f59 sub one fract phase; let root add along back
+    let branch hash add saltPos floor phase
+    let reach add f22 mul f23 fract mul branch 8.53
+    if or gt root span ge back reach ::
+      return vec4 zero
+    let side select gt branch .5 one neg one
+    let fork channel root span saltPos
+    let rough fracture mul back .148 add saltPos root
+    let tip mul back add .38 mul .53 fract mul branch 13.7
+    let split add tip mul mul f8 rough sat mul back .125
+    let gap abs sub x add fork mul side split
+    let width max mul .38 pixel sub 1.21 mul .75 div back reach
+    if and le gap width or lt back mul .65 reach lt grain .64 ::
+      return vec4 v3 .611 .814 one mul fade .87
+    return vec4 zero
+  fn tuft f32 x:f32 center:f32 radius:f32 height:f32 ::
+    let t div sub x center radius
+    return mul height max zero sub one mul t t
   fn storm f4 sv:f2 item ::
-    let z ++ 256 << item 3; let time div add val 2 div float get state 16 f1000000 f120
-    let pos weatherPos item; let p relative sv pos; let n div pos max length pos one
-    let amount div float get state ++ 150784 item f256
-    let ash div float get state ++ 152320 item f256
+    let id and item 127; let z ++ 256 << id 3
+    let pos weatherPos id; let point world sv; let cell add floor point .5
+    let seed add mul salt f96 v2 mul float id 19.31 mul float id 4.77
+    let flash get state ++ z 3
+    if ge item 128 ::
+      return bolt cell pos unpack get state ++ z 4 flash seed
+    let n div pos max length pos one; let side v2 neg n.y n.x
+    let d sub cell pos; let p v2 dot d side dot d n
+    let amount div float get state ++ 150784 id f256
+    let ash div float get state ++ 152320 id f256
     let wet sat div add amount mul ash .44 f42
-    let uplift div float get state ++ 150912 item f4096
-    let night smooth -.27 .53 dot n solar
-    let flash sat div float get state ++ z 3 f22
-    if gt flash zero ::
-      let strike unpack get state ++ z 4
-      let q relative sv strike
-      let vertical div strike max one length strike
-      let span sub pos strike
-      let root v2 dot span v2 neg vertical.y vertical.x dot span vertical
-      if and gt q.y zero lt q.y root.y ::
-        let noiseAt v2 mul q.y .041 floor mul time f17
-        let jag add mul f29 sub noise noiseAt .5 mul f9 sub noise mul noiseAt 3.8 .5
-        let reach div q.y max one root.y
-        let taper mul smooth zero f28 q.y smooth zero f28 sub root.y q.y
-        let width abs sub sub q.x mul root.x reach mul taper jag
-        let spark add sub one smooth one f4 width mul .49 exp2 mul -.05 width
-        if gt spark .006 ::
-          return v4 .805 .912 one sat mul flash spark
-    let base ++ 132096 << item 7
-    let crystal get state ++ base 55; let crown get state ++ base 71
-    let frost select or eq and crown 15 13 eq and crystal 15 13 one zero
-    let seed add mul salt f96 v2 mul float item 19.31 mul float item 4.77
-    let drift hash add seed 3.91; let loft hash add seed 17.4
-    let l hash add seed 2.67; let r hash add seed 91.2
-    let rain mul .045 float get state ++ z 7
-    let cirrus smooth f3500 f3720 length pos
-    let thin mul cirrus sub one wet
-    let spread mul sub one uplift smooth .43 .97 hash add seed 41.6
-    let sheets max thin mul .76 spread
-    let aspect add add .64 mul .61 drift add mul .15 spread mul .55 thin
-    let width mul add f32 mul f76 wet aspect
-    let crest add mix .57 1.29 loft mul .42 uplift
-    let rise mul crest sub one mul .73 sheets
-    let high mul add f16 mul f22 wet rise
-    let offset v2 mul f48 sub l .5 mul f26 sub r .5
-    let q div sub p offset v2 width high
-    if or gt abs q.x 1.49 or gt q.y 2.38 lt q.y -1.02 ::
+    let lift div float get state ++ 150912 id f4096
+    let loft hash add seed 17.4; let wind hash add seed 3.91
+    let high smooth f3500 f3720 length pos
+    let sheet mul sub one lift max mul high sub one wet smooth .55 .98 wind
+    let width mul add f32 mul f76 wet add .76 add mul .43 wind mul .37 sheet
+    let height mul add f15 mul f27 wet mul add .77 mul .62 lift sub one mul .65 sheet
+    let q div p v2 width height
+    if or gt abs q.x 1.23 or gt q.y 1.92 lt q.y -.96 ::
       return vec4 zero
-    let parcel add seed mul p v2 mix .041 .017 sheets mix .052 .116 sheets
-    let fluff cloud add parcel mul time v2 -.059 .019
-    let small noise add mul parcel 3.66 mul time v2 -.128 -.024
-    let wisps sub add mul .79 fluff mul .21 small .5
-    let curl sub noise add mul parcel .42 seed .5
-    let shear mul sheets add mul q.x sub mul r 1.1 .55 mul wisps .42
-    let d add q v2 add mul .29 curl mul .21 wisps add shear add mul .54 wisps mul .32 curl
-    let gap mul sub one sheets smooth .38 .9 hash add seed 6.91
-    let swellX sub mul .81 r .43
-    let skirt plume d sub mul .27 r .135 mix .91 1.16 sheets add .186 mul .142 l
-    let left plume d sub mul .32 l .82 add .193 mul .221 r add .24 mul .56 l
-    let swell plume d swellX add .29 mul .27 loft add .48 mul .49 drift
-    let shoulder plume d add .24 mul .47 loft add .207 mul .181 l add .31 mul .47 r
-    let low billows sub skirt mul .81 gap sub left mul .72 smooth .6 one drift
-    let upper billows swell sub shoulder mul .61 smooth .5 one l
-    let turret plume d sub mul 1.29 l .67 add .152 mul .207 drift add .317 mul .81 loft
-    let top billows upper sub turret mul .82 sheets
-    let mass billows low top
-    let floorLine mul 2.84 add .497 add q.y mul .21 wisps
-    let edgeNoise mul add .47 mul .78 sheets wisps
-    let bankEdge min sub add mass edgeNoise mul .177 gap floorLine
-    let feather mul .26 smooth -.46 .17 bankEdge
-    let cover add feather mul .74 smooth -.083 .235 bankEdge
-    let veil mul smooth zero f12 add amount mul .28 ash add .44 mul .48 wet
-    let edgeX sub one smooth 1.19 1.48 abs q.x
-    let edgeY mul smooth -1.01 -.76 q.y sub one smooth 1.83 2.37 q.y
-    let alpha mul mul cover veil mul mul edgeX edgeY sub one mul .47 thin
-    if le alpha .002 ::
+    let time div val 2 f120
+    let air add p mul time v2 -1.72 .31
+    let rolling noise add seed mul air v2 .043 .079
+    let scraps noise add mul seed 2.31 mul air v2 .128 .183
+    let gust sub add mul .67 rolling mul .33 scraps .5
+    let x add q.x mul .18 gust
+    let y add q.y mul sheet mul x sub loft .5
+    let left tuft x -.53 add .36 mul .19 loft add .24 mul .56 wind
+    let crown tuft x sub mul .52 loft .26 .57 add .63 mul .68 loft
+    let right tuft x .58 add .32 mul .21 wind sub .84 mul .51 loft
+    let roof add .157 mul sub one mul .64 sheet max crown max left right
+    let base add .32 mul .13 rolling
+    let edge min mul f2 sub one abs x min sub roof y add base y
+    let bank add edge mul add .79 mul .54 sheet gust
+    let load sat div add amount mul .71 ash f9
+    let grain hash add seed floor p
+    let fill mul load sat add .49 mul 3.9 bank
+    if ge grain mul fill sub one mul sheet .19 ::
       return vec4 zero
-    let sun dot solar v2 neg n.y n.x
-    let depth sat add .38 add mul .46 d.y mul mul .19 d.x sun
-    let under smooth -.5 .47 add q.y mul .55 wisps
-    let body add mul .51 under add mul .46 depth mul .23 wisps
-    let edge mul sub one smooth zero .36 bankEdge smooth -.33 .58 d.y
-    let gold mul sub one abs sub mul night f2 one smooth .27 .85 body
-    let shade mix v3 .132 .171 .31 v3 .58 .684 .799 night
-    let lightTop mix v3 .349 .408 .577 v3 .98 .968 .913 night
-    let hue mix shade lightTop sat add body mul .43 edge
-    let tint add mul v3 .174 .068 -.088 gold mul v3 .026 .041 .089 frost
+    let u int clamp floor mul add x one f8 zero f15
+    let v int clamp floor mul add y .45 f5 zero f7
+    let slot ++ ++ 132096 << id 7 ++ u << v 4
+    let parcel get state slot
+    let frost eq and parcel 15 13
+    let day smooth -.27 .53 dot n solar
+    let rim mul .32 sub one sat mul f5 bank
+    let shine mul .21 mul x dot side solar
+    let shade add add .27 mul .55 y add shine add rim mul gust .56
+    let litBand mul .2 floor mul f5 sat add shade mul .19 grain
+    let dusk mul sub one abs sub mul day f2 one litBand
+    let low mix v3 .133 .18 .316 v3 .514 .61 .73 day
+    let bright mix v3 .371 .476 .706 v3 .983 .966 .902 day
+    let tone add mix low bright litBand mul v3 .26 .092 -.126 dusk
+    if frost ::
+      set tone add tone v3 .032 .061 .107
     let soot sat div ash max one add amount ash
-    let dim mul sub one mul .5 soot mix sub one rain .67 uplift
-    let color add mul add hue tint dim mul flash .67
-    return vec4 color alpha
+    let rain mul .045 float get state ++ z 7
+    let dim mul sub one mul .56 soot mix sub one rain .67 lift
+    let charged select gt flash 0 mul .37 sat div float flash f20 zero
+    let color add mul tone dim mul v3 .73 .89 one charged
+    let alpha select lt bank .034 .51 select lt bank .14 .73 .92
+    return vec4 mul color bevelAt sub point cell grain alpha
   fn shape i base slot ::
     return get shapes ++ base slot
   fn measure f32 base slot ::

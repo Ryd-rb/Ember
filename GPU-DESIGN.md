@@ -1,12 +1,14 @@
 # Ember GPU simulation design
 
-Development implementation | Ember baseline `cf9f215` | Original Trame baseline `45f93d298d19da2d791d1561b368db4a3932c423`
+GPU player | Ember baseline `cf9f215` | Original Trame baseline `45f93d298d19da2d791d1561b368db4a3932c423`
 
 ## Decision and scope
 
 Make the GPU the sole authority for the playable world, from seeded creation through the last tick. Keep the CPU as a platform host. Ship one simulation path. Retain the old revision as a compatibility reference and small independent test oracles outside the player. There is no CPU physics fallback, CPU replay on a missed deadline, permanent split between physics and strategy, or round trip through host terrain to draw a frame.
 
-[The integrated development build](play.trame) runs a closed GPU graph. [The default player](main.trame) remains the reference until release qualification. [The verification record](GPU-VERIFICATION.md) separates measured results from planned experiments.
+[The default player](main.trame) runs the closed Vulkan compute and graphics graph. There is no host simulation entry. The previous CPU program is available at [the Channel revision](https://github.com/Ryd-rb/Ember/tree/7ad1a2d183fc8d2710f12e8b8cb8020572dfeb4f). [The verification record](GPU-VERIFICATION.md) lists the compiler pin, checks, measurements and rollback instructions.
+
+The baseline and design alternatives below record the migration plan. The implementation uses one ordered queue, a rotating 81,920-tile budget, up to 1,024 ordered updates and four parallel movement rounds. It reserves movement paths with deterministic integer priorities, then combines disjoint byte changes by atomic XOR. Rule 14 also accepts pressure transfers through a continuous water column in a single proposal snapshot. Only the source and outlet of that pressure impulse move. Connected pressure, heat, support, organisms, the economy, controls and rendering consume the resident state. Test-only entry points are not alternative players.
 
 ## Owner amendments of 23 December 2026
 
@@ -16,7 +18,7 @@ Make the GPU the sole authority for the playable world, from seeded creation thr
 
 | Owner | Responsibilities |
 |---|---|
-| CPU host | Win32, XInput, monotonic elapsed time, raw input packets, font resources, device selection, resource creation, graph recording, submission, presentation, diagnostics and process lifecycle |
+| CPU host | Win32, XInput, monotonic elapsed time, raw input packets, font resources, device selection, resource creation, graph recording, submission, presentation, diagnostics, optional user-initiated local reports and process lifecycle |
 | GPU | Seed expansion, generation, clocks, input interpretation, brush edits, powers, all world and agent rules, RNG, camera, follow, menu state, UI layout and draw arguments, rendering |
 | Host-visible outputs | Versioned completion and fault records, quit and idle requests, delayed counters, explicitly requested check results. No gameplay decision depends on readback timing. |
 
@@ -24,19 +26,19 @@ Host scheduling may change latency. Under identical submitted input packets, com
 
 ## Baseline and acceptance
 
-The original [program](main.trame) linked 31 kernels and a graphics module. [Tick](hands.trame) calls weather, settlements and other living systems on fresh worlds, then matter, seepage, pressure, eligible collapse and post-flow movement. Preserve the actual guards and order at the selected implementation base. [Matter](matter.trame) visits a tick-permuted set of awake tiles in place. Four byte cells share a word. Movement flags prevent duplicate updates. A change can affect later reads during the same sweep. [Planet](planet.trame) wakes overlapping tiles and initializes activity flags lazily. [Build and verification](README.trame) pins Trame and records scenario outputs.
+The original [program](https://github.com/Ryd-rb/Ember/blob/4add8a3cecd0c629e8f70b22865b773b0d3f3c21/main.trame) linked 31 kernels and a graphics module. [Tick](hands.trame) calls weather, settlements and other living systems on fresh worlds, then matter, seepage, pressure, eligible collapse and post-flow movement. Preserve the actual guards and order at the selected implementation base. [Matter](matter.trame) visits a tick-permuted set of awake tiles in place. Four byte cells share a word. Movement flags prevent duplicate updates. A change can affect later reads during the same sweep. [Planet](planet.trame) wakes overlapping tiles and initializes activity flags lazily. [Build and verification](README.trame) pins Trame and records scenario outputs.
 
-The pinned Trame files `bootstrap/surface/src/vulkan/{mod,memory,commands,pipeline,descriptors,device}.rs` implement a graphics path with per-slot uploads. Inspect the chosen upstream again before extending it. Reuse any compute support already landed. Keep gameplay in Ember Trame sources and generic services in Trame. No game-specific Rust solver.
+The original Trame files `bootstrap/surface/src/vulkan/{mod,memory,commands,pipeline,descriptors,device}.rs` implement a graphics path with per-slot uploads. Inspect the chosen upstream again before extending it. Reuse any compute support already landed. Keep gameplay in Ember Trame sources and generic services in Trame. No game-specific Rust solver.
 
 | Quantity | Current or proposed meaning |
 |---|---|
 | 8,192² cells | 67,108,864 positions, 1,048,576 logical 8×8 tiles |
-| 8,192 tiles per tick | Current configured primary sweep ceiling, 524,288 positions. Secondary work is extra. |
+| 8,192 tiles per tick | Original CPU primary sweep ceiling, 524,288 positions. Secondary work is extra. |
 | 60 Hz | 16.667 ms per tick including drawing and host overhead at 60 frames/s |
 | First scale gate | 81,920 distinct eligible tiles serviced per tick under sustained demand, 5,242,880 positions per tick or 314,572,800/s at 60 Hz |
 | Stretch experiment | One billion positions/s with full rules. Whole-world 120 Hz would require 8.05 billion/s. Neither is promised. |
 
-Proposed release gate on the local Radeon 890M at 1920×1080 with rendering enabled, normal speed, no profiling layers in timed runs. Sustain 60 completed simulation ticks/s within 1% over each 60 s dense run, meet the first scale gate when demand exists, p95 GPU frame time ≤16.67 ms and p99 ≤25 ms. Require no lost simulation time from catch-up clamping in steady scripted runs. Measure pacing and presentation separately. Report worst run. Also require faster completion of the same physical tasks than the fastest correct CPU configuration at the same clock, including measured results at equal budgets. If the CPU already meets the goal or GPU throughput fails to improve useful outcomes, report that before retiring the reference.
+Release gate on the local Radeon 890M at 1920×1080 with rendering enabled, normal speed, no profiling layers in timed runs. Sustain 60 completed simulation ticks/s within 1% over each 60 s dense run, meet the first scale gate when demand exists, p95 GPU frame time ≤16.67 ms and p99 ≤25 ms. Require no lost simulation time from catch-up clamping in steady scripted runs. Measure pacing and presentation separately. Report worst run. Also require faster completion of the same physical tasks than the fastest correct CPU configuration at the same clock, including measured results at equal budgets. If the CPU already meets the goal or GPU throughput fails to improve useful outcomes, report that before retiring the reference.
 
 Count each serviced tile once per tick. Report occupied movable candidates, attempted and accepted moves, displacement, reactions, resolved pressure requests, overdue age by queue, outstanding work and time to settle separately. Never count halo loads, retries, dummy cells, repeated subpasses or padding as new throughput. A continuously fed workload must replace consumed matter through explicit sources and sinks with a ledger. A static scan cannot satisfy the gate.
 
@@ -44,7 +46,7 @@ Count each serviced tile once per tick. Report occupied movable candidates, atte
 
 Freeze inputs, seeds, initial states, scenario events and expected properties before changing the algorithm. Classify each old check in [checks](checks.trame), [water checks](waterChecks.trame), [commerce checks](commerceChecks.trame), [laws](laws.trame) and [scenarios](scenarios.trame). Record old and new results side by side.
 
-1. Preserve exact packing, coordinates, radial compass, integer overflow and signed shifts, seed parsing, input mapping, time accumulation, costs, stock accounting, construction ownership and other unchanged rules. Preserve seeded starting worlds by retaining dependency order during generation. Compare named state fields and continuation.
+1. Preserve exact packing, coordinates, radial compass, integer overflow and signed shifts, seed parsing, input mapping, time accumulation, costs, stock accounting, construction ownership and other unchanged rules. Preserve seeded starting worlds by retaining dependency order during generation. New rift planets use an explicit generation choice with their own relief function, the same subsequent simulation and separate conservation checks. Compare named state fields and continuation.
 2. Version the new simultaneous movement semantics. A serial vacancy can propagate through many cells in one CPU sweep. Snapshot movement changes that propagation. Require explicit review of observable differences in pile formation, draining, jet height, travel, survival and settlement outcomes. Freeze tolerances from baseline experiments before tuning. Do not silently regenerate expected values. Escalate a required gameplay change with a minimal counterexample.
 3. For the new version, identical seed, rule version, budgets and input stream must yield identical canonical state across repeat runs, dispatch shapes and supported devices. Include sleeping state, delayed work, free slots, timers, RNG and subsequent decisions. Exclude presentation, scratch, timestamps and diagnostics. Verify on available hardware and list unverified devices.
 4. One logical turn per eligible particle per tick. A single accelerated move may span several cells. Preserve explicit later pressure and collapse rules. Never delete or duplicate displaced matter, undergrowth, inventory or event effects. Track material conversions and external sources and sinks by cause. Account for water stored as vapor, ice, pore moisture and regional reservoirs in the game's own units.
@@ -91,7 +93,7 @@ Benchmark one logical tile per workgroup against clustered 16×16 and 32×32 reg
 
 ## Frame and tick graph
 
-A sequence-numbered packet carries raw controls, elapsed microseconds, focus and viewport changes. Consume once. Preserve [hands](hands.trame) interaction before simulation, including paused menus, brush sampling per step and tracking afterward. Clamp elapsed time to 0–50,000 µs, accumulate at 120 or 30 units per µs, spend 1,000,000 per tick, run at most five due steps and cap carried units at 1,000,000. Count discarded time. Retain the current packet across a suspended step. Apply backpressure before overwriting an unconsumed packet. Never replay a click.
+A sequence-numbered packet carries raw controls, elapsed microseconds, focus and viewport changes. Consume once. Preserve [hands](hands.trame) interaction before simulation, including paused menus, brush sampling per step and tracking afterward. Clamp elapsed time to 0–50,000 µs, accumulate at 60 or 15 units per µs (120 or 30 only for the historical packet checks), spend 1,000,000 per tick, run at most five due steps and cap carried units at 1,000,000. Count discarded time. Retain the current packet across a suspended step. Apply backpressure before overwriting an unconsumed packet. Never replay a click.
 
 | Stage | Reads and writes |
 |---|---|
@@ -138,7 +140,7 @@ For CPU-era agents, retain ordered decision phases where the next agent observes
 
 ## Evidence and failure gates
 
-Use the owner’s performance-debugging workflow. Record source revisions, toolchain, driver, device, memory configuration, power mode if observable, build flags, seed, packet stream, dimensions, budgets and concurrent load. Profile the current CPU before attributing cost. Capture GPU timestamps around graph stages with delayed query collection, plus CPU submission, waits, actual completion and presentation intervals. Distinguish bandwidth, atomics, occupancy, divergence and queue bubbles only where counters or controlled comparisons support the claim. Do not add overlapping scopes.
+Profile first, then compare the affected workloads with fixed inputs. Record source revisions, toolchain, driver, device, memory configuration, power mode if observable, build flags, seed, packet stream, dimensions, budgets and concurrent load. Profile the current CPU before attributing cost. Capture GPU timestamps around graph stages with delayed query collection, plus CPU submission, waits, actual completion and presentation intervals. Distinguish bandwidth, atomics, occupancy, divergence and queue bubbles only where counters or controlled comparisons support the claim. Do not add overlapping scopes.
 
 * Run current CPU defaults, a budget sweep in an isolated reference build, GPU equal-budget and GPU scale runs. Separate portable and tuned builds. Warm for 10 s, then collect at least three 60 s runs per acceptance workload, alternating order. Report median, p95, p99, worst, sample counts, dropped samples and headroom. Short probes guide development. Run full acceptance without compiler or profiler contamination.
 * Include idle planet, sparse edits scattered across distant tiles, continuous dense sand with obstacles, mixed sand and water, breached reservoir, narrow conduit, flooded vegetation, lava and steam, large structural failure and busy settlements. Include a sustained mixed workload with enough independently verified eligible tiles for the scale gate. Test full-world activation for fairness and safe backlog, without demanding instant completion.
@@ -148,7 +150,7 @@ Use the owner’s performance-debugging workflow. Record source revisions, toolc
 
 ## Delivery sequence
 
-Each milestone ends in a buildable revision, focused tests and recorded observations. Keep the CPU player working during migration behind a development selection boundary. Keep all intermediate builds reproducible against a specific Trame commit. Advance through the gates in the same assignment.
+Each milestone ends in a buildable revision, focused tests and recorded observations. The CPU player stayed available during development. For historical comparisons, build it from Git outside the current application. Keep all intermediate builds reproducible against a specific Trame commit. Advance through the gates in the same assignment.
 
 | Gate | Exit evidence |
 |---|---|

@@ -256,7 +256,7 @@ function series(file,selection){
   console.log({exe,sha,seed,modes})
   for(const trial of [1,2,3]){
     for(const mode of trial===2?modes.slice().reverse():modes){
-      const count=counts.get(mode)??([201,272,273,292,300].includes(realMode(mode))?7200:12288)
+      const count=counts.get(mode)??([201,203,272,273,292,300].includes(realMode(mode))?7200:12288)
       if(i<logs.length){
         const lines=readFileSync(logs[i++],'utf8').split(/\r?\n/)
         const entries=lines.filter(line=>line.startsWith('paced '))

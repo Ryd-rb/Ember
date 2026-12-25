@@ -19,7 +19,7 @@ function install(name,contents){
   writeFileSync(file,contents,{flag:'wx'})
   owned.push([file,contents])
 }
-let plan=load('play')
+let plan=load('main')
 function change(before,after){
   assert.equal(plan.split(before).length,2,before)
   plan=plan.replace(before,after)
@@ -71,16 +71,17 @@ if(scale){
     '  prepareTrial 1 1 1 0 128 :0 :2 state ctl',
     ...setup.map(name=>'  '+name+' 1 1 1 0 16777216 :1 input '+(name==='setupBasin'
       ?':7 ctl state cells queue view status claims':':6 ctl state cells queue view status')),
-    '  seedBanks 64 1 1 0 145 :2 input ctl :2 cells stamps',
+    '  seedBanks 64 1 1 0 2240 :2 input ctl :2 cells stamps',
     '  auditSurge 64 1 1 0 64 :8 ctl plans payload cells work stamps masks ranks :1 status',
-    '  gaugeBasin 192 1 1 15 320 :3 ctl cells stamps :1 status',
+    // 448 rows of the tall basin and up to 13 exported gauge totals.
+    '  gaugeBasin 192 1 1 15 461 :3 ctl cells stamps :1 status',
     '  powerInputs 1 1 1 0 1 :1 ctl :1 trial',
     '  queuedWork 1 1 1 0 1 :1 ctl :1 status',
     '  enableLoads 1 1 1 0 1 :1 ctl :1 state',
     '  judgeShaft 1 1 1 0 128 :3 ctl cells plans :1 status',
     '  meltMask 1 1 1 0 1 :4 ctl requests occupants plans :1 status',
     '  checkEdges 256 1 1 0 1 :2 cells ctl :1 status',
-    ...judges.map(name=>'  '+name+' 1 1 1 0 16777216 :3 input ctl stamps :4 state cells queue status'),
+    ...judges.map(name=>'  '+name+' 1 1 1 0 16777216 :4 input ctl stamps streams :4 state cells queue status'),
     'indirect ::'].join('\n'))
   change('  run exercise 1 1 1','  run exercise 1 1 1\n  run powerInputs 1 1 1')
   change('  run testWorld 1 1 1','  run testWorld 1 1 1\n'+runs(setup)+'\n  run seedBanks 3 1 1')
@@ -129,7 +130,7 @@ decls :
 if(!scale)change('  run newPlayer 1 1 1','  run newPlayer 1 1 1\n  run prepareTrial 1 1 1')
 try{
   if(tests){
-    // The scenario and CPU graphs retain every check. Omit their
+    // The full scenario graph retains every check. Omit their
     // unused helpers here to stay within Trame's 1,024 functions.
     const checks=load('checks')
     const before=checks.indexOf('  fn padChecks ')

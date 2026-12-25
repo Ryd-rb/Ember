@@ -127,33 +127,17 @@ decls :
     let across or get scratch -- at 1 get scratch ++ at 1
     let below or get scratch ++ at 10 or get scratch ++ at 9 get scratch ++ at 11
     return ne and k or above or across below 0
-  fn heatRay b g:r p dir temperature r ::
-    for stepIndex 1 9 ::
-      set p neighbor p dir
-      if inv :3 inside and p 8191 >>> p 13 ::
-        return -
-      let k kind read g p; let flux -- temperature ** 120 stepIndex
-      if le flux 0 ::
-        return -
-      if eq k Water ::
-        return gt flux 100
-      if or eq k Ice eq k Snow ::
-        return +
-      if ne and Fuel :2 bits k 0 ::
-        return and gt flux 205 eq and r select eq k Wood 15 7 0
-      if eq and Breath :2 bits k 0 ::
-        return -
-    return -
   fn snowDue b g:r p r ::
     if eq and r 3 0 ::
       return +
     let a -- C and p 8191; let b -- C >>> p 13
     let diagonal lt ** and r 1023 max abs a abs b << min abs a abs b 10
-    let near neighbor p :4 direction a b diagonal
-    return ne and Hot :2 bits kind read g near 0
+    let down :4 direction a b diagonal
+    let near neighbor p down
+    return and ne and Hot :2 bits kind read g near 0 :5 flowCorner g p down -
   fn touchesHeat b g:r scratch:r at p v r ::
     if eq and r 3 0 ::
-      if heatRay g p and >>> r 3 7 :3 warmth Lava v >>> r 12 ::
+      if ne :6 heatReach g p and >>> r 3 7 :3 warmth Lava v >>> r 12 0 ::
         return +
     let n get scratch -- at 10; let s get scratch ++ at 10
     let w get scratch -- at 1; let e get scratch ++ at 1

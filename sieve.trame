@@ -83,30 +83,6 @@ decls :
     if eq laneID 255 ::
       put ranks ++ 32768 group 0 sum
     ret
-  fn selectTiles v ::
-    let demand 0
-    for i 0 128 ::
-      let at ++ 32768 i; let n ranks.at
-      put ranks at demand; set demand ++ demand n
-    let n min demand ctl.DBudget; put ctl DDemand demand; put ctl DCount n
-    put ctl DTarget ctl.DCursor
-    let dispatches select ne and ctl.DVariant 1 0 ctl.DBudget n
-    let lanes ctl.DLanes
-    let count div ++ << dispatches 6 -- lanes 1 lanes
-    let fair eq ctl.DCase 37
-    launch jobs select fair 0 count 1 1
-    launch checkOrder select or fair ne ctl.DChecks 0 >>> ++ n 255 8 0 1 1
-    put status 3 demand; put status 4 n; put status 5 -- demand n
-    otherwise fair ::
-      put status 29 ++ status.29 n
-      if and ne ctl.DBudget 0 ne demand Tiles ::
-        put status 1 7
-    ::
-      let sum ++ status.6 n
-      if and lt status.6 0 ge sum 0 ::
-        put status 31 ++ status.31 1
-      put status 6 sum
-    ret
   fn emitTiles v ::
     let i gid 0; let bitsHere masks.i
     let bank ctl.DBank; let next xor bank BankSize

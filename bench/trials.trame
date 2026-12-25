@@ -4,7 +4,7 @@ const ()
 decls :
   fn prepareTrial v ::
     put ctl DCheck 5
-    if and ge ctl.DDev 500 lt ctl.DDev 508 ::
+    if or and ge ctl.DDev 500 lt ctl.DDev 508 and ge ctl.DDev 594 lt ctl.DDev 600 ::
       put ctl DDev -- ctl.DDev 100; put ctl DCheck 0
     if or eq ctl.DDev 372 eq ctl.DDev 373 ::
       put ctl DCompare -- ctl.DDev 371
@@ -378,6 +378,22 @@ decls :
       if eq id 461 ::
         rawWrite cells :3 index -- C 112 355 Rock
       inlet queue 0 start
+    if and eq input.14 0 and ge id 510 le id 519 ::
+      blank state cells queue 963
+      let start :3 index ++ C 160 320
+      let n select lt id 513 ++ 63 -- id 510 select lt id 516 ++ 127 -- id 513 select lt id 518 ++ 160 -- id 516 64
+      for x 0 168 ::
+        for y select eq x n 2 0 24 ::
+          rawWrite cells ++ -- start x ** S y Water
+        rawWrite cells ++ -- start x ** S 24 Rock
+      for y 0 24 ::
+        rawWrite cells ++ ++ start 1 ** S y Rock
+        rawWrite cells ++ -- start 168 ** S y Rock
+      if eq id 518 ::
+        rawWrite cells ++ -- start 63 S Rock
+      if eq id 519 ::
+        rawWrite cells -- start 64 Rock
+      inlet queue 0 start
     if and eq input.14 0 or eq id 408 eq id 409 ::
       blank state cells queue 963
       for x neg 96 97 ::
@@ -707,6 +723,52 @@ decls :
     return gt :7 meltContact g scratch 11 p v :4 hash p 0 964 1
   fn setupBasin v ::
     let id ctl.DDev
+    if and ge id 494 le id 499 ::
+      if eq input.14 0 ::
+        blank state cells queue 963
+        for row 0 28 ::
+          for col 0 96 ::
+            let p :3 index ++ 3712 << col 3 ++ 640 << row 3
+            schedule queue 0 :2 block p
+      ret
+    if eq id 429 ::
+      blank state cells queue 963
+      for j 0 2 ::
+        let p :3 index ++ 1728 << j 4 1728
+        rawWrite cells p or Rock << Basalt 4
+        rawWrite cells -- p 1 Rock
+        if eq j 0 ::
+          rawWrite cells -- p S Rock
+        rawWrite cells -- p ++ S 1 Water
+        heatBed state queue 0 :2 block p 64
+      ret
+    if or eq id 438 eq id 439 ::
+      blank state cells queue 107
+      let p :3 index 1731 1731
+      for y neg 1 3 ::
+        for x neg 1 3 ::
+          rawWrite cells ++ p ++ x ** S y Rock
+      rawWrite cells p Snow; rawWrite cells ++ p ++ S 1 or Fire 240
+      if eq id 439 ::
+        rawWrite cells ++ p 1 Air
+      schedule queue 0 :2 block p
+      ret
+    if and ge id 490 le id 493 ::
+      blank state cells queue 107
+      let p :3 index C 323
+      for y neg 1 4 ::
+        for x neg 1 4 ::
+          rawWrite cells ++ p ++ x ** S y Rock
+      rawWrite cells p or Lava 176
+      let side p
+      if ge id 492 ::
+        rawWrite cells ++ p 1 Air
+        set side ++ p ++ S 1; rawWrite cells side Air
+      if ne and id 1 0 ::
+        rawWrite cells ++ side 1 Air
+      rawWrite cells ++ side ++ S 1 Ice
+      schedule queue 0 :2 block p
+      ret
     if and ge id 468 le id 469 ::
       blank state cells queue 964
       let p :3 index C 323; let v or Lava 240
@@ -780,12 +842,14 @@ decls :
           rawWrite cells :3 index ++ C x ++ 320 y select or well stream Water Rock
       schedule queue 0 :2 block :3 index C 320
       schedule queue 0 :2 block :3 index C 318
-    if and eq input.14 0 or eq id 423 eq id 424 ::
+    if and eq input.14 0 or or eq id 423 eq id 424 or eq id 508 eq id 509 ::
       blank state cells queue 963
+      let length select ge id 508 6 16
+      let height select ge id 508 4 select eq id 423 8 7
       for x neg 1 3 ::
-        for y neg 1 17 ::
-          let edge or or eq x neg 1 eq x 2 or eq y neg 1 eq y 16
-          let water lt y select eq id 423 8 7
+        for y neg 1 ++ length 1 ::
+          let edge or or eq x neg 1 eq x 2 or eq y neg 1 eq y length
+          let water lt y height
           rawWrite cells :3 index ++ C x ++ 320 y select edge Rock select water Water Air
       schedule queue 0 :2 block :3 index C 320
     if and eq input.14 0 eq id 419 ::
@@ -929,6 +993,34 @@ decls :
     ret
   fn seedBanks v ::
     let id ctl.DDev; let x gid 0
+    if and eq input.14 0 and ge id 494 le id 499 ::
+      let left -- << x 2 384
+      for y 0 448 ::
+        let word 0
+        for j 0 4 ::
+          let u ++ left j; let d abs u
+          let radius -- 3456 y
+          let level select lt id 498 Sea ++ Sea select lt u 0 24 neg 24
+          let wet le ++ ** u u ** radius radius ** level level
+          if eq id 494 ::
+            set wet ge y ++ 64 min 128 >>> ** d 3 3
+          let v select wet Water Air
+          if or lt x 1 ge x 191 ::
+            set v Rock
+          if and ge id 498 and ge u 0 lt u 4 ::
+            if or eq id 498 or lt y 180 ge y 210 ::
+              set v Rock
+          if ge y 224 ::
+            let shaft and ge id 496 lt id 498
+            let open and shaft and ge u neg 12 lt u 12
+            if ge y 376 ::
+              set open and shaft and lt y 444 and ge u neg 112 lt u 112
+            if and eq id 497 and ge y 288 lt y 296 ::
+              set open -
+            set v select open Air Rock
+          set word or word << v << j 3
+        put cells :2 address :3 index ++ C left ++ 640 y word
+      ret
     if and eq x 0 and ge id 464 le id 467 ::
       let p :3 index ++ C select eq id 465 9 8 select ge id 466 328 323
       put stamps :2 motionSlot p or :2 motionKey 0 56
@@ -943,6 +1035,9 @@ decls :
         put stamps :2 motionSlot p or :2 motionKey 0 select slow 48 code
     if and eq id 449 and eq x 0 eq input.14 0 ::
       put stamps :2 motionSlot flightSite id or :2 motionKey 0 38
+    if and and eq input.14 0 lt x 2 eq id 509 ::
+      let p :3 index ++ C x 323
+      put stamps :2 motionSlot p or :2 motionKey 0 10
     if and and eq input.14 0 lt x 4 and ge id 425 le id 428 ::
       let p :3 index ++ C x select eq id 428 318 319
       put stamps :2 motionSlot p or :2 motionKey 0 select eq id 426 60 select eq id 427 40 56
@@ -999,6 +1094,13 @@ decls :
           atomAdd status 152 change
       ret
     let d and plan PosMask; let dir and >>> plan 26 7
+    if and ge id 494 le id 499 ::
+      let src :3 origin work >>> payload.i 8
+      if and le >>> plan 29 1 ge :3 runLength src d 16 ::
+        if or or ne change Water ge :2 potential d :2 potential src ne :3 read cells d Water ::
+          atomOr status 1 8388608
+        atomAdd status 152 1
+      ret
     if and ge id 440 le id 457 ::
       let site flightSite id; let src :3 origin work >>> payload.i 8
       let side or eq id 443 eq id 447
@@ -1011,7 +1113,7 @@ decls :
         if eq >>> plan 29 5 ::
           atomAdd status 172 1
       ret
-    let drop or eq id 423 eq id 424
+    let drop or or eq id 423 eq id 424 or eq id 508 eq id 509
     if or ne >>> plan 29 5 and inv drop or lt id 400 ge id 408 ::
       ret
     let p :3 origin work >>> payload.i 8
@@ -1063,6 +1165,30 @@ decls :
     let h 0; let deep 0; let bed 0; let bad 0
     let top 0; let front 0; let base 0; let rear 0
     let movers 0
+    let valley and ge id 494 le id 499
+    for y 0 select valley 448 0 ::
+      let p :3 index ++ 3712 << x 2 ++ 640 y
+      let word get cells :2 address p
+      let wet popcount and 16843009 and >>> word 1 inv word
+      otherwise lt y 224 ::
+        set h ++ h wet
+      ::
+        set deep ++ deep wet
+        if ge y 376 ::
+          set bed ++ bed wet
+        if ge y 296 ::
+          set movers ++ movers wet
+        if eq y 252 ::
+          atomAdd shared 2 wet
+        if eq y 356 ::
+          atomAdd shared 3 wet
+    if valley ::
+      if and ge x 8 lt x 40 ::
+        set top h
+      if and ge x 80 lt x 112 ::
+        set front h
+      if and ge x 152 lt x 184 ::
+        set base h
     for y 0 select active 145 0 ::
       let p basinPoint id x y; let k :2 kind :3 read cells p
       let wall basinWall id x y
@@ -1182,7 +1308,7 @@ decls :
         if and ne and mark 63 0 eq and mark inv 63 :2 motionKey ++ ctl.DStep 1 ::
           set count ++ count 1
       put status 155 count
-    if and active eq x 0 ::
+    if and or active valley eq x 0 ::
       for j 0 13 ::
         put status ++ 168 j shared.j
       put status 153 shared.13; put status 155 shared.14
@@ -1216,6 +1342,18 @@ decls :
   fn judgeTrial v ::
     let id ctl.DDev; let frame input.14; let count ++ frame 1
     let code 0
+    if eq id 429 ::
+      for j 0 2 ::
+        let p :3 index ++ 1728 << j 4 1728
+        put status ++ 168 j :3 read cells -- p ++ S 1
+        put status ++ 170 j :3 heatAt state :2 block p
+    if or eq id 438 eq id 439 ::
+      let p :3 index 1731 1731
+      put status 153 :3 read cells p; put status 155 :3 read cells ++ p ++ S 1
+    if and ge id 490 le id 493 ::
+      let p :3 index C 323
+      let target ++ p ** ++ S 1 select lt id 492 1 2
+      put status 153 :3 read cells p; put status 155 :3 read cells target
     if or eq id 468 eq id 469 ::
       let p :3 index C 323
       let hot select eq id 468 p ++ p S
@@ -1391,6 +1529,20 @@ decls :
         set code 7914
       if ne :3 read cells :3 index -- C 112 355 select eq id 460 Water Rock ::
         set code 7915
+    if and ge id 510 le id 519 ::
+      let start :3 index ++ C 160 320
+      let offset select lt id 513 ++ 63 -- id 510 select lt id 516 ++ 127 -- id 513 select lt id 518 160 63
+      let expected ++ -- start offset select lt id 517 S neg S
+      let draining or eq id 517 eq id 518
+      if draining ::
+        if or ne streams.2 0 ne streams.4 << expected 4 ::
+          set code 7964
+      if ne :3 read cells start select draining Water Air ::
+        set code 7961
+      if ne :3 read cells expected select draining Air Water ::
+        set code 7962
+      if and ge id 518 ne :3 read cells ++ -- start 64 S Air ::
+        set code 7963
     if or eq id 408 eq id 409 ::
       let left :3 index -- C 80 320
       let right select eq id 408 :3 index ++ C 80 320 :3 index ++ C 77 319

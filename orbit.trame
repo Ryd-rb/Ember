@@ -129,6 +129,9 @@ HeldLine 129
 Day 8640
 Year 69120
 OrbitSize 32768
+Rift 179
+CanReport 180
+Reporting 181
 Sky 256
 Sectors 128
 Villages 1536
@@ -265,16 +268,21 @@ decls :
     return << and s.Tick 1 15
   fn toolX i s:r i ::
     let dx sub mul i 88 select yes s Mode 352 402; return add add >>> s.ViewW 1 dx select eq i 9 12 0
+  fn menuOrder i i ::
+    return select lt i 3 i sub 7 i
   fn optionY i s:r i ::
-    return add sub >>> s.ViewH 1 119 mul i 76
+    return add sub >>> s.ViewH 1 137 mul menuOrder i 66
   fn near b u v w h ::
     return and le abs u w le abs v h
   fn hit i s:r v:r px py ::
     let x ratio clamp px 0 v.0 v.9; let y ratio clamp py 0 v.1 v.9; let dx sub x >>> s.ViewW 1
     let dy sub y sub s.ViewH 78; let right sub s.ViewW x
+    if and yes s CanReport or yes s Paused inv yes s Hidden ::
+      if near sub right 320 sub y 74 75 44 ::
+        return 25
     if yes s Paused ::
-      for i 0 4 ::
-        if near dx sub y optionY s i 237 34 ::
+      for i 0 5 ::
+        if near dx sub y optionY s i 237 30 ::
           return add 20 i
       return 1
     if near sub right 76 sub y 74 46 46 ::

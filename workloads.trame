@@ -37,6 +37,25 @@ decls :
       if ne flags queue.Headers ::
         put status 1 7632
       put status 151 flags; put status 152 queue.FirstIn
+    if and eq mode 32 and eq state.Rift 1 eq i 0 ::
+      let fault :3 terrainChecks state cells
+      if ne fault 0 ::
+        put status 1 fault
+      let low C; let high 0; let grade 0
+      let previous get state -- ++ Heights OrbitSize 1
+      for a 0 OrbitSize ::
+        let h get state ++ Heights a
+        set low min low h; set high max high h
+        set grade max grade abs -- previous h; set previous h
+      put status 150 low; put status 151 high; put status 154 grade
+      for town 0 Towns ::
+        let house :2 village town
+        if gt get state ++ house 9 0 ::
+          for j 0 4 ::
+            let id :3 citizen house j; let p get state ++ id 12
+            let k :3 material cells p
+            if or ne state.id People or or eq k Water :2 hard k inv :4 stands cells p :2 nadir p ::
+              put status 1 7960
     if eq ctl.DCheck 3 ::
       put status 1 :3 terrainChecks state cells
       ret

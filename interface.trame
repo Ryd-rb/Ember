@@ -113,13 +113,13 @@ decls :
     let w s.ViewW; let h s.ViewH; let x >>> w 1; let y >>> h 1
     box s d x y add w 2 add h 2 0 hex '030916' 166; panel s d x y 600 718 36
     label s d m PauseTitle x sub y 281 White 255
-    label s d m SeedLabel sub x 57 sub y 232 Accent 255; seedText s d m add x 28 sub y 232 Accent
+    label s d m select yes s Rift RiftSeed SeedLabel sub x 57 sub y 232 Accent 255; seedText s d m add x 28 sub y 232 Accent
     segment s d sub x 234 sub y 183 add x 234 sub y 183 16 Line 77
-    for i 0 4 ::
-      let chosen eq i s.Choice; let title add ResumeLabel i
+    for i 0 5 ::
+      let chosen eq i s.Choice; let title select eq i 4 NewRift add ResumeLabel i
       if and chosen yes s Confirm ::
-        set title select eq i 2 ReplaceLabel ConfirmQuit
-      let py :3 optionY s i; box s d x py 474 64 18 select chosen Accent hex '1c283d' 255
+        set title select eq i 3 ConfirmQuit ReplaceLabel
+      let py :3 optionY s i; box s d x py 474 56 16 select chosen Accent hex '1c283d' 255
       label s d m title x sub py 1 select chosen hex '231629' White 255
     label s d m GuideA x add y 189 Soft 255; label s d m GuideB x add y 225 Soft 255
     label s d m GuideC x add y 261 Soft 255; label s d m GuideD x add y 312 White 237; ret
