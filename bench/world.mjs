@@ -179,21 +179,39 @@ export function check(rows,mode,seed=6221105) {
     }
     if(mode===435&&rows.length>=60)assert(end[169]>4,'vent did not relieve saturation')
   }
-  if(mode>=520&&mode<=527){
+  if(mode>=520&&mode<=530){
     // Same cold water and backed rock in each chamber. Keep the two
     // original cave positions, then descend through the heating bands.
-    const width=mode<524?4:32, total=4*width
-    const rocks=78+2*(width+2)+(mode===520?width:0)
-    const top=[1496,1496,1224,1650,1700,1900,2100,2200][mode-520]
+    // Drop a 4x4 packet 256 cells in 528–530. The last shaft is unheated.
+    const fall=mode>=528,width=mode<524||fall?4:32,total=4*width
+    const rocks=2*(fall?260:39)+2*(width+2)+(mode===520?width:0)
+    const top=[1496,1496,1224,1650,1700,1900,2100,2200,1685,1885,1885][mode-520]
     const [grace,boil]=[[240,600],[120,300],[24,96],[12,48]][mode-524]??[Infinity,Infinity]
     for(const [i,r] of rows.entries()){
       assert.deepEqual([r[8],r[42],r[53],r[150],r[151],r[153],r[155]],[i+1,0,1,mode,0,top,width])
       assert.deepEqual([r[10],r[11]+r[17],r[13],r[15],r[103]],[total,total,0,0,rocks])
       assert.deepEqual([r[171],r[172]],[r[102],r[110]],'escaped chamber')
-      if(mode<524)assert.equal(r[170],0,'ordinary cave heated from the backing')
+      if(mode<524||mode===530)assert.equal(r[170],0,'ordinary cave heated from the backing')
+      if(fall){
+        assert(r[173]>=0&&r[173]<=r[171]&&r[174]<=260)
+        assert.equal(r[174]>=257,r[173]>0,'water at foot of shaft')
+        if(mode===530)assert.equal(r[110],0,'steam without backing')
+        continue
+      }
       if(i<grace)assert.equal(r[110],0,'cold pool flashed too soon')
       if(mode===524||mode===525){
         assert(r[110]-(rows[i-1]?.[110]??0)<=total/8,'a whole surface boiled at once')
+      }
+    }
+    if(fall&&rows.length>=300){
+      if(mode===530){
+        assert.equal(end[173],total,'unheated fall did not settle')
+      }else{
+        const firstSteam=rows.findIndex(r=>r[110]>0)
+        assert(firstSteam>0,'expected a cold start followed by steam')
+        if(mode===528)assert(rows.slice(0,firstSteam).some(r=>r[173]===total),
+          'cold stream boiled before crossing the first heating band')
+        else assert(rows.some(r=>r[173]>=total/2),'too little water survived the deeper fall')
       }
     }
     if(rows.length>=boil){
@@ -834,6 +852,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       [410,24],[411,24],[412,24],[413,24],[414,24],[415,1],[416,1],[417,1],[418,1],[419,1],[420,32],[421,1],[422,1],[423,1],[424,1],[508,1],[509,1],[425,1],[426,1],[427,1],[428,1],[429,1],
       [430,1],[431,40],[432,96],[433,64],[434,256],[435,96],[436,192],[437,40],[438,1],[439,1],
       [520,256],[521,96],[522,180],[523,600],[524,1200],[525,720],[526,300],[527,180],
+      [528,600],[529,360],[530,300],
       [440,64],[441,64],[442,64],[443,64],[444,64],[445,112],[446,112],[447,112],[448,112],[449,24],[450,64],[451,64],[452,64],[453,64],
       [454,64],[455,64],[456,64],[457,64],[458,1],[459,1],[460,1],[461,1],
       [462,1],[463,1],[464,1],[465,1],[466,1],[467,1],[468,1],[469,1],

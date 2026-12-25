@@ -524,32 +524,38 @@ decls :
       write cells p Water; write cells p or Steam 16
       rawWrite cells -- p ** S 16 Rock
       schedule queue 0 :2 block p
-    let depthTest and ge id 520 le id 527
+    let depthTest and ge id 520 le id 530
     if or depthTest and ge id 431 le id 437 ::
       let warm or eq id 434 eq id 435
+      let falling ge id 528
       let top select warm 1900 2496
       let liquid select warm or Water 128 Water
       if depthTest ::
         set top select le id 521 1496 select eq id 522 1224 1650
         if ge id 524 ::
           set top min 2200 ++ 1700 ** -- id 524 200
-      let width select and depthTest ge id 524 32 4
+        if falling ::
+          set top select eq id 528 1685 1885
+      let width select and ge id 524 lt id 528 32 4
+      let floorY select falling 261 40
       put status 153 top; put status 155 width
       if eq input.14 0 ::
         blank state cells queue 963
         let lid or eq id 520 and inv depthTest and ne id 433 ne id 435
-        let bottom select or depthTest and ge id 434 le id 436 36 33
-        for y 0 41 ::
+        let firstRow select falling 1 select or depthTest and ge id 434 le id 436 36 33
+        let lastRow select falling 4 39
+        for y 0 ++ floorY 1 ::
+          let wet and ge y firstRow le y lastRow
           for x neg 1 ++ width 1 ::
             let p :3 index ++ C x ++ top y
-            let closed or or eq x neg 1 eq x width or eq y 0 eq y 40
+            let closed or or eq x neg 1 eq x width or eq y 0 eq y floorY
             set closed or closed and eq y 32 lid
-            rawWrite cells p select closed Rock select ge y bottom liquid Air
+            rawWrite cells p select closed Rock select wet liquid Air
             let tileID :2 block p
-            if ne id 437 ::
+            if and ne id 437 ne id 530 ::
               let idx ++ WallBase >>> tileID 4
               put cells idx or cells.idx << 1 << and tileID 15 1
-            if and inv closed ge y bottom ::
+            if and inv closed wet ::
               schedule queue 0 tileID
         put cells WallReady 1
       if and eq id 432 eq input.14 32 ::
@@ -1264,16 +1270,20 @@ decls :
             set rise j
         put status 155 rise
       ret
-    if and eq x 0 or and ge id 431 le id 437 and ge id 520 le id 527 ::
+    if and eq x 0 or and ge id 431 le id 437 and ge id 520 le id 530 ::
       let ceiling status.153; let width status.155
       let dense 0; let high 0; let hot 0; let cool 0; let vapor 0
-      for j 0 ** width 39 ::
+      let landed 0; let deepest 0
+      for j 0 ** width select ge id 528 260 39 ::
         let y ++ 1 div j width
         let p :3 index ++ C rem j width ++ ceiling y
         let v :3 read cells p; let k :2 kind v
         if eq k Water ::
           set hot max hot >>> v 4
           set cool ++ cool 1
+          set deepest max deepest y
+          if ge y 257 ::
+            set landed ++ landed 1
           if eq v 242 ::
             set dense ++ dense 1
         if eq k Steam ::
@@ -1282,6 +1292,8 @@ decls :
             set high ++ high 1
       put status 168 dense; put status 169 high; put status 170 hot
       put status 171 cool; put status 172 vapor
+      if ge id 528 ::
+        put status 173 landed; put status 174 deepest
     if and eq x 0 or eq id 423 eq id 424 ::
       let size select eq id 423 8 7
       let shift select eq id 423 8 4
