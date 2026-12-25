@@ -73,6 +73,35 @@ export function check(rows,mode,seed=6221105) {
   }
   const localValley=mode>=594&&mode<600
   if(localValley)mode-=100
+  const localBank=mode>=631&&mode<=637
+  if(localBank)mode-=100
+  if(mode>=531&&mode<=537){
+    // Break the same dam at the pole, at 23 degrees and in reverse.
+    // Then release a full bank over a cliff, pour at both orientations
+    // for 180 ticks, and leave an initially level radial surface alone.
+    const tilted=mode!==531,s=tilted?39:0,c=tilted?92:100
+    const cliff=mode>=534&&mode<=536,pour=mode===535||mode===536
+    let rock=0,initial=0
+    for(let y=-248;y<200;y++)for(let x=-384;x<384;x++){
+      const u=(c*x+s*y)*([533,536].includes(mode)?-1:1),v=c*y-s*x
+      const floor=cliff?(u<0?-3200:6400):0
+      if(u< -19200||u>=19200||v< -17600||v>=floor)rock++
+      else if(mode===537?(1328+x)**2+(3136-y)**2<=3470**2:
+        cliff?mode===534&&u<0&&v>=-15200:v>=(u<0?-12000:-2400))initial++
+    }
+    let added=0
+    for(const [i,r] of rows.entries()){
+      const water=initial+r[152]
+      assert.deepEqual([r[8],r[150],r[151],r[174]],[i+1,mode,0,water],'bank inventory')
+      if(!localBank)assert.deepEqual([r[10],r[102],r[103]],[water,water,rock],'bank census')
+      assert(r[152]>=added&&r[152]-added<=1793)
+      if(!pour||i===0||i>180)assert.equal(r[152],added,'unexpected water source')
+      added=r[152]
+      assert(r[168]<=water&&r[170]<=r[168]&&r[169]<=r[168])
+      assert(r[172]+r[176]<=r[171]&&r[171]<=r[168]&&r[175]<=water)
+      assert(Math.abs(r[173])<=192*water)
+    }
+  }
   if(mode>=494&&mode<=499){
     // A broad crest, a calm radial shoreline, then the same sea above
     // an open shaft or a plug. Each gauge spans 128 columns, not one tile.
@@ -853,6 +882,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
       [430,1],[431,40],[432,96],[433,64],[434,256],[435,96],[436,192],[437,40],[438,1],[439,1],
       [520,256],[521,96],[522,180],[523,600],[524,1200],[525,720],[526,300],[527,180],
       [528,600],[529,360],[530,300],
+      [531,480],[532,480],[533,480],[534,480],[535,660],[536,660],[537,180],
       [440,64],[441,64],[442,64],[443,64],[444,64],[445,112],[446,112],[447,112],[448,112],[449,24],[450,64],[451,64],[452,64],[453,64],
       [454,64],[455,64],[456,64],[457,64],[458,1],[459,1],[460,1],[461,1],
       [462,1],[463,1],[464,1],[465,1],[466,1],[467,1],[468,1],[469,1],
@@ -864,7 +894,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     for(const [id,n] of scenes){
       try{
         const rows=run(file,n,id,['--validation','--frame-times'])
-        if(id>=400&&id<408||id>=494&&id<500){
+        if(id>=400&&id<408||id>=494&&id<500||id>=531&&id<=537){
           const playing=run(file,n,id+100,['--validation','--frame-times'])
           compare(basinReadings(rows),basinReadings(playing))
         }

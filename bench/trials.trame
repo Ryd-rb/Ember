@@ -4,7 +4,7 @@ const ()
 decls :
   fn prepareTrial v ::
     put ctl DCheck 5
-    if or and ge ctl.DDev 500 lt ctl.DDev 508 and ge ctl.DDev 594 lt ctl.DDev 600 ::
+    if or or and ge ctl.DDev 500 lt ctl.DDev 508 and ge ctl.DDev 594 lt ctl.DDev 600 and ge ctl.DDev 631 le ctl.DDev 637 ::
       put ctl DDev -- ctl.DDev 100; put ctl DCheck 0
     if or eq ctl.DDev 372 eq ctl.DDev 373 ::
       put ctl DCompare -- ctl.DDev 371
@@ -738,6 +738,29 @@ decls :
     return gt :7 meltContact g scratch 11 p v :4 hash p 0 964 1
   fn setupBasin v ::
     let id ctl.DDev
+    if and ge id 531 le id 537 ::
+      if eq input.14 0 ::
+        blank state cells queue 963
+        put status 152 0
+        for row 0 56 ::
+          for col 0 96 ::
+            let x ++ select eq id 531 3712 5040 << col 3
+            let y ++ select eq id 531 440 712 << row 3
+            schedule queue 0 :2 block :3 index x y
+      if and or eq id 535 eq id 536 and gt input.14 0 le input.14 180 ::
+        let x select eq id 535 5396 5561; let y select eq id 535 796 866
+        let added 0
+        for dy neg 24 25 ::
+          for dx neg 24 25 ::
+            if le ++ ** dx dx ** dy dy 576 ::
+              if eq :3 read cells :3 index ++ x dx ++ y dy Air ::
+                set added ++ added 1
+        stroke state cells queue << and state.Tick 1 15 x y x y 24 Water xor state.Seed state.Tick
+        put status 152 ++ status.152 added
+      put status 153 0; put status 155 0
+      for j 168 181 ::
+        put status j 0
+      ret
     if and ge id 494 le id 499 ::
       if eq input.14 0 ::
         blank state cells queue 963
@@ -1008,6 +1031,29 @@ decls :
     ret
   fn seedBanks v ::
     let id ctl.DDev; let x gid 0
+    if and eq input.14 0 and ge id 531 le id 537 ::
+      let left -- << x 2 384; let north eq id 531
+      let a select north 100 92; let b select north 0 39
+      let cliff and ge id 534 le id 536
+      for y neg 248 200 ::
+        let word 0
+        for j 0 4 ::
+          let dx ++ left j; let u ++ ** a dx ** b y
+          if or eq id 533 eq id 536 ::
+            set u neg u
+          let v -- ** a y ** b dx
+          let floorY select cliff select lt u 0 neg 3200 6400 0
+          let wall or or lt u neg 19200 ge u 19200 or lt v neg 17600 ge v floorY
+          let wet ge v select lt u 0 neg 12000 neg 2400
+          if cliff ::
+            set wet and eq id 534 and lt u 0 ge v neg 15200
+          if eq id 537 ::
+            let px ++ 1328 dx; let py -- y 3136
+            set wet le ++ ** px px ** py py ** 3470 3470
+          set word or word << select wall Rock select wet Water Air << j 3
+        let p :3 index ++ select north C 5424 left ++ select north 688 960 y
+        put cells :2 address p word
+      ret
     if and eq input.14 0 and ge id 494 le id 499 ::
       let left -- << x 2 384
       for y 0 448 ::
@@ -1109,6 +1155,18 @@ decls :
           atomAdd status 152 change
       ret
     let d and plan PosMask; let dir and >>> plan 26 7
+    if and ge id 531 le id 537 ::
+      let src :3 origin work >>> payload.i 8; let width :3 runLength src d
+      if and le >>> plan 29 1 ge width 16 ::
+        atomAdd status 155 1
+      if eq >>> plan 29 5 ::
+        let size ++ 1 and >>> payload.i 2 63
+        if ge size 8 ::
+          let cross eq and dir 3 0
+          atomAdd status select cross 178 179 min width size
+          if cross ::
+            atomAdd status 153 size
+      ret
     if and ge id 494 le id 499 ::
       let src :3 origin work >>> payload.i 8
       if and le >>> plan 29 1 ge :3 runLength src d 16 ::
@@ -1247,6 +1305,41 @@ decls :
     atomAdd shared 11 movers; atomAdd shared 12 bad
     atomAdd shared 13 ** h h; atomMax shared 14 h
     barrier
+    if and ge id 531 le id 537 ::
+      let left -- << x 2 384; let north eq id 531
+      let a select north 100 92; let b select north 0 39
+      let wet 0; let side 0; let far 0; let high 0; let moment 0
+      let lip 0; let core 0; let spray 0; let landed 0
+      for y neg 248 200 ::
+        let p :3 index ++ select north C 5424 left ++ select north 688 960 y
+        let word get cells :2 address p
+        for j 0 4 ::
+          if eq and >>> word << j 3 255 Water ::
+            let dx ++ left j; let u ++ ** a dx ** b y
+            if or eq id 533 eq id 536 ::
+              set u neg u
+            let v -- ** a y ** b dx
+            set wet ++ wet 1; set moment ++ moment div u 100
+            if lt v neg 9600 ::
+              set high ++ high 1
+            if ge u 0 ::
+              set side ++ side 1
+              if ge u 9600 ::
+                set far ++ far 1
+              if ge v 3200 ::
+                set landed ++ landed 1
+              if and lt u 6400 and ge v neg 3200 lt v 3200 ::
+                let at ++ p j; set lip ++ lip 1
+                let l :3 read cells -- at 1; let r :3 read cells ++ at 1
+                let t :3 read cells -- at S; let f :3 read cells ++ at S
+                if and and eq l Water eq r Water and eq t Water eq f Water ::
+                  set core ++ core 1
+                if eq or or l r or t f Air ::
+                  set spray ++ spray 1
+      atomAdd status 168 side; atomAdd status 169 landed; atomAdd status 170 far
+      atomAdd status 171 lip; atomAdd status 172 core; atomAdd status 173 moment
+      atomAdd status 174 wet; atomAdd status 175 high; atomAdd status 176 spray
+      ret
     if and ge id 440 le id 457 ::
       let site flightSite id; let side or eq id 443 eq id 447
       let along select side S 1; let down select side neg 1 S
