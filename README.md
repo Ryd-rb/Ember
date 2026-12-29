@@ -3,14 +3,17 @@
 **A falling-sand sandbox on a living planet.** Cut a river through the hillside and watch what happens to the houses downstream. Follow a goblin raid back to the tunnels beneath the village.
 
 <p align="center">
-  <img src="docs/ember-tour.gif" width="100%" alt="Lightning strikes a village. The camera pans right to goblins climbing through the rain, follows their ladder down to a torchlit hall, then pulls back to reveal the planet.">
+  <picture>
+    <source type="image/avif" srcset="docs/ember-tour.avif">
+    <img src="docs/ember-tour.gif" width="960" alt="Lightning strikes a village. The camera pans right to goblins climbing through the rain, follows their ladder down to a torchlit hall, then pulls back to reveal the planet.">
+  </picture>
 </p>
 
 [Build the current game](#build-from-source) · [Download the early Windows preview](https://github.com/Ryd-rb/Ember/releases/tag/v0.1.0-preview.1) · [Controls](#controls)
 
 ## Play
 
-**To visit the village in the GIF**, [build from source](#build-from-source), launch with `--seed 6221105`, and press **Tab** twice. Look for the ladder on the right. Press **F** to follow a raiding party, or switch to Sandbox with **G** and use **2** to call a storm.
+**To visit the village in the clip**, [build from source](#build-from-source), launch with `--seed 6221105`, and press **Tab** twice. Look for the ladder on the right. Press **F** to follow a raiding party, or switch to Sandbox with **G** and use **2** to call a storm.
 
 The clip uses a scripted camera, slow motion, and staged weather over a live raid. The seed gives you the same starting terrain, not a replay.
 
