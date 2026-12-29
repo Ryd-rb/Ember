@@ -437,6 +437,8 @@ decls :
       return 107
     for i 0 128 ::
       let a mul i 256
+      if or ne read g :3 polar a 560 MoltenAlloy ne kind read g :3 polar a 1550 Rock ::
+        return 102
       if ne read g :3 polar a sub InnerCore 32 Metal ::
         return 108
       if ne read g :3 polar a sub OuterCore 48 MoltenAlloy ::

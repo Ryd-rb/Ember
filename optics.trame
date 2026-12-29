@@ -265,14 +265,14 @@ decls :
       let facets noise add mul spin a f3 mul .39 noise mul a 2.4
       let veins sub one smooth .011 .076 abs sub facets .46
       let structure add mul .36 facets mul .12 grain
-      let cream mix v3 .987 .552 .271 v3 one .97 .78 add structure mul .57 sub one smooth f80 f645 r
+      let cream mix v3 .987 .552 .271 v3 one .97 .78 add structure mul .57 sub one smooth f60 f480 r
       return add cream mul v3 .16 .14 .09 veins
     let shear mul div p max r one v2 -.18 .18
     let drift mul time add shear.yx v2 .038 -.027
     let plume noise add a drift
     let band sin add mul .024 r mul plume f7
     let roll noise sub add mul a 1.94 mul .54 band mul time .025
-    let hot sat add add mul .42 plume mul .35 roll mul .37 sub one smooth f610 f1870 r
+    let hot sat add add mul .42 plume mul .35 roll mul .37 sub one smooth f456 f1400 r
     let iron mix v3 .743 .192 .063 v3 one .622 .129 smooth .19 .72 hot
     return mix iron v3 one .923 .579 smooth .51 .947 add hot mul .072 grain
   fn geology f3 p:f2 r:f32 grain:f32 ore sun:f32 facing:f32 shadow:f32 farRock:f4 detail:f32 ::
