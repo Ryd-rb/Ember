@@ -1,6 +1,6 @@
 # Ember
 
-**A falling-sand sandbox on a living planet.** Cut a river through the hillside and watch what happens to the houses downstream. Follow a goblin raid back to the tunnels beneath the village.
+Ember is a technical demo for [Trame](https://github.com/Ryd-rb/Trame), a low-level language designed for AI-driven development. It uses Trame to define a planetary simulation, the frame loop, Vulkan shaders, and executable checks.
 
 <p align="center">
   <picture>
@@ -9,82 +9,35 @@
   </picture>
 </p>
 
-[Build the current game](#build-from-source) · [Download the early Windows preview](https://github.com/Ryd-rb/Ember/releases/tag/v0.1.0-preview.1) · [Controls](#controls)
+## Two execution paths
 
-## Play
+The default build simulates the world on the CPU. The experimental build moves simulation to Vulkan compute. Both use the same [graphics module](optics.trame) (`!g2`), which Trame compiles to SPIR-V.
 
-**To visit the village in the clip**, [build from source](#build-from-source), launch with `--seed 6221105`, and press **Tab** twice. Look for the ladder on the right. Press **F** to follow a raiding party, or switch to Sandbox with **G** and use **2** to call a storm.
+| Component | CPU reference | GPU experiment |
+| --- | --- | --- |
+| Entry point | [`main.trame`](main.trame) (`!a2` application) | [`play.trame`](play.trame) (`!d2` device graph) |
+| Scheduling | The frame loop calls [`interact` and `simulate`](hands.trame), then [`compose`](interface.trame). | The graph dispatches compute kernels for world generation, input, simulation, and UI layout. |
+| Terrain generation | [`strata`](crust.trame#L198) (`!k2`) processes one tile per call. | [`geologyMap`](formation.trame#L163) (`!c2`) assigns one tile per compute invocation. |
 
-The clip uses a scripted camera, slow motion, and staged weather over a live raid. The seed gives you the same starting terrain, not a replay.
+Trame's Windows host handles the window, device input, font rasterization, and Vulkan submission. Ember defines the game rules and draw passes in `.trame` files.
 
-**To play without building**, extract `Ember-0.1.0-Windows-x64.zip` from the [release assets](https://github.com/Ryd-rb/Ember/releases/tag/v0.1.0-preview.1) and open `Ember.exe`. This earlier preview lets you sculpt terrain and experiment with materials. It predates villages and Sandbox powers.
+## One cell, from simulation to shader
 
-Ember needs Windows x64, Vulkan 1.3 with dynamic rendering, XInput 1.4, Segoe UI, and the [Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe).
+The 8,192 × 8,192 terrain grid occupies 64 MiB. Each 8 × 8 tile contains 16 words of 32 bits each. A cell takes one byte: four bits for the material and four for a material-specific property.
 
-### Three more things to try
+[`planet.trame`](planet.trame#L94) reads a cell using Trame's fixed-arity prefix syntax:
 
-- **Flood a shoreline.** Watch builders choose dry ground for a lodge. When space runs out along the coast, they may raise the floor on stilts.
-- **Follow a trade route.** Press **T** to join a caravan or wait for one to leave. Merchants carry timber and food between towns. At deep water they need enough wood to build a boat.
-- **Make an island.** In God mode, draw lava into the sea. Water turns to steam and the lava cools into rock. Press **Y** to watch the edges form at quarter speed.
-
-Worlds live in memory. Quitting or starting a new planet discards your changes. A seed recreates the starting world, not a saved game.
-
-## Controls
-
-| Action | Keyboard and mouse |
-| --- | --- |
-| Orbit, pan, zoom | **← →**, **W / S**, scroll wheel or **↑ ↓** |
-| Reset the camera | **R** |
-| Visit the next village or cave | **Tab** or **C** |
-| Follow a caravan or raid | **T** or **F**. Move the camera to stop following. |
-| Switch between God and Sandbox | **G** |
-| Select a tool, cycle tools | **1–9**, **X** |
-| Resize the brush, erase | **+ / −**, right mouse or **E** to toggle |
-| Quarter speed, hide tools, pause | **Y**, **H**, **Esc** or **Space** |
-
-**God mode:** drag to paint. **Sandbox:** click to trigger a power. Each power holds two charges and recharges over time.
-
-| Key | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| God | Sand | Water | Rock | Lava | Fire | Tree | Wood | Leaves | Smoke |
-| Sandbox | Rain | Storm | Eruption | Frost | Bloom | Wildlife | Quake | Tide | Meteor |
-
-Touch and controller input are supported. See the [full control guide](README.trame) for stick, trigger, and button mappings.
-
-## Build from source
-
-Install Git, Node.js 24, Rust 1.98.1 (`x86_64-pc-windows-msvc`), the MSVC C++ build tools, the Windows SDK, and the Vulkan SDK. Make sure `spirv-val` is on your `PATH`.
-
-Run these commands in PowerShell in a fresh directory. If you already have Ember, start in its parent directory and skip the first command. Keep the two repositories side by side.
-
-```powershell
-git clone https://github.com/Ryd-rb/Ember.git Ember
-git -c core.autocrlf=false clone https://github.com/Ryd-rb/Trame.git Trame
-git -C Trame -c core.autocrlf=false checkout --detach 79a5362874dedf732e85b72ecbc31013fb75aef7
-cargo fetch --manifest-path Trame/bootstrap/surface/Cargo.toml --locked
-node Trame/tools/tramec-surface.mjs Ember Ember.exe --portable
-./Ember.exe --check | Out-String
-./Ember.exe --windowed --seed 6221105
+```text
+fn read i g:r p ::
+  return and >>> get g address p lane p 255
 ```
 
-The default build runs the simulation on the CPU and renders with Vulkan. An **experimental GPU simulation** is also available. From the same directory, run:
+`address p` selects a word from the buffer view `g`. `lane p` gives the bit shift for the requested byte. The final mask keeps eight bits. The [shader's `at` function](optics.trame#L125) reads the same layout from a pair of world coordinates.
 
-```powershell
-node Trame/tools/tramec-device.mjs Ember Ember-GPU.exe play
-./Ember-GPU.exe --windowed --seed 6221105
-```
+## Verification
 
-Use a new output filename for each build. The GPU player prepares its pipelines on first launch and runs at 60 ticks per second, compared with 120 for the CPU reference.
+- [`main.trame`](main.trame#L64) declares finite input domains for the predicates in [`laws.trame`](laws.trame). For example, `addressLaw` checks the first and last cell of every tile across all 1,048,576 tiles.
+- [`README.trame`](README.trame) is the build program (`!b2`). It lists source modules and 11 seeded workloads with expected results. The CPU build compares the compiled executable against source replay at gameplay checkpoints.
+- The [GPU verification record](GPU-VERIFICATION.md) reports measurements and open issues against the [GPU design and release criteria](GPU-DESIGN.md). The CPU reference remains the default.
 
-## Inside the planet
-
-Ember is written in [Trame](https://github.com/Ryd-rb/Trame), from world generation to the Vulkan shaders. The planet occupies an 8,192 × 8,192 grid. Gravity points toward the center, so a river on the far side of the planet falls in the opposite direction.
-
-| Start here | What to look for |
-| --- | --- |
-| [Crust](crust.trame) · [Pockets](pockets.trame) | How rock layers, ore veins, aquifers, and magma chambers form |
-| [Water](hydraulics.trame) · [Clouds](clouds.trame) · [Weather](weather.trame) | How pressure moves water and clouds carry it back over land |
-| [Villages](villageLife.trame) · [Trade](commerce.trame) · [Raids](raids.trame) | How households build, exchange supplies, and defend settlements |
-| [CPU player](main.trame) · [GPU player](play.trame) · [Rendering](optics.trame) | How the two simulation paths draw the same world |
-
-The [Trame build program](README.trame) contains the source list, gameplay checks, and simulation notes. The [GPU design](GPU-DESIGN.md) and [verification record](GPU-VERIFICATION.md) describe what the experimental player changes and which checks it has passed.
+[Build instructions and compiler revision](README.trame#L22) · [Trame source grammar](https://github.com/Ryd-rb/Trame/blob/79a5362874dedf732e85b72ecbc31013fb75aef7/bootstrap/source/README.md)
