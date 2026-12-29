@@ -3,7 +3,7 @@
 **A falling-sand sandbox on a living planet.** Cut a river through the hillside and watch what happens to the houses downstream. Follow a goblin raid back to the tunnels beneath the village.
 
 <p align="center">
-  <img src="docs/ember.gif" width="100%" alt="Lightning strikes a village. The camera pans right to goblins climbing through the rain, follows their ladder down to a torchlit hall, then pulls back to reveal the planet.">
+  <img src="docs/ember-tour.gif" width="100%" alt="Lightning strikes a village. The camera pans right to goblins climbing through the rain, follows their ladder down to a torchlit hall, then pulls back to reveal the planet.">
 </p>
 
 [Build the current game](#build-from-source) · [Download the early Windows preview](https://github.com/Ryd-rb/Ember/releases/tag/v0.1.0-preview.1) · [Controls](#controls)
